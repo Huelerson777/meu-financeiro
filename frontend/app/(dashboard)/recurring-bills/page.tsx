@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '@/services/api';
 import { formatCurrency } from '@/utils/currency';
 
+import { PageTitle3D } from '@/components/three/page-title';
 // Datas de vencimento não têm hora — usar toLocaleDateString (fuso local do
 // navegador) faria uma data salva como meia-noite UTC (produção roda em UTC)
 // aparecer com um dia a menos pra quem está no Brasil (UTC-3). Lê os
@@ -320,7 +321,7 @@ export default function RecurringBillsPage() {
     <div>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">Recorrentes</h1>
+          <PageTitle3D kind="recurring">Recorrentes</PageTitle3D>
           <p className="text-sm text-muted-foreground mt-1">
             {activeTab === 'recurring'
               ? 'Cadastre suas contas mensais (aluguel, internet, energia...) e elas aparecem sozinhas em "Em Aberto" todo mês, prontas pra você informar o valor e pagar.'

@@ -13,12 +13,16 @@ import {
   Wallet,
 } from 'lucide-react';
 import { BrandMark } from '@/components/layout/brand-mark';
+import { HeroScene } from '@/components/three/lazy';
+import { Explorer3D } from './explorer-3d';
+import { LandingNav } from './landing-nav';
 import { PhoneDemo } from './phone-demo';
 
 /*
  * Página de apresentação do PouPay (rota "/" para quem não está logado).
- * Tudo aqui é estático e renderizado no servidor — o FAQ usa <details>, sem
- * JavaScript. Os valores nos exemplos são ilustrativos.
+ * O texto é renderizado no servidor (o FAQ usa <details>, sem JavaScript); o
+ * menu, a cena 3D do topo e o carrossel "Explore em 3D" são as partes interativas,
+ * e o three.js só carrega no navegador, depois do resto. Os valores nos exemplos são ilustrativos.
  */
 
 const ctaPrimary =
@@ -37,42 +41,6 @@ function CtaButton({ children = 'Criar conta grátis' }: { children?: React.Reac
 
 /* ───────────────────────── Topo ───────────────────────── */
 
-function Nav() {
-  return (
-    <header className="sticky top-3 z-40 px-3 sm:top-4 sm:px-6">
-      <nav
-        aria-label="Navegação da página"
-        className="mx-auto flex max-w-5xl items-center justify-between gap-3 rounded-full border border-border/70 bg-card/80 py-2 pl-4 pr-2 shadow-soft backdrop-blur-md"
-      >
-        <Link href="/" className="flex items-center gap-2">
-          <BrandMark className="h-7 w-7" />
-          <span className="font-display text-lg font-bold tracking-tight">PouPay</span>
-        </Link>
-        <div className="flex items-center gap-1 sm:gap-2">
-          <a href="#recursos" className="hidden rounded-full px-3 py-2 text-sm text-muted-foreground transition-theme hover:text-foreground md:block">
-            Recursos
-          </a>
-          <a href="#seguranca" className="hidden rounded-full px-3 py-2 text-sm text-muted-foreground transition-theme hover:text-foreground md:block">
-            Segurança
-          </a>
-          <a href="#duvidas" className="hidden rounded-full px-3 py-2 text-sm text-muted-foreground transition-theme hover:text-foreground md:block">
-            Dúvidas
-          </a>
-          <Link href="/login" className="rounded-full px-3 py-2 text-sm font-semibold transition-theme hover:bg-muted sm:px-4">
-            Entrar
-          </Link>
-          <Link
-            href="/register"
-            className="rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background transition-theme hover:opacity-90"
-          >
-            Criar conta
-          </Link>
-        </div>
-      </nav>
-    </header>
-  );
-}
-
 function FloatCard({ className, children }: { className: string; children: React.ReactNode }) {
   return (
     <div
@@ -88,6 +56,8 @@ function Hero() {
   const week = [38, 62, 24, 80, 46, 0, 0];
   return (
     <section className="relative px-4 pb-16 pt-14 text-center sm:pt-20">
+      {/* objetos 3D flutuando dos lados do título (carrega depois da página) */}
+      <HeroScene className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[27rem]" />
       <p className="mx-auto mb-5 inline-flex animate-rise items-center gap-2 rounded-full border border-border/70 bg-card/70 px-3 py-1 text-xs font-medium text-muted-foreground">
         <MessageCircle className="h-3.5 w-3.5 text-primary" />
         Lance gastos pelo WhatsApp
@@ -236,14 +206,16 @@ function Showcase({
   text,
   visual,
   reverse,
+  id,
 }: {
+  id?: string;
   title: React.ReactNode;
   text: string;
   visual: React.ReactNode;
   reverse?: boolean;
 }) {
   return (
-    <section className="px-4 py-14 sm:py-20">
+    <section id={id} className="scroll-mt-24 px-4 py-14 sm:py-20">
       <div className={`mx-auto flex max-w-5xl flex-col items-center gap-10 lg:gap-16 ${reverse ? 'lg:flex-row-reverse' : 'lg:flex-row'}`}>
         <div className="flex-1 text-center lg:text-left">
           <h2 className="font-display text-3xl font-bold leading-[1.05] tracking-tight sm:text-5xl">{title}</h2>
@@ -507,12 +479,14 @@ export function LandingPage() {
   return (
     <div className="relative isolate min-h-[100dvh] overflow-x-clip">
       <div aria-hidden className="canvas-glow pointer-events-none absolute inset-x-0 top-0 -z-10 h-[40rem]" />
-      <Nav />
+      <LandingNav />
       <main>
         <Hero />
         <Highlights />
         <Features />
+        <Explorer3D />
         <Showcase
+          id="fatura"
           title={
             <>
               Fatura sem <span className="text-primary">surpresa</span>
@@ -522,6 +496,7 @@ export function LandingPage() {
           visual={<InvoiceVisual />}
         />
         <Showcase
+          id="categorias"
           reverse
           title={
             <>
@@ -532,6 +507,7 @@ export function LandingPage() {
           visual={<CategoriesVisual />}
         />
         <Showcase
+          id="assistente"
           title={
             <>
               Pergunte. <span className="text-primary">Ele responde.</span>

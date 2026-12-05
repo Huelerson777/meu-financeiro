@@ -17,6 +17,7 @@ import { Story, Dim } from '@/components/ui/story';
 import { Money } from '@/components/dashboard/month-story';
 import { MonthSwitcher } from '@/components/ui/month-switcher';
 
+import { PageTitle3D } from '@/components/three/page-title';
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
 interface CategoryItem {
@@ -147,7 +148,7 @@ export default function BudgetsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-        <h1 className="font-display text-[1.7rem] font-bold leading-tight tracking-tight sm:text-3xl">Orçamento</h1>
+        <PageTitle3D kind="budgets">Orçamento</PageTitle3D>
         <MonthSwitcher month={cursor.month} year={cursor.year} onChange={(month, year) => setCursor({ month, year })} />
       </div>
 

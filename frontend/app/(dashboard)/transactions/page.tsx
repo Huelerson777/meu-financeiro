@@ -20,6 +20,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatCurrency } from '@/utils/currency';
 
+import { PageTitle3D } from '@/components/three/page-title';
 const fieldClass =
   'h-10 rounded-xl border border-input bg-card px-3 text-sm text-foreground transition-theme focus-visible:border-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15';
 
@@ -579,7 +580,7 @@ function TransactionsPageContent() {
     <div>
       <div className="mb-5 flex items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="font-display text-[1.7rem] font-bold leading-tight tracking-tight sm:text-3xl">Transações</h1>
+          <PageTitle3D kind="transactions">Transações</PageTitle3D>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {loading && transactions.length === 0
               ? 'Carregando…'

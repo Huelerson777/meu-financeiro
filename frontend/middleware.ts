@@ -51,5 +51,6 @@ export function middleware(request: NextRequest) {
 export const config = {
   // Ignora assets do Next e arquivos estáticos comuns (caso um dia entrem
   // em frontend/public/) — evita que um <img> ou favicon vire redirect.
-  matcher: ['/((?!api-proxy|_next/static|_next/image|favicon\\.ico|manifest\\.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)'],
+  // .glb: modelos 3D de public/models (sem isso viram redirect pro /login).
+  matcher: ['/((?!api-proxy|_next/static|_next/image|favicon\\.ico|manifest\\.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|glb)$).*)'],
 };

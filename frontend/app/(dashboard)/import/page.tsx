@@ -18,6 +18,7 @@ import {
 } from '@/utils/statement-parser';
 import { cn } from '@/utils/cn';
 
+import { PageTitle3D } from '@/components/three/page-title';
 interface PreviewRow extends ParsedRow {
   key: number;
   duplicate: boolean;
@@ -178,7 +179,7 @@ export default function ImportPage() {
         <Link href="/transactions" className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground transition-theme hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Transações
         </Link>
-        <h1 className="font-display text-3xl font-bold tracking-tight">Importar extrato</h1>
+        <PageTitle3D kind="import">Importar extrato</PageTitle3D>
         <p className="mt-1 text-sm text-muted-foreground">Suba o arquivo OFX ou CSV do banco, confira a prévia e importe só o que ainda não está no app.</p>
       </div>
 

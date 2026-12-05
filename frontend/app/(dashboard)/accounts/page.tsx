@@ -4,6 +4,7 @@ import { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AccountsView } from '@/components/accounts/accounts-view';
 
+import { PageTitle3D } from '@/components/three/page-title';
 function AccountsPageContent() {
   const params = useSearchParams();
   const router = useRouter();
@@ -18,7 +19,7 @@ function AccountsPageContent() {
 
   return (
     <div>
-      <h1 className="font-display mb-6 text-[1.7rem] font-bold leading-tight tracking-tight sm:text-3xl">Contas</h1>
+      <div className="mb-6"><PageTitle3D kind="accounts">Contas</PageTitle3D></div>
       <AccountsView />
     </div>
   );

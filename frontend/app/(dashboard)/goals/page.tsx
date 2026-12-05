@@ -9,6 +9,7 @@ import { Ring } from '@/components/ui/ring';
 import { Story, Dim } from '@/components/ui/story';
 import { Money } from '@/components/dashboard/month-story';
 
+import { PageTitle3D } from '@/components/three/page-title';
 interface Goal {
   id: string;
   name: string;
@@ -138,7 +139,7 @@ export default function GoalsPage() {
   return (
     <div>
       <div className="mb-4 flex items-end justify-between gap-4">
-        <h1 className="font-display text-[1.7rem] font-bold leading-tight tracking-tight sm:text-3xl">Metas</h1>
+        <PageTitle3D kind="goals">Metas</PageTitle3D>
         <button
           onClick={handleOpenCreate}
           className="btn-sheen inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-[inset_0_1px_0_hsl(0_0%_100%/0.18),0_6px_14px_-6px_hsl(var(--primary)/0.55)] transition-theme hover:-translate-y-px hover:brightness-110 active:scale-[0.97]"
@@ -151,13 +152,15 @@ export default function GoalsPage() {
         const target = goals.reduce((s, g) => s + Number(g.targetAmount), 0);
         const done = goals.filter((g) => Number(g.currentAmount) >= Number(g.targetAmount)).length;
         return (
-          <Story className="mb-8 max-w-3xl">
-            <Dim>Você já juntou</Dim> <Money value={saved} className="text-primary" /> <Dim>dos</Dim> <Money value={target} />{' '}
-            <Dim>
-              {goals.length === 1 ? 'da sua meta' : `das suas ${goals.length} metas`}
-              {done > 0 ? ` — ${done} ${done === 1 ? 'concluída' : 'concluídas'}.` : '.'}
-            </Dim>
-          </Story>
+          <div className="mb-8">
+            <Story className="max-w-3xl">
+              <Dim>Você já juntou</Dim> <Money value={saved} className="text-primary" /> <Dim>dos</Dim> <Money value={target} />{' '}
+              <Dim>
+                {goals.length === 1 ? 'da sua meta' : `das suas ${goals.length} metas`}
+                {done > 0 ? ` — ${done} ${done === 1 ? 'concluída' : 'concluídas'}.` : '.'}
+              </Dim>
+            </Story>
+          </div>
         );
       })()}
 

@@ -7,6 +7,7 @@ import { User, Lock, Palette, AlertTriangle, Tag, Plug } from 'lucide-react';
 import { api } from '@/services/api';
 import { useAuthStore } from '@/stores/auth-store';
 
+import { PageTitle3D } from '@/components/three/page-title';
 interface ConnectedApp {
   clientId: string;
   clientName: string | null;
@@ -229,7 +230,7 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="font-display text-3xl font-bold tracking-tight">Configurações</h1>
+      <PageTitle3D kind="settings">Configurações</PageTitle3D>
       <p className="text-sm text-muted-foreground mt-1 mb-8">
         Gerencie seu perfil e preferências do sistema.
       </p>
