@@ -5,7 +5,14 @@ export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn('rounded-[1.75rem] bg-foreground/[0.03] text-card-foreground', className)}
+      data-tilt=""
+      // "vidro" semitransparente: o fundo 3D aparece de leve por trás. Sem
+      // backdrop-blur de propósito — ele (assim como transform) prenderia os
+      // modais `fixed` que moram dentro dos cards.
+      className={cn(
+        'relative rounded-[1.75rem] bg-card/80 text-card-foreground ring-1 ring-border/50 dark:bg-card/70',
+        className,
+      )}
       {...props}
     />
   ),

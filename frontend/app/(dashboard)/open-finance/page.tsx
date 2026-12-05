@@ -13,6 +13,7 @@ import { api } from '@/services/api';
 import { formatCurrency } from '@/utils/currency';
 import { confirmDialog, notifyAlert } from '@/utils/notify';
 
+import { PageTitle3D } from '@/components/three/page-title';
 interface Connection {
   id: string;
   itemId: string;
@@ -209,7 +210,7 @@ export default function OpenFinancePage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight">Open Finance</h1>
+        <PageTitle3D kind="openFinance">Open Finance</PageTitle3D>
         <p className="text-sm text-muted-foreground">
           Traga as transações do seu banco (via Pluggy) direto para as contas do PouPay.
         </p>

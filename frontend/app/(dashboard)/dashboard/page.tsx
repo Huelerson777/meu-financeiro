@@ -29,6 +29,8 @@ import { ResultCard } from '@/components/dashboard/result-card';
 import { RecentTransactionsCard } from '@/components/dashboard/recent-transactions-card';
 import { NetWorthCard } from '@/components/dashboard/net-worth-card';
 import { InsightsHero } from '@/components/dashboard/insights-hero';
+import { View3DCard } from '@/components/dashboard/view-3d-card';
+import { PageTitle3D } from '@/components/three/page-title';
 import { AiQuickAddCard } from '@/components/dashboard/ai-quick-add-card';
 import { WidgetPicker, useDashboardWidgetOrder, WIDGET_SPANS } from '@/components/dashboard/widget-picker';
 import { MonthSwitcher } from '@/components/ui/month-switcher';
@@ -250,9 +252,9 @@ export default function DashboardPage() {
       {/* Cabeçalho + navegação de mês */}
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div>
-          <h1 className="font-display text-[1.7rem] font-bold leading-tight tracking-tight sm:text-3xl">
+          <PageTitle3D kind="home">
             {getGreeting()}{firstName ? `, ${firstName}` : ''}
-          </h1>
+          </PageTitle3D>
           <p className="mt-0.5 text-sm text-muted-foreground first-letter:uppercase">
             {currentDate.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
@@ -366,6 +368,7 @@ export default function DashboardPage() {
             />
           ),
           yearlyChart: <YearlyChartCard year={selectedYear} data={monthlyFlow} />,
+          view3d: <View3DCard categories={categoryData} months={monthlyFlow} isLoading={isLoading || catLoading} />,
           categoryChart: (
             <CategoryDonutCard
               data={categoryData}

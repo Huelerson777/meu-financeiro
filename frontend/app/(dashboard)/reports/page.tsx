@@ -17,6 +17,7 @@ import { reportsService } from '@/services/reports.service';
 import { formatCurrency } from '@/utils/currency';
 import { api } from '@/services/api';
 
+import { PageTitle3D } from '@/components/three/page-title';
 interface AccountOption {
   id: string;
   name: string;
@@ -117,7 +118,7 @@ export default function ReportsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">Fluxo de Caixa</h1>
+          <PageTitle3D kind="reports">Fluxo de Caixa</PageTitle3D>
           <p className="text-sm text-muted-foreground">Para onde o dinheiro foi, comparado ao período anterior.</p>
         </div>
 

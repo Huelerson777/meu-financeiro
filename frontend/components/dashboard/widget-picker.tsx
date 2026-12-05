@@ -17,6 +17,7 @@ export const DASHBOARD_WIDGETS: { key: string; label: string }[] = [
   { key: 'invested', label: 'Investido' },
   { key: 'leftovers', label: 'Disponível nas contas' },
   { key: 'paymentsStatus', label: 'Para fazer agora' },
+  { key: 'view3d', label: 'Seu mês em 3D' },
   { key: 'categoryChart', label: 'Despesas por categoria' },
   { key: 'recentTransactions', label: 'Transações recentes' },
   { key: 'accountBalances', label: 'Saldo por conta' },
@@ -57,6 +58,7 @@ export const WIDGET_SPANS: Record<string, string> = {
   invested: 'col-span-1',
   leftovers: 'col-span-1',
   paymentsStatus: 'col-span-2 lg:col-span-4',
+  view3d: 'col-span-2 lg:col-span-4',
   balanceChart: 'col-span-2',
   yearlyChart: 'col-span-2',
   categoryChart: 'col-span-2',
@@ -140,7 +142,8 @@ export function useDashboardWidgetOrder(): {
       let next = [...saved];
       fresh.forEach((k) => {
         if (next.includes(k)) return;
-        const anchor = k === 'recentTransactions' ? next.indexOf('categoryChart') : -1;
+        const anchor =
+          k === 'recentTransactions' ? next.indexOf('categoryChart') : k === 'view3d' ? next.indexOf('paymentsStatus') : -1;
         if (anchor >= 0) next.splice(anchor + 1, 0, k);
         else next.push(k);
       });

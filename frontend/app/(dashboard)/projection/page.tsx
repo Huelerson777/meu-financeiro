@@ -12,6 +12,7 @@ import { useProjection, useProjectionSettings } from '@/hooks/use-projection';
 import { formatCurrency } from '@/utils/currency';
 import { cn } from '@/utils/cn';
 
+import { PageTitle3D } from '@/components/three/page-title';
 const HORIZONS = [3, 6, 12] as const;
 
 function compact(value: number) {
@@ -49,7 +50,7 @@ export default function ProjectionPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">Projeção</h1>
+          <PageTitle3D kind="projection">Projeção</PageTitle3D>
           <p className="mt-1 text-sm text-muted-foreground">
             Como o saldo deve ficar nos próximos meses, com base no que já está cadastrado.
           </p>

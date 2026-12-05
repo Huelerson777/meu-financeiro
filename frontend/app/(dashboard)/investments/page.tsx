@@ -11,6 +11,7 @@ import { InvestModal } from '@/components/investments/invest-modal';
 import { EditPositionModal } from '@/components/investments/edit-position-modal';
 import { Button } from '@/components/ui/button';
 
+import { PageTitle3D } from '@/components/three/page-title';
 const CATEGORY_LABELS: Record<string, string> = {
   FIXED_INCOME: 'Renda fixa',
   STOCK: 'Ação',
@@ -101,7 +102,7 @@ export default function InvestmentsPage() {
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">Investimentos</h1>
+          <PageTitle3D kind="investments">Investimentos</PageTitle3D>
           <p className="text-sm text-muted-foreground mt-1 mb-6">
             Histórico dos seus aportes mensais — o mesmo valor que aparece no card
             &ldquo;Investido&rdquo; do Dashboard.

@@ -6,6 +6,7 @@ import { UserMenu } from './user-menu';
 import { SearchBox } from './search-box';
 import { NotificationBell } from './notification-bell';
 import { FeedbackButton } from './feedback-button';
+import { QuickActionsMenu } from './quick-actions-menu';
 import { useMobileNavStore } from '@/stores/mobile-nav-store';
 import { useValuesVisibilityStore } from '@/stores/values-visibility-store';
 
@@ -26,6 +27,7 @@ export function Topbar() {
       <SearchBox />
 
       <div className="flex items-center gap-0.5">
+        <QuickActionsMenu />
         <button
           onClick={toggleHidden}
           title={hidden ? 'Mostrar valores' : 'Ocultar valores'}
