@@ -55,7 +55,7 @@ export function Ring({ value, size = 64, thickness = 6, color, warnAt, dangerAt,
           strokeWidth={thickness}
           strokeLinecap="round"
           strokeDasharray={`${ready ? v * c : 0} ${c}`}
-          className="transition-[stroke-dasharray] duration-700 ease-out motion-reduce:transition-none"
+          className="transition-[stroke-dasharray] duration-700 ease-out [.reduce-motion_&]:transition-none"
         />
       </svg>
       {children && <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>}

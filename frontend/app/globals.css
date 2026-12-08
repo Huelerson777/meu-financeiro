@@ -156,15 +156,18 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-  /* Spinner é feedback de estado, não decoração: mantém giro suave (só mais lento) */
-  .animate-spin {
-    animation-duration: 1.2s !important;
-  }
+/* "Animações pausadas": segue a classe .reduce-motion do <html> (preferência
+   do app, que por sua vez pode seguir o sistema), não a media query direto —
+   senão "Ligar animações 3D" não vale pras transições CSS. */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+/* Spinner é feedback de estado, não decoração: mantém giro suave (só mais lento) */
+html.reduce-motion .animate-spin {
+  animation-duration: 1.2s !important;
 }
 
 /* iOS Safari dá zoom automático ao focar campo com fonte < 16px (e não volta

@@ -115,10 +115,27 @@ export function SceneCanvas({ className, alwaysOn, children, ...props }: SceneCa
     return () => ro.disconnect();
   }, [shown]);
 
-  const running = (alwaysOn || inView) && !reduced;
+  // Com as animações pausadas o Canvas só desenha sob demanda, e aí clicar
+  // (pulo + moedas) ou arrastar (girar) não mostrava nada. Uma ação do próprio
+  // usuário liga os quadros enquanto ele interage e mais 2,5 s depois.
+  const [interacting, setInteracting] = useState(false);
+  const idle = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(idle.current), []);
+  const wake = () => {
+    if (!reduced) return;
+    clearTimeout(idle.current);
+    setInteracting(true);
+  };
+  const rest = () => {
+    if (!reduced) return;
+    clearTimeout(idle.current);
+    idle.current = setTimeout(() => setInteracting(false), 2500);
+  };
+
+  const running = (alwaysOn || inView) && (!reduced || interacting);
 
   return (
-    <div ref={wrap} className={className}>
+    <div ref={wrap} className={className} onPointerDown={wake} onPointerUp={rest} onPointerCancel={rest} onPointerLeave={rest}>
       {ok && shown && (
         <ThreeBoundary>
           <Canvas
