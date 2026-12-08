@@ -45,7 +45,8 @@ function Pop({ children, onPop }: { children: ReactNode; onPop: () => void }) {
     if (!g) return;
     jump.current = Math.max(0, jump.current - dt * 1.6);
     const j = jump.current;
-    g.position.y = Math.sin(j * Math.PI) * 0.45;
+    // pulo baixo: a cena é pequena e a barra do topo cobre a borda de cima
+    g.position.y = Math.sin(j * Math.PI) * 0.28;
     g.rotation.y = (1 - j) * Math.PI * 2 * (j > 0 ? 1 : 0);
     const s = damp(g.scale.x, hovered ? 1.08 : 1, 10, dt);
     g.scale.setScalar(s);
@@ -73,14 +74,19 @@ function Pop({ children, onPop }: { children: ReactNode; onPop: () => void }) {
   );
 }
 
-/** Moedas que espirram do objeto e caem girando. */
+/**
+ * Moedas que espirram do objeto e caem girando. A cena ao lado do título é
+ * baixa (~1,3 unidade acima do centro fica visível, e a barra do topo cobre
+ * a faixa de cima), então o arco é baixo e aberto para os lados — com vy de
+ * 3–4,4 as moedas sumiam pelo topo e quase não se viam.
+ */
 function CoinBurst({ burst }: { burst: number }) {
   const coins = useMemo(
     () =>
       Array.from({ length: 7 }, (_, i) => ({
-        vx: Math.cos((i / 7) * Math.PI * 2) * MathUtils.randFloat(1, 1.8),
+        vx: Math.cos((i / 7) * Math.PI * 2) * MathUtils.randFloat(1.4, 2.2),
         vz: Math.sin((i / 7) * Math.PI * 2) * MathUtils.randFloat(0.4, 0.9),
-        vy: MathUtils.randFloat(3.2, 4.4),
+        vy: MathUtils.randFloat(2.2, 3), // pico de 0,5–0,9 acima do objeto
         spin: MathUtils.randFloat(6, 12),
       })),
     // nova leva a cada clique

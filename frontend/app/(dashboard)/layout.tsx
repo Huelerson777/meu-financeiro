@@ -8,7 +8,6 @@ import { AuthGuard } from '@/components/layout/auth-guard';
 import { TiltController } from '@/components/layout/tilt-controller';
 import { ImmersiveBackground } from '@/components/three/lazy';
 import { useValuesVisibilityStore } from '@/stores/values-visibility-store';
-import { MotionClassSync } from '@/stores/motion-store';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const hidden = useValuesVisibilityStore((s) => s.hidden);
@@ -43,7 +42,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </div>
       <TiltController />
-      <MotionClassSync />
     </AuthGuard>
   );
 }

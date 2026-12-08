@@ -4,6 +4,8 @@ import { Toaster } from 'sonner';
 import { ThemeProvider } from '@/components/layout/theme-provider';
 import { ConfirmHost } from '@/components/layout/confirm-host';
 import { DevToolsGuard } from '@/components/layout/devtools-guard';
+import { MotionSync } from '@/components/layout/motion-sync';
+import { motionBootScript } from '@/components/layout/motion-boot';
 import { QueryProvider } from '@/providers/query-provider';
 import './globals.css';
 
@@ -30,9 +32,14 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
+      <head>
+        {/* aplica "animações pausadas" antes do primeiro desenho (ver motion-boot.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: motionBootScript }} />
+      </head>
       <body className="font-sans">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <DevToolsGuard />
+          <MotionSync />
           <QueryProvider>
             {children}
             <ConfirmHost />

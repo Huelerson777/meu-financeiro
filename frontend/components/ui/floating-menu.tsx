@@ -127,7 +127,7 @@ export function FloatingMenu({ renderTrigger, children, align = 'start', openOnH
         }}
         className={cn(
           'absolute top-[calc(100%+0.6rem)] z-50 origin-top rounded-2xl border border-border/70 bg-card/[0.97] p-2 shadow-lift backdrop-blur-xl',
-          'transition-[opacity,transform,visibility] duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
+          'transition-[opacity,transform,visibility] duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] [.reduce-motion_&]:transition-none',
           'before:pointer-events-none before:absolute before:inset-x-6 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/40 before:to-transparent',
           align === 'start' && 'left-0',
           align === 'end' && 'right-0',

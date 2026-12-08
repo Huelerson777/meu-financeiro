@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatCurrency, formatCurrencyRound } from '@/utils/currency';
 import { cn } from '@/utils/cn';
+import { isMotionReduced } from '@/stores/motion-store';
 
 /**
  * Peças do topo do Início sem "caixinhas": o mês contado numa frase
@@ -11,9 +12,8 @@ import { cn } from '@/utils/cn';
  * Tudo SVG/CSS puro — sem biblioteca de gráfico.
  */
 
-function prefersReducedMotion() {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-}
+// mesma regra do resto do app (preferência "Animações 3D" + sistema)
+const prefersReducedMotion = isMotionReduced;
 
 /** Anima de onde o número estava até o novo valor (troca de mês, pagamento…). */
 export function useCountUp(value: number, duration = 700) {
@@ -332,7 +332,7 @@ export function MonthDial({ segments, elapsed, caption, value, negative, footnot
   return (
     <div className="flex flex-col items-center gap-3">
       <div className="relative aspect-square w-[13.5rem] max-w-full sm:w-60">
-        <div aria-hidden className="absolute inset-[3%] animate-[spin_90s_linear_infinite] rounded-full border border-dashed border-foreground/10 motion-reduce:animate-none" />
+        <div aria-hidden className="absolute inset-[3%] animate-[spin_90s_linear_infinite] rounded-full border border-dashed border-foreground/10 [.reduce-motion_&]:animate-none" />
         <svg viewBox="0 0 200 200" className="h-full w-full -rotate-90" role="img" aria-label={visible.map((s) => `${s.label}: ${formatCurrencyRound(s.value)}`).join(', ')}>
           <circle cx="100" cy="100" r={R_OUT} fill="none" stroke="hsl(var(--foreground) / 0.07)" strokeWidth="12" />
           {arcs.map((a) => (

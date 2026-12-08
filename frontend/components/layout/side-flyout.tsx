@@ -141,7 +141,7 @@ export function SideFlyout({ renderTrigger, children, width = 300 }: Props) {
             }}
             className={cn(
               'fixed z-[60] origin-left rounded-2xl border border-border/70 bg-card/[0.97] p-2 shadow-lift backdrop-blur-xl',
-              'transition-[opacity,transform,visibility] duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
+              'transition-[opacity,transform,visibility] duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] [.reduce-motion_&]:transition-none',
               open ? 'visible opacity-100' : 'invisible opacity-0',
             )}
           >
