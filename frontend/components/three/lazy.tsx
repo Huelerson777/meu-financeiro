@@ -12,6 +12,7 @@ import dynamic from 'next/dynamic';
 export const HeroScene = dynamic(() => import('./hero-scene'), { ssr: false });
 export const ExplorerScene = dynamic(() => import('./explorer-scene'), { ssr: false });
 export const DataScene = dynamic(() => import('./data-scene'), { ssr: false });
+export const YearlyRibbons = dynamic(() => import('./yearly-ribbons'), { ssr: false });
 export const PageScene = dynamic(() => import('./page-scene'), { ssr: false });
 export const ImmersiveBackground = dynamic(() => import('./immersive-bg'), { ssr: false });
 
