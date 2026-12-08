@@ -52,7 +52,10 @@ export interface GoalsSummaryItem {
 }
 
 export interface GoalsSummary {
+  /** Metas em andamento (as concluídas não entram na lista nem nos totais). */
   count: number;
+  /** Metas já concluídas (guardado ≥ alvo); continuam na tela de Metas. */
+  completedCount: number;
   totalTarget: number;
   totalCurrent: number;
   overallProgress: number;

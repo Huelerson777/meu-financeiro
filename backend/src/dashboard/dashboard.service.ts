@@ -710,15 +710,22 @@ export class DashboardService {
   /**
    * Resumo de metas pro widget do dashboard: progresso geral e as metas
    * mais recentes, cada uma com seu percentual individual.
+   *
+   * Só metas em andamento: uma meta concluída (guardado ≥ alvo, mesma regra
+   * da tela de Metas) sai da lista e do progresso geral — senão ela ficava no
+   * Início para sempre. Elas continuam na tela de Metas; aqui só a contagem
+   * (completedCount).
    */
   async getGoalsSummary(userId: string) {
-    const goals = await this.prisma.goal.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } });
+    const all = await this.prisma.goal.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } });
+    const goals = all.filter((g) => Number(g.currentAmount) < Number(g.targetAmount));
 
     const totalTarget = goals.reduce((acc, g) => acc + Number(g.targetAmount), 0);
     const totalCurrent = goals.reduce((acc, g) => acc + Number(g.currentAmount), 0);
 
     return {
       count: goals.length,
+      completedCount: all.length - goals.length,
       totalTarget,
       totalCurrent,
       overallProgress: totalTarget > 0 ? Math.round((totalCurrent / totalTarget) * 1000) / 10 : 0,
