@@ -56,7 +56,8 @@ export function AccountVisibilityPicker({ accounts }: { accounts: Account[] }) {
       <button
         onClick={() => setOpen((o) => !o)}
         title="Escolher contas exibidas neste gráfico"
-        className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition"
+        aria-label="Escolher contas exibidas neste gráfico"
+        className="tap-target flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition"
       >
         <EyeOff className="h-4 w-4" />
       </button>

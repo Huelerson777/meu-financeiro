@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
 import { api } from '@/services/api';
 import { formatCurrency } from '@/utils/currency';
 import { todayLocalISO } from '@/utils/date';
@@ -9,6 +8,7 @@ import { notifyAlert } from '@/utils/notify';
 import { AccountAvatar } from '@/components/accounts/account-avatar';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
 
 interface AccountOption {
   id: string;
@@ -103,16 +103,7 @@ export function PaymentModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 backdrop-blur-[2px] sm:items-center sm:p-4"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="max-h-[92dvh] w-full max-w-md animate-rise overflow-y-auto rounded-t-[1.75rem] border border-border bg-card p-5 shadow-xl sm:max-h-[90vh] sm:rounded-[1.75rem]"
-      >
+    <Modal onClose={onClose} closeOnBackdrop className="p-5">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 className="font-display text-lg font-bold tracking-tight">{title}</h2>
@@ -128,14 +119,7 @@ export function PaymentModal({
               </p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fechar"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-theme hover:bg-foreground/[0.06] hover:text-foreground"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <ModalCloseButton className="my-0 -mt-1.5" />
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-5">
@@ -167,7 +151,7 @@ export function PaymentModal({
                   <Chip key={acc.id} active={accountId === acc.id} onClick={() => setAccountId(acc.id)} className="pl-1.5">
                     <AccountAvatar name={acc.name} color={acc.color} icon={acc.icon} className="h-6 w-6 rounded-full text-[10px]" />
                     {acc.name}
-                    {acc.id === defaultAccountId && <span className="text-[11px] font-normal opacity-70">· padrão</span>}
+                    {acc.id === defaultAccountId && <span className="text-xs font-normal opacity-70">· padrão</span>}
                   </Chip>
                 ))
               )}
@@ -180,7 +164,7 @@ export function PaymentModal({
           </label>
 
           <div className="flex gap-3 border-t border-border/60 pt-4">
-            <Button type="button" variant="ghost" onClick={onClose}>
+            <Button type="button" variant="ghost" data-modal-close>
               Cancelar
             </Button>
             <Button type="submit" className="flex-1" isLoading={isSubmitting} disabled={accounts.length === 0}>
@@ -188,7 +172,6 @@ export function PaymentModal({
             </Button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 }

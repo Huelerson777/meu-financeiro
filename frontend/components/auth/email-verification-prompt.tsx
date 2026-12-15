@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { MailWarning, X } from 'lucide-react';
+import { MailWarning } from 'lucide-react';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { EmailCodeForm } from '@/components/auth/email-code-form';
@@ -37,13 +38,7 @@ export function EmailVerificationPrompt() {
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="email-verification-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-[2px] sm:items-center sm:p-4"
-    >
-      <div className="w-full max-w-md animate-rise rounded-t-2xl border border-border bg-card p-6 shadow-xl sm:rounded-xl">
+    <Modal onClose={() => setDismissed(true)} className="p-6">
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -53,14 +48,7 @@ export function EmailVerificationPrompt() {
               Verifique seu e-mail
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={() => setDismissed(true)}
-            aria-label="Fechar"
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <ModalCloseButton className="my-0 -mt-1.5" />
         </div>
 
         {step === 'notice' ? (
@@ -70,7 +58,7 @@ export function EmailVerificationPrompt() {
               com um código de 6 dígitos para manter sua conta ativa e segura.
             </p>
             <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button variant="ghost" onClick={() => setDismissed(true)}>
+              <Button variant="ghost" data-modal-close>
                 Depois
               </Button>
               <Button onClick={sendCode} isLoading={isSending}>
@@ -93,7 +81,6 @@ export function EmailVerificationPrompt() {
             />
           </>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 }

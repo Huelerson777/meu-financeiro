@@ -60,7 +60,7 @@ export function NotificationBell() {
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label="Notificações"
-        className="relative flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-theme hover:bg-foreground/[0.05] hover:text-foreground"
+        className="tap-target relative flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-theme hover:bg-foreground/[0.05] hover:text-foreground"
       >
         <Bell className="h-[18px] w-[18px]" />
         {unreadCount > 0 && (
@@ -112,7 +112,7 @@ export function NotificationBell() {
                     <div className="min-w-0 flex-1">
                       <p className={n.read ? 'text-muted-foreground' : 'font-semibold'}>{n.title}</p>
                       <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{n.message}</p>
-                      <p className="mt-1 text-[11px] text-muted-foreground">{timeAgo(n.createdAt)}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{timeAgo(n.createdAt)}</p>
                     </div>
                     {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />}
                   </button>

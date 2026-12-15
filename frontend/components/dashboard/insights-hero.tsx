@@ -180,10 +180,10 @@ function TipsStrip({ insights, isLoading }: { insights: Insight[]; isLoading: bo
             ))}
           </div>
           <div className="flex gap-1">
-            <button onClick={() => go(-1)} aria-label="Dica anterior" className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-theme hover:bg-primary/10 hover:text-foreground active:scale-90">
+            <button onClick={() => go(-1)} aria-label="Dica anterior" className="tap-target flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-theme hover:bg-primary/10 hover:text-foreground active:scale-90">
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <button onClick={() => go(1)} aria-label="Próxima dica" className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-theme hover:bg-primary/10 hover:text-foreground active:scale-90">
+            <button onClick={() => go(1)} aria-label="Próxima dica" className="tap-target flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-theme hover:bg-primary/10 hover:text-foreground active:scale-90">
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
@@ -352,7 +352,7 @@ function SupportLine({ props }: { props: InsightsHeroProps }) {
       ) : (
         <button
           onClick={() => { setValue(props.limit ? String(props.limit).replace('.', ',') : ''); setEditing(true); }}
-          className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-semibold text-primary transition-theme hover:bg-primary/10"
+          className="tap-target inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-semibold text-primary transition-theme hover:bg-primary/10"
         >
           <Gauge className="h-3.5 w-3.5" strokeWidth={1.9} />
           {props.limit ? `Limite ${formatCurrencyRound(props.limit)}` : 'Definir limite do mês'}

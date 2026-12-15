@@ -95,7 +95,7 @@ export function CategoryDonutCard({ data, previous, budgets, isLoading, month, y
                       <span className="flex min-w-0 items-center gap-2.5">
                         <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: c.color }} />
                         <span className="truncate text-sm font-medium">{c.name}</span>
-                        <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                        <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">
                           {((c.total / total) * 100).toFixed(1).replace('.', ',')}%
                         </span>
                       </span>
@@ -122,7 +122,7 @@ export function CategoryDonutCard({ data, previous, budgets, isLoading, month, y
                           <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
                             <div className={cn('h-1 rounded-full', pct >= 100 ? 'bg-danger' : pct >= 80 ? 'bg-warning' : 'bg-primary')} style={{ width: `${Math.min(100, pct)}%` }} />
                           </div>
-                          <span className={cn('shrink-0 text-[10px] font-semibold', pct >= 100 ? 'text-danger' : 'text-muted-foreground')}>
+                          <span className={cn('shrink-0 text-xs font-semibold', pct >= 100 ? 'text-danger' : 'text-muted-foreground')}>
                             {Math.round(pct)}% de {formatCurrency(budget)}
                           </span>
                         </div>

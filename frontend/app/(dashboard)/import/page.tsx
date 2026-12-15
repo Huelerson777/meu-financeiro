@@ -303,7 +303,7 @@ export default function ImportPage() {
                           <span className="block truncate text-sm font-medium">{r.description}</span>
                           <span className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
                             {new Date(`${r.date}T12:00:00`).toLocaleDateString('pt-BR')}
-                            {r.duplicate && <span className="rounded bg-warning/10 px-1.5 py-px text-[10px] font-bold uppercase text-warning">possível duplicata</span>}
+                            {r.duplicate && <span className="rounded bg-warning/10 px-1.5 py-px text-xs font-bold uppercase text-warning">possível duplicata</span>}
                           </span>
                         </span>
                       </label>

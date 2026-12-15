@@ -167,7 +167,7 @@ export default function SummaryPage() {
                       <div className="flex items-center justify-between gap-3 text-sm">
                         <span className="flex min-w-0 items-center gap-2"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: c.color }} /><span className="truncate font-medium">{c.name}</span></span>
                         <span className="flex shrink-0 items-center gap-2">
-                          {delta != null && Math.abs(delta) >= 5 && <span className={cn('text-[11px] font-bold', delta > 0 ? 'text-danger' : 'text-success')}>{delta > 0 ? '+' : ''}{delta}%</span>}
+                          {delta != null && Math.abs(delta) >= 5 && <span className={cn('text-xs font-bold', delta > 0 ? 'text-danger' : 'text-success')}>{delta > 0 ? '+' : ''}{delta}%</span>}
                           <span className="font-num font-bold">{formatCurrency(c.total)}</span>
                         </span>
                       </div>
@@ -175,7 +175,7 @@ export default function SummaryPage() {
                         <div className="h-1.5 rounded-full" style={{ width: `${(c.total / sortedCategories[0].total) * 100}%`, backgroundColor: c.color }} />
                       </div>
                       {budget != null && (
-                        <p className={cn('mt-1 text-[11px]', c.total > budget ? 'font-semibold text-danger' : 'text-muted-foreground')}>
+                        <p className={cn('mt-1 text-xs', c.total > budget ? 'font-semibold text-danger' : 'text-muted-foreground')}>
                           {c.total > budget ? `${formatCurrency(c.total - budget)} acima do orçamento de ${formatCurrency(budget)}` : `Dentro do orçamento (${formatCurrency(budget)})`}
                         </p>
                       )}

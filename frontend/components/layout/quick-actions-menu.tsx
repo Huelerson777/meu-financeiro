@@ -26,7 +26,7 @@ export function QuickActionsMenu() {
     >
       {(close) => (
         <div className="flex flex-col">
-          <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground/80">Criar</p>
+          <p className="px-2.5 pb-1 pt-1.5 text-xs font-semibold tracking-wide text-muted-foreground/80">Criar</p>
           <MenuItem icon={ArrowLeftRight} title="Lançamento" description="Despesa, receita ou transferência" href="/transactions?new=1" onSelect={close} />
           <MenuItem icon={Repeat} title="Conta recorrente" description="Aluguel, assinatura, salário" href="/recurring-bills" onSelect={close} />
           <MenuItem icon={Target} title="Meta" description="Viagem, reserva, um sonho" href="/goals" onSelect={close} />

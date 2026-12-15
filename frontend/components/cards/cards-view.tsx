@@ -14,6 +14,7 @@ import { Money } from '@/components/dashboard/month-story';
 import { PurchaseModal } from '@/components/cards/purchase-modal';
 import { RecurringPurchaseModal } from '@/components/cards/recurring-purchase-modal';
 import { InvoiceModal } from '@/components/cards/invoice-modal';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
 
 interface Card {
   id: string;
@@ -225,7 +226,7 @@ export function CardsView() {
                   ) : (
                     <>
                       <span className="font-num text-base font-bold leading-none">{Math.round(usedPct * 100)}%</span>
-                      <span className="mt-0.5 text-[10px] text-muted-foreground">do limite</span>
+                      <span className="mt-0.5 text-xs text-muted-foreground">do limite</span>
                     </>
                   )}
                 </Ring>
@@ -287,15 +288,12 @@ export function CardsView() {
 
       {/* Modal Criar/Editar Cartão */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-end justify-center z-50 sm:items-center sm:p-4">
-        <div className="bg-card text-card-foreground rounded-t-2xl sm:rounded-xl shadow-xl w-full max-w-md p-6 border border-border animate-rise max-h-[92dvh] overflow-y-auto sm:max-h-[90vh]">
+        <Modal onClose={() => setIsModalOpen(false)} className="max-w-md p-6">
             <div className="flex justify-between items-center mb-5">
               <h2 className="text-xl font-bold text-foreground">
                 {editingId ? 'Editar Cartão' : 'Novo Cartão'}
               </h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-muted-foreground hover:text-foreground font-bold text-lg">
-                ✕
-              </button>
+              <ModalCloseButton />
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -373,7 +371,7 @@ export function CardsView() {
               </div>
 
               <div className="flex justify-end gap-3 pt-3">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-sm text-muted-foreground hover:underline">
+                <button type="button" data-modal-close className="px-4 py-2 text-sm text-muted-foreground hover:underline">
                   Cancelar
                 </button>
                 <button
@@ -384,8 +382,7 @@ export function CardsView() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* Modal Lançar Compra Parcelada */}

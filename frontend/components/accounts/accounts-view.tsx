@@ -11,6 +11,7 @@ import { api } from '@/services/api';
 import { formatCurrency } from '@/utils/currency';
 import { Story, Dim } from '@/components/ui/story';
 import { Money } from '@/components/dashboard/month-story';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
 
 interface Account {
   id: string;
@@ -273,7 +274,7 @@ export function AccountsView() {
                       onClick={() => handleToggleDashboard(acc)}
                       aria-pressed={acc.includeInDashboard}
                       title={acc.includeInDashboard ? 'Clique para remover do Saldo Geral' : 'Clique para incluir no Saldo Geral'}
-                      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-theme ${
+                      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold transition-theme ${
                         acc.includeInDashboard
                           ? 'border-primary/30 bg-primary/10 text-primary'
                           : 'border-border text-muted-foreground hover:border-foreground/25 hover:text-foreground'
@@ -315,18 +316,12 @@ export function AccountsView() {
 
       {/* Modal Criar / Editar */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-end justify-center z-50 sm:items-center sm:p-4">
-        <div className="bg-card rounded-t-2xl sm:rounded-xl shadow-xl w-full max-w-md p-6 border border-border animate-rise max-h-[92dvh] overflow-y-auto sm:max-h-[90vh]">
+        <Modal onClose={() => setIsModalOpen(false)} className="max-w-md p-6">
             <div className="flex justify-between items-center mb-5">
               <h2 className="font-display text-xl font-bold tracking-tight">
                 {editingId ? 'Editar Conta' : 'Nova Conta Bancária'}
               </h2>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="text-foreground hover:text-foreground/80 font-bold text-lg"
-              >
-                ✕
-              </button>
+              <ModalCloseButton />
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -457,7 +452,7 @@ export function AccountsView() {
                 )}
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  data-modal-close
                   className="h-10 rounded-full px-4 text-sm font-semibold text-muted-foreground transition-theme hover:bg-foreground/[0.06] hover:text-foreground"
                 >
                   Cancelar
@@ -471,8 +466,7 @@ export function AccountsView() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

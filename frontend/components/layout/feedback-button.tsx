@@ -2,9 +2,9 @@
 
 import { notifyAlert } from '@/utils/notify';
 import { useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { HelpCircle, Paperclip, X } from 'lucide-react';
 import { api } from '@/services/api';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB — mesmo teto validado no backend
 
@@ -86,9 +86,8 @@ export function FeedbackButton() {
         <HelpCircle className="h-[18px] w-[18px]" />
       </button>
 
-      {isOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4">
-          <div className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border border-border bg-card p-6 shadow-xl">
+      {isOpen && (
+        <Modal onClose={() => setIsOpen(false)} className="p-6">
             {sent ? (
               <div className="text-center py-4">
                 <p className="text-base font-semibold text-foreground">Feedback enviado, obrigado!</p>
@@ -96,7 +95,8 @@ export function FeedbackButton() {
                   Sua mensagem foi registrada e será analisada em breve.
                 </p>
                 <button
-                  onClick={() => setIsOpen(false)}
+                  type="button"
+                  data-modal-close
                   className="mt-5 rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow hover:opacity-90"
                 >
                   Fechar
@@ -106,12 +106,7 @@ export function FeedbackButton() {
               <>
                 <div className="mb-5 flex items-center justify-between">
                   <h2 className="text-xl font-bold text-foreground">Feedback ou dúvida</h2>
-                  <button
-                    onClick={() => setIsOpen(false)}
-                    className="text-lg font-bold text-muted-foreground hover:text-foreground"
-                  >
-                    ✕
-                  </button>
+                  <ModalCloseButton />
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -183,7 +178,7 @@ export function FeedbackButton() {
                   <div className="flex justify-end gap-3 pt-2">
                     <button
                       type="button"
-                      onClick={() => setIsOpen(false)}
+                      data-modal-close
                       className="px-4 py-2 text-sm text-muted-foreground hover:underline"
                     >
                       Cancelar
@@ -199,9 +194,7 @@ export function FeedbackButton() {
                 </form>
               </>
             )}
-          </div>
-        </div>,
-        document.body,
+        </Modal>
       )}
     </>
   );

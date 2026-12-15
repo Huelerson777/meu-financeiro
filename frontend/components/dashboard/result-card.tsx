@@ -66,7 +66,7 @@ export function ResultCard({ income, expense, invested, result, previousResult, 
               <Line icon={PiggyBank} label="Investido" value={invested} tone="text-primary" share={(invested / base) * 100} />
             </div>
 
-            <p className="mt-5 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="mt-5 text-xs leading-relaxed text-muted-foreground">
               Considera apenas o que já foi pago ou recebido no mês. A variação compara com o mês anterior inteiro, então no começo do mês ela tende a oscilar mais.
             </p>
           </>

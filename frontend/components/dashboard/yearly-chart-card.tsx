@@ -95,7 +95,7 @@ export function YearlyChartCard({ year, data }: { year: number; data: MonthPoint
               >
                 <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: s.color }} />
                 <span>
-                  <span className="block text-[11px] leading-none text-muted-foreground">{s.label}</span>
+                  <span className="block text-xs leading-none text-muted-foreground">{s.label}</span>
                   <span className="font-num mt-1 block text-sm font-bold leading-none">{formatCurrency(totals(s.key))}</span>
                 </span>
               </button>

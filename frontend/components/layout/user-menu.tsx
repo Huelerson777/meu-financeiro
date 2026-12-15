@@ -25,7 +25,7 @@ export function UserMenu() {
           type="button"
           {...p}
           aria-label="Menu do usuário"
-          className="ml-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground transition-theme hover:brightness-110 active:scale-[0.97] aria-expanded:ring-4 aria-expanded:ring-primary/20"
+          className="tap-target ml-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground transition-theme hover:brightness-110 active:scale-[0.97] aria-expanded:ring-4 aria-expanded:ring-primary/20"
         >
           {initial ?? <UserIcon className="h-4 w-4" />}
         </button>

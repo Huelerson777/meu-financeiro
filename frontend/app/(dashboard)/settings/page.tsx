@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { User, Lock, Palette, AlertTriangle, Tag, Plug } from 'lucide-react';
 import { api } from '@/services/api';
 import { useAuthStore } from '@/stores/auth-store';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
 
 import { PageTitle3D } from '@/components/three/page-title';
 interface ConnectedApp {
@@ -492,13 +493,12 @@ export default function SettingsPage() {
       </div>
 
       {isCategoryModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-end justify-center z-50 sm:items-center sm:p-4">
-        <div className="bg-card rounded-t-2xl sm:rounded-xl shadow-xl w-full max-w-sm p-6 border border-border animate-rise max-h-[92dvh] overflow-y-auto sm:max-h-[90vh]">
+        <Modal onClose={() => setIsCategoryModalOpen(false)} className="max-w-sm p-6">
             <div className="flex justify-between items-center mb-5">
               <h2 className="font-display text-xl font-bold tracking-tight">
                 {editingCategoryId ? 'Editar Categoria' : 'Nova Categoria'}
               </h2>
-              <button onClick={() => setIsCategoryModalOpen(false)} className="text-foreground hover:text-foreground/80 font-bold text-lg">✕</button>
+              <ModalCloseButton />
             </div>
 
             <form onSubmit={handleSubmitCategory} className="space-y-4">
@@ -520,14 +520,13 @@ export default function SettingsPage() {
               </div>
 
               <div className="flex justify-end gap-3 pt-3">
-                <button type="button" onClick={() => setIsCategoryModalOpen(false)} className="px-4 py-2 text-sm text-foreground hover:underline">Cancelar</button>
+                <button type="button" data-modal-close className="px-4 py-2 text-sm text-foreground hover:underline">Cancelar</button>
                 <button type="submit" disabled={categorySaving} className="px-5 py-2 rounded-md text-sm font-semibold text-primary-foreground shadow bg-primary hover:brightness-110 hover:-translate-y-px active:scale-[0.97] btn-sheen">
                   {categorySaving ? 'Salvando...' : 'Confirmar'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

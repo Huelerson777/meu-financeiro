@@ -168,7 +168,7 @@ export default function ProjectionPage() {
                   <span className="flex items-center gap-2 text-sm font-semibold capitalize">
                     <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
                     {r.label}
-                    {r.isCurrent && <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-primary">atual</span>}
+                    {r.isCurrent && <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-bold uppercase text-primary">atual</span>}
                   </span>
                   <span className={cn('font-num text-sm font-bold', r.endBalance < 0 && 'text-danger')}>{formatCurrency(r.endBalance)}</span>
                 </summary>

@@ -32,7 +32,11 @@ export function MonthSwitcher({ month, year, onChange, className }: MonthSwitche
     const onDown = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault(); // o Modal em volta (se houver) não fecha junto
+      setOpen(false);
+    };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -48,7 +52,7 @@ export function MonthSwitcher({ month, year, onChange, className }: MonthSwitche
   };
 
   const arrow =
-    'flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-theme hover:bg-foreground/[0.06] hover:text-foreground active:scale-95';
+    'tap-target flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-theme hover:bg-foreground/[0.06] hover:text-foreground active:scale-95';
 
   return (
     <div ref={ref} className={cn('relative inline-flex items-center rounded-full bg-foreground/[0.05] p-0.5', className)}>
@@ -60,7 +64,7 @@ export function MonthSwitcher({ month, year, onChange, className }: MonthSwitche
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="h-9 min-w-[8.75rem] rounded-full px-3 text-center text-sm font-semibold transition-theme hover:bg-foreground/[0.06]"
+        className="tap-target h-9 min-w-[8.75rem] rounded-full px-3 text-center text-sm font-semibold transition-theme hover:bg-foreground/[0.06]"
       >
         {MONTHS[month - 1]} <span className="font-num font-medium text-muted-foreground">{year}</span>
       </button>

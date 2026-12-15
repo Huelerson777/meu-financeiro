@@ -63,6 +63,7 @@ export function SideFlyout({ renderTrigger, children, width = 300 }: Props) {
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault(); // o Modal em volta (se houver) não fecha junto
         setOpen(false);
         trigger.current?.focus();
       }

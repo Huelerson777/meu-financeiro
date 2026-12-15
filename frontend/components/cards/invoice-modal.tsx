@@ -2,7 +2,8 @@
 
 import { notifyAlert, confirmDialog } from '@/utils/notify';
 import { useEffect, useState } from 'react';
-import { X, Pencil, Trash2, MinusCircle, Repeat, Check, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
+import { Pencil, Trash2, MinusCircle, Repeat, Check, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
 import { api } from '@/services/api';
 import { formatCurrency } from '@/utils/currency';
 import { PurchaseModal } from './purchase-modal';
@@ -273,7 +274,7 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
   const prevInvoice = currentIndex > 0 ? invoices[currentIndex - 1] : undefined;
   const nextInvoice = currentIndex >= 0 && currentIndex < invoices.length - 1 ? invoices[currentIndex + 1] : undefined;
   const monthArrowClass =
-    'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-muted-foreground transition-theme hover:bg-foreground/[0.06] hover:text-foreground active:scale-95 disabled:pointer-events-none disabled:opacity-30';
+    'tap-target flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-muted-foreground transition-theme hover:bg-foreground/[0.06] hover:text-foreground active:scale-95 disabled:pointer-events-none disabled:opacity-30';
   const openItems = currentInvoice?.items.filter((item) => item.installmentId && !item.paid) ?? [];
   const selectedItems = openItems.filter((item) => selectedIds.has(item.installmentId!));
   const selectedTotal = selectedItems.reduce((acc, item) => acc + item.amount, 0);
@@ -284,16 +285,14 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-end justify-center z-50 sm:items-center sm:p-4">
-        <div className="bg-card rounded-t-2xl sm:rounded-xl shadow-xl w-full max-w-lg max-h-[92dvh] sm:max-h-[90vh] flex flex-col border border-border animate-rise">
+    <>
+      <Modal onClose={onClose} className="flex max-w-lg flex-col overflow-hidden">
         <div className="flex-shrink-0 flex justify-between items-center p-6 pb-4 border-b border-border">
           <h2 className="text-xl font-bold flex items-center gap-2">
             <span className="w-3 h-3 rounded-full" style={{ backgroundColor: card.color || '#8B5CF6' }} />
             {card.name}
           </h2>
-          <button onClick={onClose} className="text-foreground hover:text-foreground/80">
-            <X className="h-5 w-5" />
-          </button>
+          <ModalCloseButton />
         </div>
 
         {loading ? (
@@ -361,7 +360,7 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
                   <button
                     type="button"
                     onClick={toggleSelectAllOpen}
-                    className="text-xs font-medium text-primary hover:underline"
+                    className="tap-target text-xs font-medium text-primary hover:underline"
                   >
                     {allOpenSelected ? 'Limpar seleção' : 'Selecionar todas em aberto'}
                   </button>
@@ -399,7 +398,14 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
                                     ? 'Remover da seleção'
                                     : 'Selecionar para pagar'
                               }
-                              className={`flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition ${
+                              aria-label={
+                                item.paid
+                                  ? 'Desfazer pagamento'
+                                  : selectedIds.has(item.installmentId)
+                                    ? 'Remover da seleção'
+                                    : 'Selecionar para pagar'
+                              }
+                              className={`tap-target flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition ${
                                 item.paid
                                   ? 'bg-success border-success/30 text-white'
                                   : selectedIds.has(item.installmentId)
@@ -447,12 +453,13 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
                           <span className={`text-sm font-semibold whitespace-nowrap ${item.isCredit ? 'text-success' : item.paid ? 'text-foreground line-through' : 'text-foreground'}`}>
                             {formatCurrency(item.amount)}
                           </span>
-                          <div className="flex gap-2 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="-mr-2 flex gap-1 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                             {!item.isCredit && (
                               <button
                                 onClick={() => handleEditClick(item)}
                                 title={item.cardRecurringPurchaseId ? 'Editar assinatura' : 'Editar todas as parcelas desta compra'}
-                                className="text-foreground hover:text-primary"
+                                aria-label={item.cardRecurringPurchaseId ? 'Editar assinatura' : 'Editar todas as parcelas desta compra'}
+                                className="tap-target -my-2 flex h-9 w-9 items-center justify-center rounded-full text-foreground hover:bg-foreground/[0.06] hover:text-primary"
                               >
                                 <Pencil className="w-4 h-4" />
                               </button>
@@ -466,7 +473,8 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
                                     ? 'Cancelar assinatura'
                                     : 'Excluir todas as parcelas desta compra'
                               }
-                              className="text-foreground hover:text-danger"
+                              aria-label={item.isCredit ? 'Excluir este crédito' : item.cardRecurringPurchaseId ? 'Cancelar assinatura' : 'Excluir todas as parcelas desta compra'}
+                              className="tap-target -my-2 flex h-9 w-9 items-center justify-center rounded-full text-foreground hover:bg-foreground/[0.06] hover:text-danger"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -502,7 +510,7 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
                 type="button"
                 onClick={() => setShowCreditModal(true)}
                 disabled={!selectedMonth}
-                className="self-start text-xs font-medium text-success hover:underline disabled:opacity-50"
+                className="tap-target self-start text-xs font-medium text-success hover:underline disabled:opacity-50"
               >
                 + Lançar crédito / estorno nesta fatura
               </button>
@@ -525,7 +533,7 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
             </div>
           </>
         )}
-      </div>
+      </Modal>
 
       {showCreditModal && selectedMonth && (
         <CreditModal
@@ -601,6 +609,6 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
           }
         />
       )}
-    </div>
+    </>
   );
 }

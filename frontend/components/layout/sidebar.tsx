@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -118,7 +119,7 @@ function GroupFlyout({ group, collapsed, pathname }: { group: NavGroup; collapse
             <>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{group.label}</span>
-                <span className="block truncate text-[11px] font-normal text-muted-foreground">{current ? current.label : group.hint}</span>
+                <span className="block truncate text-xs font-normal text-muted-foreground">{current ? current.label : group.hint}</span>
               </span>
               <ChevronRight className={cn('h-4 w-4 shrink-0 transition-transform duration-300', open && 'translate-x-0.5 text-primary')} />
             </>
@@ -210,7 +211,7 @@ function NavLinks({ onNavigate, collapsed }: { onNavigate?: () => void; collapse
           })}
         </div>
         <div className="flex flex-col gap-1">
-          {!collapsed && <p className="mb-1 px-3 text-[11px] font-semibold tracking-wide text-muted-foreground/70">Mais</p>}
+          {!collapsed && <p className="mb-1 px-3 text-xs font-semibold tracking-wide text-muted-foreground/70">Mais</p>}
           {collapsed && <span className="mx-auto mb-1 h-px w-6 bg-border" aria-hidden />}
           {groups.slice(1).map((g) => (
             <GroupFlyout key={g.label} group={g} collapsed={collapsed} pathname={pathname} />
@@ -228,7 +229,7 @@ function NavLinks({ onNavigate, collapsed }: { onNavigate?: () => void; collapse
             (collapsed ? (
               <span className="mx-auto mb-2 h-px w-6 bg-border" aria-hidden />
             ) : (
-              <p className="mb-1 px-3 text-[11px] font-semibold tracking-wide text-muted-foreground/70">{group.label}</p>
+              <p className="mb-1 px-3 text-xs font-semibold tracking-wide text-muted-foreground/70">{group.label}</p>
             ))}
           {group.items.map(({ href, label, icon: Icon }) => {
             const isActive = pathname === href;
@@ -279,6 +280,16 @@ export function Sidebar() {
   const collapsed = useSidebarStore((s) => s.collapsed);
   const toggleSidebar = useSidebarStore((s) => s.toggle);
 
+  // Gaveta do celular: Esc fecha, como nos modais.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) close();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, close]);
+
   return (
     <>
       {/* Versão fixa para telas grandes (desktop) — o botão no rodapé do próprio
@@ -312,7 +323,7 @@ export function Sidebar() {
 
       {/* Versão "gaveta" para celular/tablet — só existe quando aberta */}
       {isOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-50 lg:hidden">
           {/* Fundo escurecido — clicar fecha o menu */}
           <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px]" onClick={close} />
 
@@ -323,7 +334,7 @@ export function Sidebar() {
               <button
                 onClick={close}
                 aria-label="Fechar menu"
-                className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
               >
                 <X className="h-5 w-5" />
               </button>

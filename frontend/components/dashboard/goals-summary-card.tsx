@@ -42,7 +42,7 @@ export function GoalsSummaryCard({ summary, isLoading }: { summary?: GoalsSummar
         <CardTitle className="flex items-center gap-2">
           <Target className="h-4 w-4 text-primary" strokeWidth={1.75} /> Metas
         </CardTitle>
-        <Link href="/goals" className="text-xs font-semibold text-primary hover:underline">
+        <Link href="/goals" className="tap-target text-xs font-semibold text-primary hover:underline">
           {empty && !allDone ? 'Criar meta' : 'Ver todas'}
         </Link>
       </CardHeader>
