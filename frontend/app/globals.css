@@ -20,6 +20,14 @@
     --danger: 8 62% 46%;
     --warning: 32 92% 31%; /* AA: 5,4:1 no fundo e 4,7:1 nos selos bg-warning/10 (antes 2,85:1) */
     --shadow-tint: 165 40% 12%;
+
+    /* Movimento (docs/DESIGN.md §6). Entrada desacelera (--ease-out), saída
+       acelera (--ease-in) e é mais curta que a entrada. */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --dur-fast: 150ms;
+    --dur-base: 220ms;
+    --dur-slow: 320ms;
   }
 
   .dark {
@@ -177,15 +185,25 @@
 /* "Animações pausadas": segue a classe .reduce-motion do <html> (preferência
    do app, que por sua vez pode seguir o sistema), não a media query direto —
    senão "Ligar animações 3D" não vale pras transições CSS. */
+html.reduce-motion {
+  scroll-behavior: auto;
+}
+/* Além da duração: sem atraso (widgets com entrada escalonada ficavam
+   invisíveis pelo atraso inteiro) e uma volta só (pulse/spin infinitos a
+   0,01ms piscavam sem parar). */
 html.reduce-motion *,
 html.reduce-motion *::before,
 html.reduce-motion *::after {
   animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
 }
 /* Spinner é feedback de estado, não decoração: mantém giro suave (só mais lento) */
 html.reduce-motion .animate-spin {
   animation-duration: 1.2s !important;
+  animation-iteration-count: infinite !important;
 }
 
 /* iOS Safari dá zoom automático ao focar campo com fonte < 16px (e não volta
@@ -238,7 +256,7 @@ html.reduce-motion .animate-spin {
    moram aqui dentro, então eles passavam a se posicionar dentro do
    conteúdo da página (cortados sob a barra do topo) em vez da tela. */
 .animate-page-in {
-  animation: page-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: page-in 0.45s var(--ease-out) backwards;
   transform-origin: 50% 0;
 }
 html.reduce-motion .animate-page-in {
@@ -263,16 +281,16 @@ html.reduce-motion .animate-page-in {
 @keyframes sheet-out { from { transform: none; } to { transform: translateY(100%); } }
 
 .modal-overlay {
-  animation: modal-overlay-in 0.2s ease-out backwards;
+  animation: modal-overlay-in var(--dur-base) ease-out backwards;
 }
 .modal-overlay[data-closing] {
-  animation: modal-overlay-out 0.18s ease-in forwards;
+  animation: modal-overlay-out 0.18s var(--ease-in) forwards;
 }
 .modal-panel {
-  animation: modal-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: modal-in var(--dur-slow) var(--ease-out) backwards;
 }
 .modal-panel[data-closing] {
-  animation: modal-out 0.18s ease-in forwards;
+  animation: modal-out 0.18s var(--ease-in) forwards;
 }
 @media (max-width: 639px) {
   .modal-panel {
@@ -289,4 +307,34 @@ html.reduce-motion .modal-panel {
 }
 html.reduce-motion .modal-panel[data-closing] {
   animation: modal-overlay-out 0.15s ease-in forwards;
+}
+
+/* Menus suspensos (notificações, mês, personalizar) e gaveta do celular.
+   Montagem e desmontagem com usePresence (hooks/use-presence.ts), que segura
+   o elemento na tela durante a saída e marca [data-closing]. */
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pop-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-4px) scale(0.98); }
+}
+.popover {
+  transform-origin: top right;
+  animation: pop-in var(--dur-base) var(--ease-out) backwards;
+}
+.popover[data-closing] {
+  pointer-events: none;
+  animation: pop-out var(--dur-fast) var(--ease-in) forwards;
+}
+
+@keyframes drawer-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes drawer-out { from { transform: none; } to { transform: translateX(-100%); } }
+.drawer-panel {
+  animation: drawer-in var(--dur-slow) var(--ease-out) backwards;
+}
+.drawer-panel[data-closing] {
+  pointer-events: none;
+  animation: drawer-out 0.2s var(--ease-in) forwards;
 }

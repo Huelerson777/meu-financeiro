@@ -167,23 +167,47 @@ Use estes antes de escrever markup novo.
 
 ## 6. Movimento
 
+Tokens em `globals.css` (`:root`), também no Tailwind como `ease-out-expo` e
+`ease-in-quick`:
+
+| Token | Valor | Para quê |
+|---|---|---|
+| `--ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | entradas e mudanças de valor (desacelera no fim) |
+| `--ease-in` | `cubic-bezier(0.4, 0, 1, 1)` | saídas (acelera para sumir) |
+| `--dur-fast` | 150ms | saída de menu, toque |
+| `--dur-base` | 220ms | entrada de menu, fundo do modal |
+| `--dur-slow` | 320ms | modal, gaveta |
+
 | Uso | Duração | Curva |
 |---|---|---|
 | Hover, cor, borda | 0,2s | `ease` (`.transition-theme`) |
-| Toque em botão | `active:scale-[0.97]` | |
-| Entrada de tela (`.animate-page-in`) | 0,6s | `cubic-bezier(0.16, 1, 0.3, 1)` |
-| Abrir modal (desktop) / folha (celular) | 0,32s / 0,38s | idem |
-| Fechar modal | 0,18s | `ease-in` |
+| Toque em botão, chip, segmentado, aba | `active:scale-[0.97]` | |
+| Entrada de tela (`.animate-page-in`) | 0,45s | `--ease-out` |
+| Menu suspenso (`.popover`): abre / fecha | 0,22s / 0,15s | `--ease-out` / `--ease-in` |
+| Gaveta do celular (`.drawer-panel`): abre / fecha | 0,32s / 0,2s | idem |
+| Modal (desktop) / folha (celular): abre | 0,32s / 0,38s | `--ease-out` |
+| Modal e folha: fecha | 0,18s | `--ease-in` |
+| Barra de progresso mudando de valor | 0,5s | `ease-out-expo` |
 | Linha do mês (`.river-reveal`) | 1,4s | `cubic-bezier(0.3, 0.7, 0.2, 1)` |
 
+- **Saída mais curta que a entrada** (cerca de 2/3) e com `--ease-in`.
+- **Tudo que abre também fecha com animação.** Para menus e gavetas, use
+  `usePresence(open, exitMs)` (`hooks/use-presence.ts`): renderize enquanto
+  `mounted`, passe `data-closing={closing || undefined}` e use as classes
+  `.popover` ou `.drawer-panel`. `exitMs` igual à duração da saída no CSS.
 - **Animação de entrada usa `animation-fill-mode: backwards`**, nunca `both`
   ou `forwards`: o `transform` final fica preso e passa a cortar modais
-  `fixed` (bug real, corrigido no PR #65).
-- Animar só `opacity`, `transform` e `clip-path`. Nada de animar
-  `width`/`height`/`top`.
+  `fixed` (bug real, corrigido no PR #65). Vale também para `animate-rise`.
+- Animar `opacity`, `transform` e `clip-path`. Nunca `transition-all`:
+  diga a propriedade (`transition-[transform,opacity]`). A única exceção é
+  a largura das barras de progresso (`transition-[width]`), que são pequenas
+  e isoladas.
 - "Reduzir movimento" é a classe `html.reduce-motion` (preferência do app,
   que pode seguir o sistema). Escreva regras com ela, **não** com
-  `@media (prefers-reduced-motion)`. Com ela ligada, modais só fazem fade.
+  `@media (prefers-reduced-motion)`. Com ela ligada, toda animação dura
+  ~0, sem atraso e sem repetir (o spinner é a exceção: gira devagar); modais
+  só fazem fade e menus aparecem na hora. O teste `e2e/motion.spec.ts`
+  garante isso.
 
 ---
 
@@ -223,6 +247,7 @@ Use estes antes de escrever markup novo.
 - [ ] Carregamento com skeleton e vazio com `EmptyState` (e o topo não diz
       "cadastre o primeiro" enquanto carrega).
 - [ ] Diálogos com `Modal`; erros com `notifyError`.
+- [ ] Menus que abrem também fecham com animação (`usePresence`); nada de `transition-all`.
 - [ ] Testada a 375px e a 1440px.
 - [ ] Rótulos ligados, botões de ícone com nome, nada abaixo de 12px.
 - [ ] Textos seguem a voz do [PRODUCT.md](PRODUCT.md).

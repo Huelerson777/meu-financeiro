@@ -41,9 +41,15 @@ const config: Config = {
         'rise': { from: { opacity: '0', transform: 'translateY(10px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
         'fade-in': { from: { opacity: '0', transform: 'translateY(4px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
       },
+      transitionTimingFunction: {
+        // ease-out-expo: entradas e mudanças de valor; ease-in-quick: saídas
+        'out-expo': 'var(--ease-out)',
+        'in-quick': 'var(--ease-in)',
+      },
       animation: {
         'fade-in': 'fade-in 0.2s ease-out',
-        'rise': 'rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both',
+        // backwards, não both: o transform final ficaria aplicado e prenderia elementos fixed
+        'rise': 'rise 0.5s var(--ease-out) backwards',
       },
     },
   },

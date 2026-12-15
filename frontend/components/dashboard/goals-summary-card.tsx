@@ -102,7 +102,7 @@ export function GoalsSummaryCard({ summary, isLoading }: { summary?: GoalsSummar
                       <span className="font-num shrink-0 text-xs font-bold text-primary">{g.progress}%</span>
                     </div>
                     <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
-                      <div className="h-2 rounded-full bg-primary transition-all duration-500" style={{ width: `${Math.min(100, g.progress)}%` }} />
+                      <div className="h-2 rounded-full bg-primary transition-[width] duration-500 ease-out-expo" style={{ width: `${Math.min(100, g.progress)}%` }} />
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {formatCurrency(g.currentAmount)} de {formatCurrency(g.targetAmount)}

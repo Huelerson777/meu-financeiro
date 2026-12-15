@@ -7,6 +7,7 @@ import { SlidersHorizontal, Check } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/services/api';
 import { useSettings } from '@/hooks/use-settings';
+import { usePresence } from '@/hooks/use-presence';
 
 // A ordem desta lista é a ordem padrão do Início, pensada em três perguntas:
 // 1) estou bem este mês? (hero + indicadores) 2) o que preciso fazer agora?
@@ -165,6 +166,7 @@ export function WidgetPicker() {
   const { data } = useSettings();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const panel = usePresence(open);
   const [saving, setSaving] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -204,8 +206,11 @@ export function WidgetPicker() {
         <span className="hidden sm:inline">Personalizar</span>
       </button>
 
-      {open && (
-        <div className="absolute right-0 z-40 mt-2 w-64 animate-fade-in rounded-2xl border border-border bg-card p-2 shadow-lift">
+      {panel.mounted && (
+        <div
+          data-closing={panel.closing || undefined}
+          className="popover absolute right-0 z-40 mt-2 w-64 rounded-2xl border border-border bg-card p-2 shadow-lift"
+        >
           <p className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
             O que aparece aqui
           </p>

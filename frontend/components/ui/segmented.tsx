@@ -36,7 +36,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
             aria-checked={active}
             onClick={() => onChange(v)}
             className={cn(
-              'tap-target inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-theme focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+              'tap-target inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-theme active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
               size === 'sm' ? 'h-8 px-3 text-xs' : 'h-9 px-4 text-[13px]',
               active
                 ? cn('bg-card text-foreground shadow-soft', activeClass)
