@@ -50,7 +50,7 @@ export default defineConfig({
       stdout: 'ignore',
     },
     {
-      command: CI ? 'npm run start' : 'npm run dev',
+      command: CI ? 'npm run start -- -p 3000' : 'npm run dev',
       url: 'http://localhost:3000/login',
       reuseExistingServer: !CI,
       timeout: 180_000,

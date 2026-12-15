@@ -66,7 +66,6 @@ jobs:
       JWT_SECRET: e2e-only-not-a-real-secret
       JWT_EXPIRES_IN: 15m
       NODE_ENV: test
-      PORT: 3001
       FRONTEND_URL: http://localhost:3000
       NEXT_PUBLIC_API_URL: http://localhost:3001/api
       THROTTLE_LIMIT: 1000
