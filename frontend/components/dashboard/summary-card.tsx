@@ -50,7 +50,7 @@ export function SummaryCard({
         <Icon className="h-3.5 w-3.5" strokeWidth={1.9} />
         {label}
         {onClick && (
-          <ArrowUpRight className="h-3.5 w-3.5 -translate-x-1 opacity-0 transition-all group-hover/stat:translate-x-0 group-hover/stat:opacity-100 group-focus-visible/stat:translate-x-0 group-focus-visible/stat:opacity-100" />
+          <ArrowUpRight className="h-3.5 w-3.5 -translate-x-1 opacity-0 transition-[transform,opacity] duration-200 ease-out-expo group-hover/stat:translate-x-0 group-hover/stat:opacity-100 group-focus-visible/stat:translate-x-0 group-focus-visible/stat:opacity-100" />
         )}
       </span>
       {isLoading ? (

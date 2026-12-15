@@ -175,7 +175,7 @@ function TipsStrip({ insights, isLoading }: { insights: Insight[]; isLoading: bo
                 aria-selected={i === current}
                 aria-label={`Dica ${i + 1}`}
                 onClick={() => setIndex(i)}
-                className={cn('h-1.5 rounded-full bg-primary transition-all', i === current ? 'w-5' : 'w-1.5 opacity-30 hover:opacity-60')}
+                className={cn('h-1.5 rounded-full bg-primary transition-[width,opacity] duration-300 ease-out-expo', i === current ? 'w-5' : 'w-1.5 opacity-30 hover:opacity-60')}
               />
             ))}
           </div>

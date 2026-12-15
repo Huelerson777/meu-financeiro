@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/utils/cn';
+import { usePresence } from '@/hooks/use-presence';
 
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -21,6 +22,7 @@ interface MonthSwitcherProps {
  */
 export function MonthSwitcher({ month, year, onChange, className }: MonthSwitcherProps) {
   const [open, setOpen] = useState(false);
+  const panel = usePresence(open);
   const [viewYear, setViewYear] = useState(year);
   const ref = useRef<HTMLDivElement>(null);
   const now = new Date();
@@ -72,11 +74,12 @@ export function MonthSwitcher({ month, year, onChange, className }: MonthSwitche
         <ChevronRight className="h-4 w-4" />
       </button>
 
-      {open && (
+      {panel.mounted && (
         <div
+          data-closing={panel.closing || undefined}
           role="dialog"
           aria-label="Escolher mês"
-          className="absolute right-0 top-full z-40 mt-2 w-64 animate-fade-in rounded-2xl border border-border bg-card p-3 shadow-lift"
+          className="popover absolute right-0 top-full z-40 mt-2 w-64 rounded-2xl border border-border bg-card p-3 shadow-lift"
         >
           <div className="mb-2 flex items-center justify-between">
             <button type="button" onClick={() => setViewYear((y) => y - 1)} aria-label="Ano anterior" className={arrow}>

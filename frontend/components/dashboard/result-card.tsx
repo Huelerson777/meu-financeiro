@@ -24,7 +24,7 @@ function Line({ icon: Icon, label, value, tone, share }: { icon: typeof Trending
         <span className="font-num text-sm font-bold">{formatCurrency(value)}</span>
       </div>
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className={cn('h-1.5 rounded-full transition-all', tone.replace('text-', 'bg-'))} style={{ width: `${Math.min(100, Math.max(share, value > 0 ? 3 : 0))}%` }} />
+        <div className={cn('h-1.5 rounded-full transition-[width] duration-500 ease-out-expo', tone.replace('text-', 'bg-'))} style={{ width: `${Math.min(100, Math.max(share, value > 0 ? 3 : 0))}%` }} />
       </div>
     </div>
   );

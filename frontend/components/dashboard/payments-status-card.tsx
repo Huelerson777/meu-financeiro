@@ -136,7 +136,7 @@ export function PaymentsStatusCard({ status, isLoading, onPay, onSkip }: Payment
               <span className="font-num font-semibold text-foreground">{pct}%</span>
             </div>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-foreground/[0.08]">
-              <div className="h-1.5 rounded-full bg-primary transition-all duration-500" style={{ width: `${pct}%` }} />
+              <div className="h-1.5 rounded-full bg-primary transition-[width] duration-500 ease-out-expo" style={{ width: `${pct}%` }} />
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
               {formatCurrency(paid)} pagos · {formatCurrency(open)} em aberto

@@ -31,6 +31,7 @@ import { cn } from '@/utils/cn';
 import { BrandMark } from './brand-mark';
 import { SideFlyout } from './side-flyout';
 import { useMobileNavStore } from '@/stores/mobile-nav-store';
+import { usePresence } from '@/hooks/use-presence';
 import { useSidebarStore } from '@/stores/sidebar-store';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -277,6 +278,7 @@ function Logo({ collapsed }: { collapsed?: boolean }) {
 export function Sidebar() {
   const isOpen = useMobileNavStore((s) => s.isOpen);
   const close = useMobileNavStore((s) => s.close);
+  const drawer = usePresence(isOpen, 200);
   const collapsed = useSidebarStore((s) => s.collapsed);
   const toggleSidebar = useSidebarStore((s) => s.toggle);
 
@@ -322,13 +324,20 @@ export function Sidebar() {
       </aside>
 
       {/* Versão "gaveta" para celular/tablet — só existe quando aberta */}
-      {isOpen && (
+      {drawer.mounted && (
         <div role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-50 lg:hidden">
           {/* Fundo escurecido — clicar fecha o menu */}
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px]" onClick={close} />
+          <div
+            data-closing={drawer.closing || undefined}
+            className="modal-overlay absolute inset-0 bg-black/60 backdrop-blur-[2px]"
+            onClick={close}
+          />
 
           {/* Painel deslizante */}
-          <aside className="absolute left-0 top-0 flex h-full w-72 max-w-[85vw] animate-fade-in flex-col border-r border-border/60 bg-background shadow-xl">
+          <aside
+            data-closing={drawer.closing || undefined}
+            className="drawer-panel absolute left-0 top-0 flex h-full w-72 max-w-[85vw] flex-col border-r border-border/60 bg-background shadow-xl"
+          >
             <div className="flex items-center justify-between pr-3">
               <Logo />
               <button

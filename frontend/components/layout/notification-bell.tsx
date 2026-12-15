@@ -5,6 +5,7 @@ import { SkeletonRows } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { Bell, CreditCard, Receipt, CheckCircle2, Target, AlertTriangle, Info } from 'lucide-react';
 import { useNotifications, Notification } from '@/hooks/use-notifications';
+import { usePresence } from '@/hooks/use-presence';
 
 const ICONS: Record<Notification['type'], typeof Bell> = {
   CARD_DUE: CreditCard,
@@ -45,6 +46,7 @@ function timeAgo(dateStr: string) {
 export function NotificationBell() {
   const { notifications, unreadCount, isLoading, markRead, markAllRead } = useNotifications();
   const [open, setOpen] = useState(false);
+  const panel = usePresence(open);
   const router = useRouter();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -71,8 +73,11 @@ export function NotificationBell() {
         )}
       </button>
 
-      {open && (
-        <div className="absolute right-0 z-40 mt-2 max-h-[28rem] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-border/70 bg-card shadow-lift animate-fade-in">
+      {panel.mounted && (
+        <div
+          data-closing={panel.closing || undefined}
+          className="popover absolute right-0 z-40 mt-2 max-h-[28rem] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-border/70 bg-card shadow-lift"
+        >
           <div className="flex items-center justify-between px-3 py-2.5 border-b border-border">
             <p className="text-sm font-semibold">Notificações</p>
             {unreadCount > 0 && (

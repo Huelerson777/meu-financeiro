@@ -99,7 +99,7 @@ export function AccountBalancesCard({ allAccounts, accounts, isLoading, onHide, 
                       </button>
                     </div>
                     <div className="mb-3 h-1 overflow-hidden rounded-full bg-muted">
-                      <div className="h-1 rounded-full transition-all" style={{ width: `${share}%`, backgroundColor: color }} />
+                      <div className="h-1 rounded-full transition-[width] duration-500 ease-out-expo" style={{ width: `${share}%`, backgroundColor: color }} />
                     </div>
                   </li>
                 );
