@@ -58,6 +58,13 @@ function formatMonth(key: string) {
   return `${MONTH_LABELS[month] ?? month} de ${year}`;
 }
 
+// "2026-07" → "Julho/26": versão curta pra lista de faturas caber no
+// celular/tablet sem cortar o valor.
+function formatMonthShort(key: string) {
+  const [year, month] = key.split('-');
+  return `${MONTH_LABELS[month] ?? month}/${year.slice(-2)}`;
+}
+
 // Extrai "5/12 - Seguro carro" a partir de "Seguro carro (5/12)"
 function parseInstallmentLabel(description: string) {
   const match = description.match(/^(.*)\s\((\d+)\/(\d+)\)$/);
@@ -320,7 +327,7 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
                 >
                   {invoices.map((inv) => (
                     <option key={inv.month} value={inv.month}>
-                      {formatMonth(inv.month)} · {inv.openTotal <= 0 ? 'quitada ✓' : formatCurrency(inv.openTotal)}
+                      {formatMonthShort(inv.month)} · {inv.openTotal <= 0 ? 'quitada ✓' : formatCurrency(inv.openTotal)}
                     </option>
                   ))}
                 </select>
