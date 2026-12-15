@@ -214,8 +214,13 @@ html.reduce-motion .animate-spin {
     transform: none;
   }
 }
+/* fill-mode "backwards" (e não "both"): com "forwards" o transform final
+   (matriz identidade) fica aplicado pra sempre, e todo transform cria um
+   containing block pros filhos `position: fixed`. Os modais das telas
+   moram aqui dentro, então eles passavam a se posicionar dentro do
+   conteúdo da página (cortados sob a barra do topo) em vez da tela. */
 .animate-page-in {
-  animation: page-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: page-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   transform-origin: 50% 0;
 }
 html.reduce-motion .animate-page-in {
