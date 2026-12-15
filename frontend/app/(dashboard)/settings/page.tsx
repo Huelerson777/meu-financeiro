@@ -243,15 +243,15 @@ export default function SettingsPage() {
           </div>
           <form onSubmit={handleSaveProfile} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-1">Nome</label>
-              <input
+              <label htmlFor="settings-f1" className="block text-sm font-medium mb-1">Nome</label>
+              <input id="settings-f1"
                 type="text" required value={name} onChange={(e) => setName(e.target.value)}
                 className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">E-mail</label>
-              <input
+              <label htmlFor="settings-f2" className="block text-sm font-medium mb-1">E-mail</label>
+              <input id="settings-f2"
                 type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
                 className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
               />
@@ -298,15 +298,15 @@ export default function SettingsPage() {
           </div>
           <form onSubmit={handleChangePassword} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-1">Senha atual</label>
-              <input
+              <label htmlFor="settings-f3" className="block text-sm font-medium mb-1">Senha atual</label>
+              <input id="settings-f3"
                 type="password" autoComplete="current-password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)}
                 className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">Nova senha</label>
-              <input
+              <label htmlFor="settings-f4" className="block text-sm font-medium mb-1">Nova senha</label>
+              <input id="settings-f4"
                 type="password" autoComplete="new-password" required minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
                 className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
               />
@@ -330,8 +330,8 @@ export default function SettingsPage() {
           </div>
           <form onSubmit={handleSavePreferences} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-1">Tema</label>
-              <select
+              <label htmlFor="settings-f5" className="block text-sm font-medium mb-1">Tema</label>
+              <select id="settings-f5"
                 value={theme} onChange={(e) => setTheme(e.target.value)}
                 className="w-full h-11 px-3 border border-input rounded-md bg-card focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
               >
@@ -341,8 +341,8 @@ export default function SettingsPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">Moeda</label>
-              <select
+              <label htmlFor="settings-f6" className="block text-sm font-medium mb-1">Moeda</label>
+              <select id="settings-f6"
                 value={currency} onChange={(e) => setCurrency(e.target.value)}
                 className="w-full h-11 px-3 border border-input rounded-md bg-card focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
               >
@@ -501,16 +501,16 @@ export default function SettingsPage() {
 
             <form onSubmit={handleSubmitCategory} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Nome</label>
-                <input
+                <label htmlFor="settings-f7" className="block text-sm font-medium mb-1">Nome</label>
+                <input id="settings-f7"
                   type="text" required minLength={2} placeholder="Ex: Educação, Pets, Viagem..."
                   value={categoryName} onChange={(e) => setCategoryName(e.target.value)}
                   className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Cor</label>
-                <input
+                <label htmlFor="settings-f8" className="block text-sm font-medium mb-1">Cor</label>
+                <input id="settings-f8"
                   type="color"
                   value={categoryColor} onChange={(e) => setCategoryColor(e.target.value)}
                   className="w-full h-10 p-1 border border-input rounded-lg bg-transparent cursor-pointer"

@@ -325,8 +325,8 @@ export function AccountsView() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Nome da Conta</label>
-                <input
+                <label htmlFor="accounts-view-f1" className="block text-sm font-medium mb-1">Nome da Conta</label>
+                <input id="accounts-view-f1"
                   type="text"
                   required
                   placeholder="Ex: Itaú, Nubank, Carteira..."
@@ -337,8 +337,8 @@ export function AccountsView() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">Tipo de Conta</label>
-                <select
+                <label htmlFor="accounts-view-f2" className="block text-sm font-medium mb-1">Tipo de Conta</label>
+                <select id="accounts-view-f2"
                   value={type}
                   onChange={(e) => setType(e.target.value)}
                   className="w-full h-11 px-3 border border-input rounded-md bg-card focus:outline-none focus:ring-2 focus:ring-primary"
@@ -396,8 +396,8 @@ export function AccountsView() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">Cor</label>
-                <input
+                <label htmlFor="accounts-view-f3" className="block text-sm font-medium mb-1">Cor</label>
+                <input id="accounts-view-f3"
                   type="color"
                   value={color}
                   onChange={(e) => setColor(e.target.value)}

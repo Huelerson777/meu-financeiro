@@ -605,8 +605,8 @@ export default function RecurringBillsPage() {
                 ))}
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Descrição</label>
-                <input
+                <label htmlFor="recurring-bills-f1" className="block text-sm font-medium mb-1">Descrição</label>
+                <input id="recurring-bills-f1"
                   type="text" required placeholder={billType === 'INCOME' ? 'Ex: Salário, Aluguel recebido, Pensão...' : 'Ex: Aluguel, TIM, Internet, Energia...'}
                   value={description} onChange={(e) => handleDescriptionChange(e.target.value)}
                   className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
@@ -661,8 +661,8 @@ export default function RecurringBillsPage() {
                   </p>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Dia do vencimento</label>
-                  <input
+                  <label htmlFor="recurring-bills-f2" className="block text-sm font-medium mb-1">Dia do vencimento</label>
+                  <input id="recurring-bills-f2"
                     type="number" min="1" max="31" required
                     value={dueDay} onChange={(e) => setDueDay(e.target.value)}
                     className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
@@ -691,8 +691,8 @@ export default function RecurringBillsPage() {
 
             <form onSubmit={handleSubmitInstallment} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Descrição</label>
-                <input
+                <label htmlFor="recurring-bills-f3" className="block text-sm font-medium mb-1">Descrição</label>
+                <input id="recurring-bills-f3"
                   type="text" required placeholder="Ex: Financiamento do carro, Boleto do sofá..."
                   value={instDescription} onChange={(e) => setInstDescription(e.target.value)}
                   className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
@@ -700,8 +700,8 @@ export default function RecurringBillsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">Categoria</label>
-                <select
+                <label htmlFor="recurring-bills-f4" className="block text-sm font-medium mb-1">Categoria</label>
+                <select id="recurring-bills-f4"
                   value={instCategoryId} onChange={(e) => setInstCategoryId(e.target.value)}
                   className="w-full h-11 px-3 border border-input rounded-md bg-card focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
                 >
@@ -740,8 +740,8 @@ export default function RecurringBillsPage() {
               <div className="grid grid-cols-2 gap-3">
                 {instValueMode === 'total' ? (
                   <div>
-                    <label className="block text-sm font-medium mb-1">Valor total da compra</label>
-                    <input
+                    <label htmlFor="recurring-bills-f5" className="block text-sm font-medium mb-1">Valor total da compra</label>
+                    <input id="recurring-bills-f5"
                       type="number" step="0.01" required placeholder="Ex: 51000,00"
                       value={instTotalAmount} onChange={(e) => setInstTotalAmount(e.target.value)}
                       className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
@@ -749,8 +749,8 @@ export default function RecurringBillsPage() {
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-sm font-medium mb-1">Valor da parcela</label>
-                    <input
+                    <label htmlFor="recurring-bills-f6" className="block text-sm font-medium mb-1">Valor da parcela</label>
+                    <input id="recurring-bills-f6"
                       type="number" step="0.01" required placeholder="Ex: 850,00"
                       value={instAmount} onChange={(e) => setInstAmount(e.target.value)}
                       className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
@@ -758,8 +758,8 @@ export default function RecurringBillsPage() {
                   </div>
                 )}
                 <div>
-                  <label className="block text-sm font-medium mb-1">Total de parcelas</label>
-                  <input
+                  <label htmlFor="recurring-bills-f7" className="block text-sm font-medium mb-1">Total de parcelas</label>
+                  <input id="recurring-bills-f7"
                     type="number" min="1" required placeholder="Ex: 60"
                     value={instTotalCount} onChange={(e) => setInstTotalCount(e.target.value)}
                     className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"

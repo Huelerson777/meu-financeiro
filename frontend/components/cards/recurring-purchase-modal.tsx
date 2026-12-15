@@ -85,8 +85,8 @@ export function RecurringPurchaseModal({ card, onClose, onSuccess, editingRecurr
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Descrição</label>
-            <input
+            <label htmlFor="recurring-purchase-modal-f1" className="block text-sm font-medium mb-1">Descrição</label>
+            <input id="recurring-purchase-modal-f1"
               type="text" required placeholder="Ex: Apple One"
               value={description} onChange={(e) => setDescription(e.target.value)}
               className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
@@ -95,16 +95,16 @@ export function RecurringPurchaseModal({ card, onClose, onSuccess, editingRecurr
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium mb-1">Valor mensal (R$)</label>
-              <input
+              <label htmlFor="recurring-purchase-modal-f2" className="block text-sm font-medium mb-1">Valor mensal (R$)</label>
+              <input id="recurring-purchase-modal-f2"
                 type="number" step="0.01" required
                 value={amount} onChange={(e) => setAmount(e.target.value)}
                 className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">Dia da cobrança</label>
-              <input
+              <label htmlFor="recurring-purchase-modal-f3" className="block text-sm font-medium mb-1">Dia da cobrança</label>
+              <input id="recurring-purchase-modal-f3"
                 type="number" min="1" max="31" required
                 value={chargeDay} onChange={(e) => setChargeDay(e.target.value)}
                 className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
@@ -113,8 +113,8 @@ export function RecurringPurchaseModal({ card, onClose, onSuccess, editingRecurr
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Categoria</label>
-            <select
+            <label htmlFor="recurring-purchase-modal-f4" className="block text-sm font-medium mb-1">Categoria</label>
+            <select id="recurring-purchase-modal-f4"
               value={categoryId ?? ''} onChange={(e) => setCategoryId(e.target.value)}
               className="w-full h-11 px-3 border border-input rounded-md bg-card focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
             >

@@ -69,8 +69,8 @@ export function CreditModal({ card, defaultDate, onClose, onSuccess }: CreditMod
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Descrição</label>
-            <input
+            <label htmlFor="credit-modal-f1" className="block text-sm font-medium mb-1">Descrição</label>
+            <input id="credit-modal-f1"
               type="text" required placeholder="Ex: Estorno - compra cancelada"
               value={description} onChange={(e) => setDescription(e.target.value)}
               className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
@@ -79,16 +79,16 @@ export function CreditModal({ card, defaultDate, onClose, onSuccess }: CreditMod
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium mb-1">Valor do crédito (R$)</label>
-              <input
+              <label htmlFor="credit-modal-f2" className="block text-sm font-medium mb-1">Valor do crédito (R$)</label>
+              <input id="credit-modal-f2"
                 type="number" step="0.01" min="0.01" required
                 value={amount} onChange={(e) => setAmount(e.target.value)}
                 className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">Data</label>
-              <input
+              <label htmlFor="credit-modal-f3" className="block text-sm font-medium mb-1">Data</label>
+              <input id="credit-modal-f3"
                 type="date" required
                 value={date} onChange={(e) => setDate(e.target.value)}
                 className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
@@ -97,8 +97,8 @@ export function CreditModal({ card, defaultDate, onClose, onSuccess }: CreditMod
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Categoria</label>
-            <select
+            <label htmlFor="credit-modal-f4" className="block text-sm font-medium mb-1">Categoria</label>
+            <select id="credit-modal-f4"
               value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
               className="w-full h-11 px-3 border border-input rounded-md bg-card focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
             >
