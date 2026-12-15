@@ -304,8 +304,8 @@ export function CardsView() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1">Nome do Cartão</label>
-                <input
+                <label htmlFor="cards-view-f1" className="block text-sm font-medium text-muted-foreground mb-1">Nome do Cartão</label>
+                <input id="cards-view-f1"
                   type="text" required placeholder="Ex: Nubank, Inter..."
                   value={name} onChange={(e) => setName(e.target.value)}
                   className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground"
@@ -313,8 +313,8 @@ export function CardsView() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1">Limite (R$)</label>
-                <input
+                <label htmlFor="cards-view-f2" className="block text-sm font-medium text-muted-foreground mb-1">Limite (R$)</label>
+                <input id="cards-view-f2"
                   type="number" step="0.01" required
                   value={limitAmount} onChange={(e) => setLimitAmount(e.target.value)}
                   className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground"
@@ -323,16 +323,16 @@ export function CardsView() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-muted-foreground mb-1">Dia de fechamento</label>
-                  <input
+                  <label htmlFor="cards-view-f3" className="block text-sm font-medium text-muted-foreground mb-1">Dia de fechamento</label>
+                  <input id="cards-view-f3"
                     type="number" min="1" max="31" required
                     value={closingDay} onChange={(e) => setClosingDay(e.target.value)}
                     className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-muted-foreground mb-1">Dia de vencimento</label>
-                  <input
+                  <label htmlFor="cards-view-f4" className="block text-sm font-medium text-muted-foreground mb-1">Dia de vencimento</label>
+                  <input id="cards-view-f4"
                     type="number" min="1" max="31" required
                     value={dueDay} onChange={(e) => setDueDay(e.target.value)}
                     className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground"
@@ -341,8 +341,8 @@ export function CardsView() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1">Conta que paga a fatura</label>
-                <select
+                <label htmlFor="cards-view-f5" className="block text-sm font-medium text-muted-foreground mb-1">Conta que paga a fatura</label>
+                <select id="cards-view-f5"
                   value={paymentAccountId}
                   onChange={(e) => setPaymentAccountId(e.target.value)}
                   className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground"
@@ -360,9 +360,9 @@ export function CardsView() {
               <LogoField name={name} color={color} currentIcon={currentIcon} value={logo} onChange={setLogo} />
 
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1">Cor</label>
+                <label htmlFor="cards-view-f6" className="block text-sm font-medium text-muted-foreground mb-1">Cor</label>
                 <div className="flex items-center gap-3">
-                  <input
+                  <input id="cards-view-f6"
                     type="color" value={color} onChange={(e) => setColor(e.target.value)}
                     className="h-10 w-14 p-1 border border-border rounded-lg bg-transparent cursor-pointer shrink-0"
                   />

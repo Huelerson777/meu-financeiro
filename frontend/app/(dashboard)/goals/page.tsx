@@ -258,8 +258,8 @@ export default function GoalsPage() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Nome da meta</label>
-                <input
+                <label htmlFor="goals-f1" className="block text-sm font-medium mb-1">Nome da meta</label>
+                <input id="goals-f1"
                   type="text" required placeholder="Ex: Viagem para a praia"
                   value={name} onChange={(e) => setName(e.target.value)}
                   className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
@@ -267,8 +267,8 @@ export default function GoalsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">Valor alvo (R$)</label>
-                <input
+                <label htmlFor="goals-f2" className="block text-sm font-medium mb-1">Valor alvo (R$)</label>
+                <input id="goals-f2"
                   type="number" step="0.01" required
                   value={targetAmount} onChange={(e) => setTargetAmount(e.target.value)}
                   className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
@@ -276,8 +276,8 @@ export default function GoalsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">Valor já guardado (R$)</label>
-                <input
+                <label htmlFor="goals-f3" className="block text-sm font-medium mb-1">Valor já guardado (R$)</label>
+                <input id="goals-f3"
                   type="number" step="0.01"
                   value={currentAmount} onChange={(e) => setCurrentAmount(e.target.value)}
                   placeholder="0,00"
@@ -286,8 +286,8 @@ export default function GoalsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">Prazo (opcional)</label>
-                <input
+                <label htmlFor="goals-f4" className="block text-sm font-medium mb-1">Prazo (opcional)</label>
+                <input id="goals-f4"
                   type="date"
                   value={deadline} onChange={(e) => setDeadline(e.target.value)}
                   className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
@@ -322,8 +322,8 @@ export default function GoalsPage() {
 
             <form onSubmit={handleContribute} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Valor (R$)</label>
-                <input
+                <label htmlFor="goals-f5" className="block text-sm font-medium mb-1">Valor (R$)</label>
+                <input id="goals-f5"
                   type="number" step="0.01" required autoFocus
                   value={contributeAmount} onChange={(e) => setContributeAmount(e.target.value)}
                   className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"

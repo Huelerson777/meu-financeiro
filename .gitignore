@@ -6,3 +6,9 @@ dist/
 *.log
 .DS_Store
 *.tsbuildinfo
+
+# Playwright
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+frontend/e2e/.auth/

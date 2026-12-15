@@ -228,12 +228,12 @@ export default function OpenFinancePage() {
             }}
           >
             <div>
-              <label className="mb-1 block text-sm font-medium">Nome</label>
-              <Input required maxLength={60} placeholder="Ex: Nubank" value={label} onChange={(e) => setLabel(e.target.value)} />
+              <label htmlFor="open-finance-f1" className="mb-1 block text-sm font-medium">Nome</label>
+              <Input id="open-finance-f1" required maxLength={60} placeholder="Ex: Nubank" value={label} onChange={(e) => setLabel(e.target.value)} />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium">Item ID (Meu Pluggy)</label>
-              <Input required minLength={8} placeholder="Cole o itemId da conexão" value={itemId} onChange={(e) => setItemId(e.target.value)} />
+              <label htmlFor="open-finance-f2" className="mb-1 block text-sm font-medium">Item ID (Meu Pluggy)</label>
+              <Input id="open-finance-f2" required minLength={8} placeholder="Cole o itemId da conexão" value={itemId} onChange={(e) => setItemId(e.target.value)} />
             </div>
             <Button type="submit" isLoading={create.isPending}>
               {!create.isPending && <Plus className="h-4 w-4" />}

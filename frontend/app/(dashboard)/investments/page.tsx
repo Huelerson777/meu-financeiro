@@ -117,8 +117,8 @@ export default function InvestmentsPage() {
 
       <div className="rounded-[1.75rem] bg-foreground/[0.03] p-4 mb-8 flex flex-wrap items-end gap-3">
         <div>
-          <label className="block text-xs font-medium text-foreground mb-1">De</label>
-          <input
+          <label htmlFor="investments-f1" className="block text-xs font-medium text-foreground mb-1">De</label>
+          <input id="investments-f1"
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
@@ -126,8 +126,8 @@ export default function InvestmentsPage() {
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-foreground mb-1">Até</label>
-          <input
+          <label htmlFor="investments-f2" className="block text-xs font-medium text-foreground mb-1">Até</label>
+          <input id="investments-f2"
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}

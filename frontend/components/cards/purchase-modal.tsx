@@ -127,8 +127,8 @@ export function PurchaseModal({ card, onClose, onSuccess, editingPurchase }: Pur
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Descrição</label>
-            <input
+            <label htmlFor="purchase-modal-f1" className="block text-sm font-medium mb-1">Descrição</label>
+            <input id="purchase-modal-f1"
               type="text" required placeholder="Ex: Notebook novo"
               value={description} onChange={(e) => handleDescriptionChange(e.target.value)}
               className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
@@ -171,16 +171,16 @@ export function PurchaseModal({ card, onClose, onSuccess, editingPurchase }: Pur
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium mb-1">Nº de parcelas</label>
-              <input
+              <label htmlFor="purchase-modal-f2" className="block text-sm font-medium mb-1">Nº de parcelas</label>
+              <input id="purchase-modal-f2"
                 type="number" min="1" max="48" required
                 value={installmentsCount} onChange={(e) => setInstallmentsCount(e.target.value)}
                 className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">Data da compra</label>
-              <input
+              <label htmlFor="purchase-modal-f3" className="block text-sm font-medium mb-1">Data da compra</label>
+              <input id="purchase-modal-f3"
                 type="date" required
                 value={purchaseDate} onChange={(e) => setPurchaseDate(e.target.value)}
                 className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
