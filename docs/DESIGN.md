@@ -1,0 +1,229 @@
+# PouPay · Sistema de design
+
+Guia do visual do PouPay para quem cria ou muda telas (pessoas ou agentes de IA).
+Ele descreve o que **já está no código**; quando os dois discordarem, o código
+vale e este arquivo deve ser corrigido. Produto, público e voz estão em
+[PRODUCT.md](PRODUCT.md).
+
+Onde mora cada coisa:
+
+| O quê | Arquivo |
+|---|---|
+| Cores (tokens), utilitários, movimento, modal | `frontend/app/globals.css` |
+| Fontes, raios, animações do Tailwind | `frontend/tailwind.config.ts`, `frontend/app/layout.tsx` |
+| Componentes base | `frontend/components/ui/` |
+| Testes que protegem as regras visuais | `frontend/e2e/` (ex.: `mobile.spec.ts` barra texto < 12px) |
+
+---
+
+## 1. Princípios
+
+1. **Papel e esmeralda.** Fundo neutro e quente, um único acento verde. Cor
+   forte só para dinheiro entrando ou saindo e para alertas.
+2. **A tela conta a situação numa frase.** O topo de cada tela é um
+   `<Story>` com os números dentro da frase ("As próximas faturas somam
+   R$ 480"), não um número gigante solto em cima de um rótulo.
+3. **Discreto por padrão.** Nada de hero colorido, número enorme ou
+   carrossel. Alertas (atrasadas, orçamento estourado) ficam fixos em
+   "Para fazer agora", nunca rodando.
+4. **Menos caixas.** Separe blocos com espaço, `.hairline` ou mudança de tom
+   (`bg-foreground/[0.03]`) antes de desenhar mais uma borda.
+5. **Celular primeiro.** Toda tela precisa funcionar a 375px: listas em vez
+   de tabela, folha na base em vez de janela no centro, alvo de toque de 44px.
+6. **Acessível sem esforço extra.** Os componentes base já trazem contraste,
+   foco, rótulos e alvos; use-os em vez de recriar.
+
+---
+
+## 2. Cores
+
+Sempre pelos tokens do Tailwind (`bg-card`, `text-muted-foreground`,
+`text-primary`...). **Nunca** `gray-*`, `blue-*`, `#hex` ou `rgb()` fixos em
+telas internas: eles quebram o tema escuro. Transparência sobre o token é
+permitida (`bg-primary/10`, `text-foreground/60`).
+
+Valores em HSL no `globals.css` (`:root` = claro, `.dark` = escuro). O
+contraste é contra `background`; todos os textos passam de 4,5:1 (WCAG AA).
+
+| Token | Uso | Claro | Contraste | Escuro | Contraste |
+|---|---|---|---|---|---|
+| `background` | fundo da página | `#f8f6f2` | | `#0c1311` | |
+| `card` | superfícies (cards, modal, barra) | `#fdfdfb` | | `#121c19` | |
+| `muted` | fundos discretos, skeleton | `#f1eee9` | | `#1a2321` | |
+| `border` / `input` | linhas e campos | `#e6e2db` / `#e0dbd2` | | `#232f2c` / `#2c3a37` | |
+| `foreground` | texto principal | `#16221f` | 15,1 | `#f4f1ec` | 16,7 |
+| `muted-foreground` | texto de apoio, rótulos | `#596963` | 5,4 | `#96a6a1` | 7,4 |
+| `primary` | acento, ação principal, links | `#10604a` | 6,9 | `#3ecc98` | 9,2 |
+| `success` | dinheiro entrando, pago | `#1b744f` | 5,3 | `#41c889` | 8,8 |
+| `danger` | dinheiro saindo em alerta, erro, excluir | `#be402d` | 4,9 | `#e26c5a` | 5,9 |
+| `warning` | atenção: vence logo, fatura aberta | `#985406` | 5,4 | `#f4a734` | 9,4 |
+
+Regras de significado:
+
+- **Verde (`success`)** = entrou ou está em dia. **Vermelho (`danger`)** =
+  atrasado, estourado ou destrutivo. **Âmbar (`warning`)** = pede atenção,
+  ainda não é problema. Não use essas cores como decoração.
+- Saída comum fica em `foreground`, não em vermelho: só fica vermelha quando
+  é um alerta. Entrada fica em `success` com `+`.
+- Selos e fundos de estado: `bg-<cor>/10 text-<cor>` (é o `Badge`). O âmbar
+  sobre `bg-warning/10` mede 4,7:1; não clareie mais o `--warning`.
+- Botão primário: `primary-foreground` sobre `primary` mede 7,1:1 (claro) e
+  8,9:1 (escuro).
+
+Ao criar uma cor nova, ela entra como token nos dois temas e passa em 4,5:1
+contra `background` e `card`.
+
+---
+
+## 3. Tipografia
+
+| Papel | Fonte | Onde |
+|---|---|---|
+| Títulos, frases do topo, números | **Bricolage Grotesque** (`font-display`) | `h1`, `Story`, `CardTitle`, `EmptyState` |
+| Texto de interface | **Figtree** (`font-sans`, padrão do `body`) | todo o resto |
+| Valores em dinheiro | `.font-num` (Bricolage + algarismos tabulares) | `<Money>`, colunas de valor |
+
+Escala em uso:
+
+| Elemento | Classe | Tamanho |
+|---|---|---|
+| Título da tela (`PageTitle3D`) | `font-display text-[1.7rem] sm:text-3xl font-bold` | 27 / 30px |
+| Frase do topo (`Story`) | `font-display text-[1.35rem] sm:text-[1.7rem] font-semibold` | 22 / 27px |
+| Título de card (`CardTitle`) | `font-display text-[0.95rem] font-semibold` | 15px |
+| Texto padrão | `text-sm` | 14px |
+| Apoio, legendas, selos | `text-xs` | **12px, o mínimo** |
+
+- **Nada abaixo de 12px** (`text-[10px]`/`text-[11px]` estão proibidos fora da
+  landing e de elementos decorativos com `aria-hidden`). O teste
+  `e2e/mobile.spec.ts` falha se aparecer texto menor no Início.
+- Campos de formulário ficam com 16px em telas de toque (regra global em
+  `globals.css`) para o iPhone não dar zoom.
+- Dinheiro: `formatCurrency` (com centavos) em listas e formulários;
+  `formatCurrencyRound` (sem centavos) em frases e resumos. Sempre `font-num`.
+- `h1`–`h3` usam `text-wrap: balance`; não force quebras com `<br>`.
+
+---
+
+## 4. Forma, espaço e profundidade
+
+| Elemento | Raio |
+|---|---|
+| Cards, modais, superfícies grandes | `rounded-[1.75rem]` (28px) |
+| Botões, chips, campos em pílula | `rounded-full` |
+| Ícones em caixa, avatares de conta | `rounded-xl` (20px) |
+| Selos | `rounded-md` |
+
+- **Card** (`components/ui/card.tsx`): "vidro" `bg-card/80` + `ring-1
+  ring-border/50`. Sem `backdrop-blur` e sem `transform` fixo: os dois
+  prendem modais `position: fixed` dentro do card.
+- Sombras: `.shadow-soft` (repouso) e `.shadow-lift` (flutuante: barra
+  inferior, menus). Usam `--shadow-tint`, que muda com o tema.
+- Fundo vivo, mas barato: `.canvas-glow` (gradiente estático no topo) e
+  `.bg-grain` (grão a 3,5%). Nada de blur ou animação no fundo.
+- Espaço entre blocos de uma tela: `gap-6`/`mb-8`; dentro de card:
+  `p-5` (celular) e `p-6` (`sm` em diante), já no `CardHeader`/`CardContent`.
+  A área de conteúdo tem `px-4` no celular, `px-6` e `px-8` acima.
+
+---
+
+## 5. Componentes base (`components/ui/`)
+
+Use estes antes de escrever markup novo.
+
+| Componente | Para quê | Notas |
+|---|---|---|
+| `Button` | ações | variantes `default` (uma por área), `outline`, `soft`, `ghost`, `destructive`; tamanhos `sm`/`default`/`lg`/`icon`. Já tem `tap-target` e foco visível. |
+| `Chip` | escolha única ou filtro em linha | `active` marca o escolhido. Lista longa: `scrollbar-none` + rolagem horizontal. |
+| `Segmented` | alternar 2 a 4 visões | `role="radiogroup"`. |
+| `Badge` | estado curto ("Em aberto", "Pendente") | `default`, `success`, `danger`, `warning`, `muted`. |
+| `Modal` | todo diálogo | Ver abaixo. **Não crie overlays à mão.** |
+| `Story` + `Dim` + `Money` | frase do topo | `Dim` apaga o texto de ligação; `Money` anima o número. |
+| `EmptyState` | lista vazia | ícone + título + uma frase do que fazer + ação. |
+| `Skeleton`, `SkeletonRows`, `SkeletonBlock` | carregando | Formato do conteúdo real, com `label` para leitor de tela. Nunca "Carregando...". |
+| `MonthSwitcher` | navegar meses | setas + mês clicável. |
+| `Ring` | progresso (meta, orçamento) | `warnAt`/`dangerAt` mudam a cor. |
+| `Input`, `Label` | campos | **Todo `<label>` tem `htmlFor` ligado ao `id` do campo.** |
+
+### Modal (`components/ui/modal.tsx`)
+
+- Renderiza em portal no `<body>`. No desktop fica centralizado; abaixo de
+  640px vira **folha que sobe da base** (largura toda, cantos de cima
+  arredondados).
+- Esc e Tab valem só para o modal do topo; o foco entra no modal e volta
+  para quem abriu. O nome vem do primeiro `h1`–`h3` (ou `label`).
+- `<ModalCloseButton />` no canto; botões "Cancelar" usam
+  `data-modal-close` para fechar com a animação de saída.
+- Confirmações usam `confirmDialog()` (`utils/notify.ts`), que abre um
+  `alertdialog` com foco em "Confirmar".
+
+### Avisos
+
+- Sucesso e erro aparecem em toast (`sonner`, topo central).
+- Erros **sempre** por `notifyError(err, 'salvar o cartão')`
+  (`utils/error-message.ts`): ele trata falta de internet, erro do servidor e
+  validação, e mostra a mensagem do backend quando ela existe.
+
+---
+
+## 6. Movimento
+
+| Uso | Duração | Curva |
+|---|---|---|
+| Hover, cor, borda | 0,2s | `ease` (`.transition-theme`) |
+| Toque em botão | `active:scale-[0.97]` | |
+| Entrada de tela (`.animate-page-in`) | 0,6s | `cubic-bezier(0.16, 1, 0.3, 1)` |
+| Abrir modal (desktop) / folha (celular) | 0,32s / 0,38s | idem |
+| Fechar modal | 0,18s | `ease-in` |
+| Linha do mês (`.river-reveal`) | 1,4s | `cubic-bezier(0.3, 0.7, 0.2, 1)` |
+
+- **Animação de entrada usa `animation-fill-mode: backwards`**, nunca `both`
+  ou `forwards`: o `transform` final fica preso e passa a cortar modais
+  `fixed` (bug real, corrigido no PR #65).
+- Animar só `opacity`, `transform` e `clip-path`. Nada de animar
+  `width`/`height`/`top`.
+- "Reduzir movimento" é a classe `html.reduce-motion` (preferência do app,
+  que pode seguir o sistema). Escreva regras com ela, **não** com
+  `@media (prefers-reduced-motion)`. Com ela ligada, modais só fazem fade.
+
+---
+
+## 7. Acessibilidade (o mínimo de toda tela)
+
+- Contraste de texto ≥ 4,5:1 nos dois temas (os tokens já garantem).
+- Texto ≥ 12px.
+- Alvo de toque ≥ 44×44px no celular: `Button`, `Chip`, `Segmented` e
+  `MonthSwitcher` já cumprem. Em botão de ícone próprio, adicione
+  `tap-target` (área invisível, não muda o visual; não use em elemento
+  `absolute`/`fixed`).
+- Botão só com ícone tem `aria-label` ("Excluir Farmácia", "Fechar").
+- Campo tem rótulo ligado (`htmlFor`/`id`) ou `aria-label`.
+- Diálogos só pelo `Modal`. Carregamento com `role="status"` (os skeletons
+  já trazem).
+- Ações que só aparecem no hover usam `[@media(hover:hover)]:opacity-0`, para
+  continuarem visíveis no toque, e `focus-within:opacity-100`.
+
+---
+
+## 8. Celular
+
+- Navegação: barra inferior flutuante (`MobileTabBar`) com o "+" no centro.
+  Abaixo de `lg` a barra lateral vira gaveta.
+- Tabelas viram listas agrupadas (por dia, por cartão). Nada de rolagem
+  horizontal para ler uma linha.
+- O conteúdo não pode alargar a página (`overflow-x: hidden` no `html`);
+  textos longos usam `truncate` ou `min-w-0`.
+- Respeite `env(safe-area-inset-bottom)` em tudo que encosta na base.
+
+---
+
+## 9. Checklist de tela nova
+
+- [ ] Título com `PageTitle3D` e topo com `Story`, se houver números.
+- [ ] Só tokens de cor; conferida nos temas claro e escuro.
+- [ ] Carregamento com skeleton e vazio com `EmptyState` (e o topo não diz
+      "cadastre o primeiro" enquanto carrega).
+- [ ] Diálogos com `Modal`; erros com `notifyError`.
+- [ ] Testada a 375px e a 1440px.
+- [ ] Rótulos ligados, botões de ícone com nome, nada abaixo de 12px.
+- [ ] Textos seguem a voz do [PRODUCT.md](PRODUCT.md).
+- [ ] Se for um fluxo importante, um teste em `frontend/e2e/`.

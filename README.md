@@ -87,6 +87,8 @@ Na primeira chamada o Claude registra-se automaticamente (Dynamic Client Registr
 - [`docs/DATABASE.md`](docs/DATABASE.md) — modelagem do banco de dados
 - [`docs/DEPLOY.md`](docs/DEPLOY.md) — deploy em Vercel + Render + Neon
 - [`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md) — variáveis de ambiente
+- [`docs/DESIGN.md`](docs/DESIGN.md) — sistema de design: cores, tipografia, componentes, movimento e acessibilidade
+- [`docs/PRODUCT.md`](docs/PRODUCT.md) — produto, público, vocabulário e voz dos textos
 
 ## Licença
 
