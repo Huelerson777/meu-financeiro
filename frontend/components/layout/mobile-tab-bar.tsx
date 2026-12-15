@@ -15,7 +15,7 @@ const rightTabs = [
 ];
 
 const item =
-  'flex flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[10.5px] font-semibold transition-theme active:scale-95';
+  'flex flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-xs font-semibold transition-theme active:scale-95';
 
 /**
  * Navegação do celular como uma "doca" flutuante: as telas do dia a dia

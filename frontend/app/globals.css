@@ -18,7 +18,7 @@
     --primary-foreground: 42 45% 97%;
     --success: 155 62% 28%;
     --danger: 8 62% 46%;
-    --warning: 34 90% 44%;
+    --warning: 32 92% 31%; /* AA: 5,4:1 no fundo e 4,7:1 nos selos bg-warning/10 (antes 2,85:1) */
     --shadow-tint: 165 40% 12%;
   }
 
@@ -101,6 +101,24 @@
 }
 
 @layer utilities {
+  /* Área de toque mínima de 44×44px em telas de toque, sem mudar o visual:
+     um ::before invisível centralizado no controle recebe o toque. Usa
+     ::before porque o .btn-sheen já ocupa o ::after. Não usar em elementos
+     posicionados (absolute/fixed): a classe força position: relative. */
+  @media (pointer: coarse) {
+    .tap-target {
+      position: relative;
+    }
+    .tap-target::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
   .transition-theme {
     transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease,
       box-shadow 0.2s ease, transform 0.15s ease;
@@ -225,4 +243,50 @@ html.reduce-motion .animate-spin {
 }
 html.reduce-motion .animate-page-in {
   animation: none;
+}
+
+/* Modal único (components/ui/modal.tsx). Entrada com fill "backwards" (não
+   deixa transform aplicado depois); saída com "forwards" pra segurar o
+   estado final até o modal desmontar. No celular o painel é uma folha que
+   sobe da base; com "reduzir movimento" fica só o esmaecer. */
+@keyframes modal-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-overlay-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes modal-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-out { from { transform: none; } to { transform: translateY(100%); } }
+
+.modal-overlay {
+  animation: modal-overlay-in 0.2s ease-out backwards;
+}
+.modal-overlay[data-closing] {
+  animation: modal-overlay-out 0.18s ease-in forwards;
+}
+.modal-panel {
+  animation: modal-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.modal-panel[data-closing] {
+  animation: modal-out 0.18s ease-in forwards;
+}
+@media (max-width: 639px) {
+  .modal-panel {
+    animation-name: sheet-in;
+    animation-duration: 0.38s;
+  }
+  .modal-panel[data-closing] {
+    animation-name: sheet-out;
+    animation-duration: 0.18s;
+  }
+}
+html.reduce-motion .modal-panel {
+  animation: modal-overlay-in 0.15s ease-out backwards;
+}
+html.reduce-motion .modal-panel[data-closing] {
+  animation: modal-overlay-out 0.15s ease-in forwards;
 }

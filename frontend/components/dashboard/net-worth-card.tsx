@@ -105,7 +105,7 @@ export function NetWorthCard({ points, isLoading }: { points?: NetWorthPoint[]; 
             <div>
               <p className="text-xs text-muted-foreground">Dívidas</p>
               <p className="font-num mt-0.5 text-lg font-bold">{formatCurrency(debt.debts)}</p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">limite usado nos cartões + parcelas em aberto</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">limite usado nos cartões + parcelas em aberto</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Endividamento</p>
@@ -117,7 +117,7 @@ export function NetWorthCard({ points, isLoading }: { points?: NetWorthPoint[]; 
                     {debt.ratio > 0.5 ? <ShieldAlert className="h-5 w-5" /> : <ShieldCheck className="h-5 w-5" />}
                     {Math.round(debt.ratio * 100)}%
                   </p>
-                  <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                  <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
                     do que você tem está comprometido com dívidas. {debt.ratio > 0.5 ? 'Acima de 50% merece atenção.' : 'Quanto menor, melhor.'}
                   </p>
                 </>

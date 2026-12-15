@@ -1,7 +1,7 @@
 'use client';
 
-import { X } from 'lucide-react';
 import { formatCurrency } from '@/utils/currency';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
 
 interface DetailTransaction {
   id: string;
@@ -37,16 +37,13 @@ export function TransactionDetailModal({
   const toneClass = tone === 'success' ? 'text-success' : 'text-danger';
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-end justify-center z-50 sm:items-center sm:p-4">
-        <div className="bg-card rounded-t-2xl sm:rounded-xl shadow-xl w-full max-w-lg max-h-[92dvh] sm:max-h-[90vh] flex flex-col border border-border animate-rise">
+    <Modal onClose={onClose} className="max-w-lg flex flex-col overflow-hidden">
         <div className="flex justify-between items-center p-6 pb-4 border-b border-border">
           <div>
             <h2 className="text-lg font-bold text-foreground">{title}</h2>
             <p className="text-sm text-muted-foreground">{monthLabel}</p>
           </div>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
-            <X className="h-5 w-5" />
-          </button>
+          <ModalCloseButton />
         </div>
 
         <div className="overflow-y-auto flex-1 p-6 pt-4">
@@ -88,7 +85,6 @@ export function TransactionDetailModal({
           <span className="text-sm text-muted-foreground">Total ({transactions.length} lançamentos)</span>
           <span className={`text-lg font-bold ${toneClass}`}>{formatCurrency(total)}</span>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

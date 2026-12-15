@@ -69,14 +69,14 @@ function Row({ item, onPay, onSkip }: { item: PaymentsStatusItem; onPay: Payment
           <button
             onClick={() => onSkip(item)}
             title="Não terei esta conta neste mês"
-            className="hidden h-8 rounded-full px-2.5 text-xs font-semibold text-muted-foreground transition-theme hover:bg-foreground/[0.06] hover:text-foreground active:scale-95 sm:block"
+            className="tap-target hidden h-8 rounded-full px-2.5 text-xs font-semibold text-muted-foreground transition-theme hover:bg-foreground/[0.06] hover:text-foreground active:scale-95 sm:block"
           >
             Pular mês
           </button>
         )}
         <button
           onClick={() => onPay(item)}
-          className="h-8 rounded-full bg-primary/10 px-3.5 text-xs font-bold text-primary transition-theme hover:bg-primary hover:text-primary-foreground active:scale-95"
+          className="tap-target h-8 rounded-full bg-primary/10 px-3.5 text-xs font-bold text-primary transition-theme hover:bg-primary hover:text-primary-foreground active:scale-95"
         >
           {income ? 'Receber' : 'Pagar'}
         </button>
@@ -138,7 +138,7 @@ export function PaymentsStatusCard({ status, isLoading, onPay, onSkip }: Payment
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-foreground/[0.08]">
               <div className="h-1.5 rounded-full bg-primary transition-all duration-500" style={{ width: `${pct}%` }} />
             </div>
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               {formatCurrency(paid)} pagos · {formatCurrency(open)} em aberto
             </p>
           </div>
@@ -179,7 +179,7 @@ export function PaymentsStatusCard({ status, isLoading, onPay, onSkip }: Payment
             {(hiddenCount > 0 || showAll) && (
               <button
                 onClick={() => setShowAll((v) => !v)}
-                className="mt-2 w-full rounded-full py-2 text-center text-sm font-semibold text-primary transition-theme hover:bg-primary/10"
+                className="tap-target mt-2 w-full rounded-full py-2 text-center text-sm font-semibold text-primary transition-theme hover:bg-primary/10"
               >
                 {showAll ? 'Mostrar menos' : `Ver o resto do mês (${hiddenCount})`}
               </button>

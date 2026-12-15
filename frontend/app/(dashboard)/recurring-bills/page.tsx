@@ -5,6 +5,7 @@ import { RecurringOverview } from '@/components/recurring/recurring-overview';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/services/api';
 import { formatCurrency } from '@/utils/currency';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
 
 import { PageTitle3D } from '@/components/three/page-title';
 // Datas de vencimento não têm hora — usar toLocaleDateString (fuso local do
@@ -379,7 +380,7 @@ export default function RecurringBillsPage() {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold">
                         {b.description}
-                        {b.type === 'INCOME' && <span className="ml-2 rounded-md bg-success/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-success">receita</span>}
+                        {b.type === 'INCOME' && <span className="ml-2 rounded-md bg-success/10 px-1.5 py-0.5 text-xs font-bold uppercase text-success">receita</span>}
                       </p>
                       <p className="mt-0.5 truncate text-xs text-muted-foreground">
                         dia {b.dueDay} · {b.account?.name || 'Escolher ao pagar'}
@@ -391,12 +392,12 @@ export default function RecurringBillsPage() {
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                      <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${b.isActive ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground'}`}>
+                      <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${b.isActive ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground'}`}>
                         {b.isActive ? 'Ativa' : 'Pausada'}
                       </span>
                       {b.category && (
                         <span
-                          className="rounded-md px-2 py-0.5 text-[11px] font-semibold"
+                          className="rounded-md px-2 py-0.5 text-xs font-semibold"
                           style={{ backgroundColor: `${b.category.color}20`, color: b.category.color }}
                         >
                           {b.category.name}
@@ -428,7 +429,7 @@ export default function RecurringBillsPage() {
                   <tr key={b.id} className="border-b border-border hover:bg-muted/60 group">
                     <td className="p-4 font-medium">
                       {b.description}
-                      {b.type === 'INCOME' && <span className="ml-2 rounded-md bg-success/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-success">receita</span>}
+                      {b.type === 'INCOME' && <span className="ml-2 rounded-md bg-success/10 px-1.5 py-0.5 text-xs font-bold uppercase text-success">receita</span>}
                       {b.category && (
                         <span
                           className="ml-2 inline-flex items-center text-xs font-normal px-2 py-0.5 rounded-full"
@@ -500,11 +501,11 @@ export default function RecurringBillsPage() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                     {p.remainingCount === 0 && (
-                      <span className="rounded-md bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success">Quitado</span>
+                      <span className="rounded-md bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">Quitado</span>
                     )}
                     {p.category && (
                       <span
-                        className="rounded-md px-2 py-0.5 text-[11px] font-semibold"
+                        className="rounded-md px-2 py-0.5 text-xs font-semibold"
                         style={{ backgroundColor: `${p.category.color}20`, color: p.category.color }}
                       >
                         {p.category.name}
@@ -578,13 +579,12 @@ export default function RecurringBillsPage() {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-end justify-center z-50 sm:items-center sm:p-4">
-        <div className="bg-card rounded-t-2xl sm:rounded-xl shadow-xl w-full max-w-md p-6 border border-border animate-rise max-h-[92dvh] overflow-y-auto sm:max-h-[90vh]">
+        <Modal onClose={() => setIsModalOpen(false)} className="max-w-md p-6">
             <div className="flex justify-between items-center mb-5">
               <h2 className="font-display text-xl font-bold tracking-tight">
                 {editingId ? 'Editar recorrente' : 'Nova recorrente'}
               </h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-foreground hover:text-foreground/80 font-bold text-lg">✕</button>
+              <ModalCloseButton />
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -671,24 +671,22 @@ export default function RecurringBillsPage() {
               </div>
 
               <div className="flex justify-end gap-3 pt-3">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-sm text-foreground hover:underline">Cancelar</button>
+                <button type="button" data-modal-close className="px-4 py-2 text-sm text-foreground hover:underline">Cancelar</button>
                 <button type="submit" disabled={isSubmitting} className="px-5 py-2 rounded-md text-sm font-semibold text-primary-foreground shadow bg-primary hover:brightness-110 hover:-translate-y-px active:scale-[0.97] btn-sheen">
                   {isSubmitting ? 'Salvando...' : 'Confirmar'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {isInstallmentModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-end justify-center z-50 sm:items-center sm:p-4">
-        <div className="bg-card rounded-t-2xl sm:rounded-xl shadow-xl w-full max-w-md p-6 border border-border animate-rise max-h-[92dvh] overflow-y-auto sm:max-h-[90vh]">
+        <Modal onClose={() => setIsInstallmentModalOpen(false)} className="max-w-md p-6">
             <div className="flex justify-between items-center mb-5">
               <h2 className="font-display text-xl font-bold tracking-tight">
                 {editingGroupId ? 'Editar Compra Parcelada' : 'Nova Compra Parcelada'}
               </h2>
-              <button onClick={() => setIsInstallmentModalOpen(false)} className="text-foreground hover:text-foreground/80 font-bold text-lg">✕</button>
+              <ModalCloseButton />
             </div>
 
             <form onSubmit={handleSubmitInstallment} className="space-y-4">
@@ -805,14 +803,13 @@ export default function RecurringBillsPage() {
               </div>
 
               <div className="flex justify-end gap-3 pt-3">
-                <button type="button" onClick={() => setIsInstallmentModalOpen(false)} className="px-4 py-2 text-sm text-foreground hover:underline">Cancelar</button>
+                <button type="button" data-modal-close className="px-4 py-2 text-sm text-foreground hover:underline">Cancelar</button>
                 <button type="submit" disabled={isSubmittingInstallment} className="px-5 py-2 rounded-md text-sm font-semibold text-primary-foreground shadow bg-primary hover:brightness-110 hover:-translate-y-px active:scale-[0.97] btn-sheen">
                   {isSubmittingInstallment ? 'Salvando...' : 'Confirmar'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

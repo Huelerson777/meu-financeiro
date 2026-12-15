@@ -3,6 +3,7 @@
 import { notifyAlert } from '@/utils/notify';
 import { useEffect, useState } from 'react';
 import { api } from '@/services/api';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
 
 interface Card {
   id: string;
@@ -71,15 +72,12 @@ export function RecurringPurchaseModal({ card, onClose, onSuccess, editingRecurr
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-end justify-center z-50 sm:items-center sm:p-4">
-        <div className="bg-card rounded-t-2xl sm:rounded-xl shadow-xl w-full max-w-md p-6 border border-border animate-rise max-h-[92dvh] overflow-y-auto sm:max-h-[90vh]">
+    <Modal onClose={onClose} className="max-w-md p-6">
         <div className="flex justify-between items-center mb-1">
           <h2 className="font-display text-xl font-bold tracking-tight">
             {editingRecurring ? 'Editar assinatura' : 'Lançar compra recorrente'}
           </h2>
-          <button onClick={onClose} className="text-foreground hover:text-foreground/80 font-bold text-lg">
-            ✕
-          </button>
+          <ModalCloseButton />
         </div>
         <p className="text-sm text-foreground mb-5">
           No cartão <strong>{card.name}</strong> · mesmo valor todo mês, sem data final. Ex: Apple, streaming, mensalidade.
@@ -128,7 +126,7 @@ export function RecurringPurchaseModal({ card, onClose, onSuccess, editingRecurr
           </div>
 
           <div className="flex justify-end gap-3 pt-3">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-foreground hover:underline">
+            <button type="button" data-modal-close className="px-4 py-2 text-sm text-foreground hover:underline">
               Cancelar
             </button>
             <button
@@ -139,7 +137,6 @@ export function RecurringPurchaseModal({ card, onClose, onSuccess, editingRecurr
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 }

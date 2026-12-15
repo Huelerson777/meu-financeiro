@@ -19,6 +19,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatCurrency } from '@/utils/currency';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
 
 import { PageTitle3D } from '@/components/three/page-title';
 const fieldClass =
@@ -875,27 +876,16 @@ function TransactionsPageContent() {
       )}
 
       {isModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-[2px] sm:items-center sm:p-4"
-          onMouseDown={(e) => { if (e.target === e.currentTarget) setIsModalOpen(false); }}
+        <Modal
+          onClose={() => setIsModalOpen(false)}
+          closeOnBackdrop
+          className="flex max-h-[94dvh] max-w-lg flex-col overflow-hidden"
         >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={editingId ? 'Editar lançamento' : 'Novo lançamento'}
-            className="flex max-h-[94dvh] w-full max-w-lg animate-rise flex-col overflow-hidden rounded-t-[1.75rem] border border-border bg-card text-card-foreground shadow-xl sm:max-h-[90vh] sm:rounded-[1.75rem]"
-          >
             <div className="flex items-center justify-between gap-4 px-5 pt-4">
               <h2 className="font-display text-lg font-bold tracking-tight">
                 {editingId ? 'Editar lançamento' : 'Novo lançamento'}
               </h2>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-theme hover:bg-foreground/[0.06] hover:text-foreground"
-                aria-label="Fechar"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              <ModalCloseButton />
             </div>
 
             <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
@@ -979,7 +969,7 @@ function TransactionsPageContent() {
                   )}
                   {uiType === 'EXPENSE' && !editingId && cards.length > 0 && (
                     <>
-                      <span className="mt-1 basis-full text-[11px] font-semibold text-muted-foreground/80">Cartão de crédito</span>
+                      <span className="mt-1 basis-full text-xs font-semibold text-muted-foreground/80">Cartão de crédito</span>
                       {cards.map((c) => (
                         <Chip key={c.id} active={cardId === c.id} onClick={() => setCardId(c.id)} className="pl-2">
                           <CreditCard className="h-4 w-4" strokeWidth={1.9} style={{ color: c.color || undefined }} />
@@ -1103,7 +1093,7 @@ function TransactionsPageContent() {
                     <Trash2 className="h-[18px] w-[18px]" strokeWidth={1.9} />
                   </button>
                 )}
-                <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>
+                <Button type="button" variant="ghost" data-modal-close>
                   Cancelar
                 </Button>
                 <Button type="submit" isLoading={isSubmitting} className="flex-1">
@@ -1111,8 +1101,7 @@ function TransactionsPageContent() {
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

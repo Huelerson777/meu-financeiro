@@ -159,7 +159,7 @@ export default function BudgetsPage() {
         <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-8">
           <Ring value={totalPct / 100} size={112} thickness={9} warnAt={0.8} dangerAt={1} aria-label={`${Math.round(totalPct)}% do orçamento usado`}>
             <span className="font-num text-2xl font-bold leading-none">{Math.round(totalPct)}%</span>
-            <span className="mt-0.5 text-[11px] text-muted-foreground">usado</span>
+            <span className="mt-0.5 text-xs text-muted-foreground">usado</span>
           </Ring>
           <div className="flex min-w-0 flex-col gap-3">
             <Story>

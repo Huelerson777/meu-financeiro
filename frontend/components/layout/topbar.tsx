@@ -11,7 +11,7 @@ import { useMobileNavStore } from '@/stores/mobile-nav-store';
 import { useValuesVisibilityStore } from '@/stores/values-visibility-store';
 
 const iconButton =
-  'flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-theme hover:bg-foreground/[0.05] hover:text-foreground';
+  'tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-theme hover:bg-foreground/[0.05] hover:text-foreground';
 
 export function Topbar() {
   const toggleMobileNav = useMobileNavStore((s) => s.toggle);

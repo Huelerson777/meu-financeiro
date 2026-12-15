@@ -2,7 +2,6 @@
 
 import { notifyAlert } from '@/utils/notify';
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/services/api';
 import { todayLocalISO } from '@/utils/date';
@@ -11,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatCurrency } from '@/utils/currency';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
 
 const selectClass =
   'h-10 w-full rounded-md border border-border bg-background px-3 text-sm transition-theme focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
@@ -177,8 +177,7 @@ export function InvestModal({ open, onClose, onCreated }: InvestModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-end justify-center z-50 sm:items-center sm:p-4">
-        <div className="bg-card text-card-foreground rounded-t-2xl sm:rounded-xl shadow-xl w-full max-w-lg border border-border max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto animate-rise">
+    <Modal onClose={onClose} className="max-w-lg">
         <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-border">
           <div>
             <h2 className="text-lg font-semibold">Novo aporte</h2>
@@ -188,9 +187,7 @@ export function InvestModal({ open, onClose, onCreated }: InvestModalProps) {
                 : 'Um aporte que sai de uma conta e vai para uma conta de investimento.'}
             </p>
           </div>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition shrink-0" aria-label="Fechar">
-            <X className="h-5 w-5" />
-          </button>
+          <ModalCloseButton />
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-5">
@@ -401,7 +398,7 @@ export function InvestModal({ open, onClose, onCreated }: InvestModalProps) {
           )}
 
           <div className="flex justify-end gap-3 pt-2 border-t border-border">
-            <Button type="button" variant="ghost" onClick={onClose} className="mt-3">
+            <Button type="button" variant="ghost" data-modal-close className="mt-3">
               Cancelar
             </Button>
             <Button type="submit" isLoading={isSubmitting} disabled={investmentAccounts.length === 0} className="mt-3">
@@ -409,7 +406,6 @@ export function InvestModal({ open, onClose, onCreated }: InvestModalProps) {
             </Button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 }

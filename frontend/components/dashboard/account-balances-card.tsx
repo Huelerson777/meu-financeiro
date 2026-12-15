@@ -93,7 +93,7 @@ export function AccountBalancesCard({ allAccounts, accounts, isLoading, onHide, 
                         title={`Ocultar "${a.name}" deste card`}
                         aria-label={`Ocultar ${a.name}`}
                         onClick={() => onHide(a.id)}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-theme hover:bg-muted hover:text-foreground [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                        className="tap-target flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-theme hover:bg-muted hover:text-foreground [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                       >
                         <EyeOff className="h-4 w-4" strokeWidth={1.75} />
                       </button>

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { X } from 'lucide-react';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
 import { api } from '@/services/api';
 import { useUncategorizedExpenses } from '@/hooks/use-dashboard';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -61,8 +61,7 @@ export function UncategorizedExpensesModal({ month, year, onClose }: Props) {
   const items = data?.items ?? [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-[2px] sm:items-center sm:p-4">
-      <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col rounded-t-2xl border border-border bg-card shadow-xl animate-rise sm:max-h-[90vh] sm:rounded-xl">
+    <Modal onClose={onClose} className="flex max-w-2xl flex-col overflow-hidden">
         <div className="flex items-start justify-between gap-3 border-b border-border p-5">
           <div>
             <h2 className="font-display text-xl font-bold tracking-tight">Despesas sem categoria</h2>
@@ -74,9 +73,7 @@ export function UncategorizedExpensesModal({ month, year, onClose }: Props) {
                   : `${items.length} ${items.length === 1 ? 'pagamento' : 'pagamentos'} · ${formatCurrency(data?.total ?? 0)} fora do gráfico`}
             </p>
           </div>
-          <button onClick={onClose} aria-label="Fechar" className="rounded-md p-1 text-muted-foreground hover:text-foreground">
-            <X className="h-5 w-5" />
-          </button>
+          <ModalCloseButton className="my-0 -mt-1.5" />
         </div>
 
         <div className="overflow-y-auto p-5">
@@ -116,7 +113,6 @@ export function UncategorizedExpensesModal({ month, year, onClose }: Props) {
             </ul>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

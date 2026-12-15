@@ -37,6 +37,13 @@ export default function FeedbackPage() {
   const [statusFilter, setStatusFilter] = useState<'' | 'OPEN' | 'RESOLVED'>('OPEN');
   const [viewingImage, setViewingImage] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!viewingImage) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setViewingImage(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [viewingImage]);
+
   const fetchData = async () => {
     setLoading(true);
     setForbidden(false);
@@ -119,7 +126,7 @@ export default function FeedbackPage() {
                     <p className="truncate text-sm font-semibold">{item.user?.name}</p>
                     <p className="truncate text-xs text-muted-foreground">{formatDateTime(item.createdAt)} · {item.screen}</p>
                   </div>
-                  <span className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ${item.status === 'OPEN' ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success'}`}>
+                  <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold ${item.status === 'OPEN' ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success'}`}>
                     {item.status === 'OPEN' ? 'Aberto' : 'Resolvido'}
                   </span>
                 </div>
@@ -202,6 +209,9 @@ export default function FeedbackPage() {
 
       {viewingImage && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Print anexado"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6"
           onClick={() => setViewingImage(null)}
         >
