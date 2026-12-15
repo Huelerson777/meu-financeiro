@@ -1,6 +1,8 @@
 'use client';
 
-import { notifyAlert, confirmDialog } from '@/utils/notify';
+import { confirmDialog } from '@/utils/notify';
+import { notifyError } from '@/utils/error-message';
+import { SkeletonRows } from '@/components/ui/skeleton';
 import { useEffect, useState } from 'react';
 import { Target, Plus, Trash2, Pencil } from 'lucide-react';
 import { api } from '@/services/api';
@@ -81,8 +83,8 @@ export default function GoalsPage() {
     try {
       await api.delete(`/goals/${g.id}`);
       fetchGoals();
-    } catch {
-      notifyAlert('Erro ao excluir meta.');
+    } catch (err) {
+      notifyError(err, 'excluir a meta');
     }
   };
 
@@ -106,8 +108,7 @@ export default function GoalsPage() {
       setIsModalOpen(false);
       fetchGoals();
     } catch (err: any) {
-      const msg = err.response?.data?.message;
-      notifyAlert(Array.isArray(msg) ? msg.join('\n') : msg || 'Erro ao salvar meta.');
+      notifyError(err, 'salvar a meta');
     } finally {
       setIsSubmitting(false);
     }
@@ -124,8 +125,8 @@ export default function GoalsPage() {
       setContributeGoal(null);
       setContributeAmount('');
       fetchGoals();
-    } catch {
-      notifyAlert('Erro ao adicionar valor.');
+    } catch (err) {
+      notifyError(err, 'guardar o valor na meta');
     } finally {
       setContributing(false);
     }
@@ -158,7 +159,7 @@ export default function GoalsPage() {
               <Dim>Você já juntou</Dim> <Money value={saved} className="text-primary" /> <Dim>dos</Dim> <Money value={target} />{' '}
               <Dim>
                 {goals.length === 1 ? 'da sua meta' : `das suas ${goals.length} metas`}
-                {done > 0 ? ` — ${done} ${done === 1 ? 'concluída' : 'concluídas'}.` : '.'}
+                {done > 0 ? `, e ${done} ${done === 1 ? 'já foi concluída' : 'já foram concluídas'}.` : '.'}
               </Dim>
             </Story>
           </div>
@@ -166,7 +167,7 @@ export default function GoalsPage() {
       })()}
 
       {loading ? (
-        <div className="text-foreground py-8">Carregando...</div>
+        <SkeletonRows rows={3} label="Carregando metas" className="py-4" />
       ) : goals.length === 0 ? (
         <div className="rounded-[1.75rem] bg-foreground/[0.03] p-10 flex flex-col items-center text-center gap-3">
           <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">

@@ -1,6 +1,7 @@
 'use client';
 
 import { ReactNode, useEffect, useState } from 'react';
+import { notifyError } from '@/utils/error-message';
 import { useRouter } from 'next/navigation';
 import { TrendingUp, TrendingDown, PiggyBank, Target, CircleCheck, CircleDashed, Wallet, X } from 'lucide-react';
 import {
@@ -36,7 +37,7 @@ import { WidgetPicker, useDashboardWidgetOrder, WIDGET_SPANS } from '@/component
 import { MonthSwitcher } from '@/components/ui/month-switcher';
 import { AccountVisibilityPicker, useHiddenAccountIds } from '@/components/dashboard/account-visibility-picker';
 import { PaymentModal } from '@/components/cards/payment-modal';
-import { notifyAlert, confirmDialog } from '@/utils/notify';
+import { confirmDialog } from '@/utils/notify';
 import {
   useDashboardSummary,
   useDashboardExpensesByCategory,
@@ -212,8 +213,8 @@ export default function DashboardPage() {
       await api.delete(`/transactions/${item.id}`);
       refetchPaymentsStatus();
       refetchSummary();
-    } catch {
-      notifyAlert('Não foi possível pular esta conta.');
+    } catch (err) {
+      notifyError(err, 'pular esta conta');
     }
   };
 

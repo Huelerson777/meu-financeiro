@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { notifyError } from '@/utils/error-message';
 import { Copy } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -141,7 +142,7 @@ export default function BudgetsPage() {
 
 
   const onSave = (categoryId: string) => (amount: number) =>
-    save.mutate({ categoryId, amount }, { onError: () => notifyAlert('Não foi possível salvar o orçamento.') });
+    save.mutate({ categoryId, amount }, { onError: (err) => notifyError(err, 'salvar o orçamento') });
 
   const loading = catLoading || budLoading || spentLoading;
 

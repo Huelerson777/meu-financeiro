@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { notifyError } from '@/utils/error-message';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Landmark, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -11,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAccounts } from '@/hooks/use-accounts';
 import { api } from '@/services/api';
 import { formatCurrency } from '@/utils/currency';
-import { confirmDialog, notifyAlert } from '@/utils/notify';
+import { confirmDialog } from '@/utils/notify';
 
 import { PageTitle3D } from '@/components/three/page-title';
 interface Connection {
@@ -36,10 +37,6 @@ interface RemoteAccount {
 const selectClass =
   'h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30';
 
-const errorMessage = (err: any, fallback: string) => {
-  const msg = err?.response?.data?.message;
-  return Array.isArray(msg) ? msg.join('\n') : msg || fallback;
-};
 
 function ConnectionCard({ connection }: { connection: Connection }) {
   const queryClient = useQueryClient();
@@ -68,7 +65,7 @@ function ConnectionCard({ connection }: { connection: Connection }) {
         ? api.put(`/open-finance/connections/${connection.id}/links`, { pluggyAccountId, accountId })
         : api.delete(`/open-finance/connections/${connection.id}/links/${pluggyAccountId}`),
     onSuccess: refreshAll,
-    onError: (err) => notifyAlert(errorMessage(err, 'Não foi possível salvar o vínculo.')),
+    onError: (err) => notifyError(err, 'salvar o vínculo'),
   });
 
   const linkCard = useMutation({
@@ -77,7 +74,7 @@ function ConnectionCard({ connection }: { connection: Connection }) {
         ? api.put(`/open-finance/connections/${connection.id}/card-links`, { pluggyAccountId, cardId })
         : api.delete(`/open-finance/connections/${connection.id}/card-links/${pluggyAccountId}`),
     onSuccess: refreshAll,
-    onError: (err) => notifyAlert(errorMessage(err, 'Não foi possível salvar o vínculo.')),
+    onError: (err) => notifyError(err, 'salvar o vínculo'),
   });
 
   const sync = useMutation({
@@ -89,13 +86,13 @@ function ConnectionCard({ connection }: { connection: Connection }) {
       queryClient.invalidateQueries({ queryKey: ['cards'] });
       toast.success(res.linkedAccounts === 0 ? 'Vincule uma conta antes de sincronizar.' : `${res.created} transação(ões) nova(s) importada(s).`);
     },
-    onError: (err) => notifyAlert(errorMessage(err, 'Falha ao sincronizar.')),
+    onError: (err) => notifyError(err, 'sincronizar agora'),
   });
 
   const remove = useMutation({
     mutationFn: () => api.delete(`/open-finance/connections/${connection.id}`),
     onSuccess: refreshAll,
-    onError: (err) => notifyAlert(errorMessage(err, 'Não foi possível remover a conexão.')),
+    onError: (err) => notifyError(err, 'remover a conexão'),
   });
 
   const handleRemove = async () => {
@@ -204,7 +201,7 @@ export default function OpenFinancePage() {
       queryClient.invalidateQueries({ queryKey: ['open-finance'] });
       toast.success('Conexão adicionada. Vincule as contas e sincronize.');
     },
-    onError: (err) => notifyAlert(errorMessage(err, 'Não foi possível adicionar a conexão.')),
+    onError: (err) => notifyError(err, 'adicionar a conexão'),
   });
 
   return (

@@ -1,6 +1,8 @@
 'use client';
 
 import { notifyAlert, confirmDialog } from '@/utils/notify';
+import { notifyError } from '@/utils/error-message';
+import { SkeletonRows } from '@/components/ui/skeleton';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { User, Lock, Palette, AlertTriangle, Tag, Plug } from 'lucide-react';
@@ -81,8 +83,8 @@ export default function SettingsPage() {
     try {
       await api.delete(`/mcp/connections/${app.clientId}`);
       fetchConnectedApps();
-    } catch {
-      notifyAlert('Erro ao revogar o acesso.');
+    } catch (err) {
+      notifyError(err, 'revogar o acesso');
     }
   };
 
@@ -148,8 +150,7 @@ export default function SettingsPage() {
       setIsCategoryModalOpen(false);
       fetchCategories();
     } catch (err: any) {
-      const msg = err.response?.data?.message;
-      notifyAlert(Array.isArray(msg) ? msg.join('\n') : msg || 'Erro ao salvar categoria.');
+      notifyError(err, 'salvar a categoria');
     } finally {
       setCategorySaving(false);
     }
@@ -160,8 +161,8 @@ export default function SettingsPage() {
     try {
       await api.delete(`/categories/${cat.id}`);
       fetchCategories();
-    } catch {
-      notifyAlert('Erro ao excluir a categoria.');
+    } catch (err) {
+      notifyError(err, 'excluir a categoria');
     }
   };
 
@@ -180,8 +181,7 @@ export default function SettingsPage() {
       setProfilePassword('');
       notifyAlert(emailChanged ? 'Perfil atualizado! Confirme o novo e-mail quando o app pedir.' : 'Perfil atualizado com sucesso!');
     } catch (err: any) {
-      const msg = err.response?.data?.message;
-      notifyAlert(Array.isArray(msg) ? msg.join('\n') : msg || 'Erro ao atualizar perfil.');
+      notifyError(err, 'atualizar o perfil');
     } finally {
       setProfileSaving(false);
     }
@@ -196,8 +196,7 @@ export default function SettingsPage() {
       setCurrentPassword('');
       setNewPassword('');
     } catch (err: any) {
-      const msg = err.response?.data?.message;
-      notifyAlert(Array.isArray(msg) ? msg.join('\n') : msg || 'Erro ao trocar senha.');
+      notifyError(err, 'trocar a senha');
     } finally {
       setPasswordSaving(false);
     }
@@ -210,7 +209,7 @@ export default function SettingsPage() {
       await api.patch('/settings', { theme, currency });
       notifyAlert('Preferências salvas!');
     } catch (err: any) {
-      notifyAlert('Erro ao salvar preferências.');
+      notifyError(err, 'salvar as preferências');
     } finally {
       setPrefsSaving(false);
     }
@@ -223,8 +222,7 @@ export default function SettingsPage() {
       logout();
       router.replace('/login');
     } catch (err: any) {
-      const msg = err.response?.data?.message;
-      notifyAlert(typeof msg === 'string' ? msg : 'Erro ao excluir conta.');
+      notifyError(err, 'excluir sua conta');
       setDeleting(false);
     }
   };
@@ -380,7 +378,7 @@ export default function SettingsPage() {
           </div>
 
           {categoriesLoading ? (
-            <p className="text-sm text-foreground">Carregando...</p>
+            <SkeletonRows rows={3} label="Carregando categorias" />
           ) : categories.length === 0 ? (
             <p className="text-sm text-foreground">Nenhuma categoria cadastrada ainda.</p>
           ) : (
@@ -416,7 +414,7 @@ export default function SettingsPage() {
           </p>
 
           {appsLoading ? (
-            <p className="text-sm text-muted-foreground">Carregando...</p>
+            <SkeletonRows rows={2} label="Carregando aplicativos conectados" />
           ) : connectedApps.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhum aplicativo conectado.</p>
           ) : (

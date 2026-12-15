@@ -1,6 +1,7 @@
 'use client';
 
 import { confirmDialog } from '@/utils/notify';
+import { SkeletonRows } from '@/components/ui/skeleton';
 import { useEffect, useState } from 'react';
 import { PiggyBank, Plus, TrendingUp, Trash2, Pencil } from 'lucide-react';
 import { api } from '@/services/api';
@@ -104,8 +105,8 @@ export default function InvestmentsPage() {
         <div>
           <PageTitle3D kind="investments">Investimentos</PageTitle3D>
           <p className="text-sm text-muted-foreground mt-1 mb-6">
-            Histórico dos seus aportes mensais — o mesmo valor que aparece no card
-            &ldquo;Investido&rdquo; do Dashboard.
+            Histórico dos seus aportes mensais. É o mesmo valor que aparece no card
+            &ldquo;Investido&rdquo; do Início.
           </p>
         </div>
         <Button onClick={() => setIsInvestModalOpen(true)} className="gap-1.5">
@@ -144,7 +145,7 @@ export default function InvestmentsPage() {
       </div>
 
       {loading ? (
-        <div className="text-foreground py-8">Carregando...</div>
+        <SkeletonRows rows={3} label="Carregando investimentos" className="py-4" />
       ) : !hasInvestmentAccount ? (
         <div className="rounded-[1.75rem] bg-foreground/[0.03] p-10 flex flex-col items-center text-center gap-3">
           <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
@@ -153,8 +154,8 @@ export default function InvestmentsPage() {
           <h2 className="text-lg font-semibold">Nenhuma conta de investimento ainda</h2>
           <p className="text-sm text-foreground max-w-md">
             Cadastre uma conta do tipo &ldquo;Investimento&rdquo; na aba Contas e depois use
-            o botão &ldquo;Novo aporte&rdquo; acima — os aportes vão aparecer aqui
-            automaticamente.
+            o botão &ldquo;Novo aporte&rdquo; acima. Os aportes aparecem aqui
+            sozinhos.
           </p>
         </div>
       ) : (
@@ -177,11 +178,11 @@ export default function InvestmentsPage() {
             <div className="p-6 pb-0">
               <h2 className="font-semibold mb-1">Minhas posições</h2>
               <p className="text-xs text-foreground mb-4">
-                Ativos registrados com &ldquo;Registrar ativo&rdquo; em &ldquo;Novo aporte&rdquo; — valor atualizado automaticamente pra renda fixa e ações/fundos com ticker.
+                Ativos registrados com &ldquo;Registrar ativo&rdquo; em &ldquo;Novo aporte&rdquo;. Renda fixa e ações/fundos com ticker têm o valor atualizado sozinho.
               </p>
             </div>
             {positionsLoading ? (
-              <div className="text-sm text-foreground p-6 pt-0">Carregando...</div>
+              <SkeletonRows rows={3} label="Carregando posições" className="px-6 pb-4" />
             ) : !positions || positions.length === 0 ? (
               <p className="text-sm text-foreground p-6 pt-0">
                 Nenhuma posição registrada ainda. Clique em &ldquo;Novo aporte&rdquo; e escolha &ldquo;Registrar ativo&rdquo;.

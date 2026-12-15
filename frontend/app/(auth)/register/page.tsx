@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { notifyError } from '@/utils/error-message';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -38,7 +39,7 @@ export default function RegisterPage() {
       toast.success('Enviamos um código de verificação para o seu e-mail');
       router.push(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (error: any) {
-      toast.error(error?.response?.data?.message ?? 'Não foi possível criar sua conta.');
+      notifyError(error, 'criar sua conta');
     } finally {
       setIsSubmitting(false);
     }

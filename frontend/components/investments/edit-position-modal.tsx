@@ -1,6 +1,7 @@
 'use client';
 
 import { notifyAlert } from '@/utils/notify';
+import { notifyError } from '@/utils/error-message';
 import { useEffect, useState } from 'react';
 import { investmentsService, InvestmentPosition } from '@/services/investments.service';
 import { Button } from '@/components/ui/button';
@@ -75,11 +76,7 @@ export function EditPositionModal({ position, onClose, onSaved }: EditPositionMo
       onSaved();
       onClose();
     } catch (err: any) {
-      const backendMessage = err.response?.data?.message;
-      const formattedError = Array.isArray(backendMessage)
-        ? backendMessage.join('\n• ')
-        : backendMessage || err.message || 'Erro desconhecido ao editar a posição';
-      notifyAlert(`Erro:\n• ${formattedError}`);
+      notifyError(err, 'salvar o ativo');
     } finally {
       setIsSubmitting(false);
     }
@@ -91,7 +88,7 @@ export function EditPositionModal({ position, onClose, onSaved }: EditPositionMo
           <div>
             <h2 className="text-lg font-semibold">Editar posição</h2>
             <p className="text-sm text-muted-foreground mt-0.5">
-              Zere a quantidade pra marcar como vendida — some do valor investido, mas o histórico continua registrado.
+              Zere a quantidade para marcar como vendida. O ativo sai do valor investido, mas o histórico continua registrado.
             </p>
           </div>
           <ModalCloseButton />
@@ -148,7 +145,7 @@ export function EditPositionModal({ position, onClose, onSaved }: EditPositionMo
             <Label>Valor atual por unidade (R$)</Label>
             <Input type="number" step="0.01" min="0" value={currentPrice} onChange={(e) => setCurrentPrice(e.target.value)} />
             <p className="text-xs text-muted-foreground">
-              Renda fixa e ações/fundos com ticker recalculam sozinhos ao abrir a tela — editar aqui só importa pras demais categorias.
+              Renda fixa e ações/fundos com ticker recalculam sozinhos ao abrir a tela. Editar aqui só faz diferença nas demais categorias.
             </p>
           </div>
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { notifyAlert } from '@/utils/notify';
+import { notifyError } from '@/utils/error-message';
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/services/api';
@@ -166,11 +167,7 @@ export function InvestModal({ open, onClose, onCreated }: InvestModalProps) {
       onCreated();
       onClose();
     } catch (err: any) {
-      const backendMessage = err.response?.data?.message;
-      const formattedError = Array.isArray(backendMessage)
-        ? backendMessage.join('\n• ')
-        : backendMessage || err.message || 'Erro desconhecido ao registrar o aporte';
-      notifyAlert(`Erro:\n• ${formattedError}`);
+      notifyError(err, 'registrar o aporte');
     } finally {
       setIsSubmitting(false);
     }
@@ -183,7 +180,7 @@ export function InvestModal({ open, onClose, onCreated }: InvestModalProps) {
             <h2 className="text-lg font-semibold">Novo aporte</h2>
             <p className="text-sm text-muted-foreground mt-0.5">
               {skipTransfer
-                ? 'Um ativo que você já possuía — só registra a posição, sem mover saldo de nenhuma conta.'
+                ? 'Um ativo que você já tinha. Só registra a posição, sem mexer no saldo de nenhuma conta.'
                 : 'Um aporte que sai de uma conta e vai para uma conta de investimento.'}
             </p>
           </div>
@@ -355,7 +352,7 @@ export function InvestModal({ open, onClose, onCreated }: InvestModalProps) {
                     </div>
                   ) : (
                     <p className="text-xs text-muted-foreground">
-                      Sem cotação automática pra essa categoria — o valor atual fica manual, editável a qualquer momento aqui na tela de Investimentos.
+                      Sem cotação automática para essa categoria. O valor atual fica manual e você pode editar quando quiser na tela de Investimentos.
                     </p>
                   )}
                 </div>
@@ -377,7 +374,7 @@ export function InvestModal({ open, onClose, onCreated }: InvestModalProps) {
               {skipTransfer && !isFixedIncome && (
                 <div className="flex flex-col gap-1.5">
                   <Label>
-                    Valor atual (R$) <span className="text-muted-foreground font-normal">— opcional</span>
+                    Valor atual (R$) <span className="text-muted-foreground font-normal">(opcional)</span>
                   </Label>
                   <Input
                     type="number"
@@ -389,7 +386,7 @@ export function InvestModal({ open, onClose, onCreated }: InvestModalProps) {
                   />
                   <p className="text-xs text-muted-foreground">
                     {isStockLike
-                      ? 'Ação/fundo com ticker atualiza sozinho depois — isso aqui é só o ponto de partida.'
+                      ? 'Ação/fundo com ticker se atualiza sozinho depois. Este valor é só o ponto de partida.'
                       : 'Quanto esse ativo vale hoje, se for diferente do que você pagou. Sem cotação automática pra essa categoria, então fica valendo até você editar de novo.'}
                   </p>
                 </div>

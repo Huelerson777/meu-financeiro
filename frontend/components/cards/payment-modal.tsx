@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { notifyError } from '@/utils/error-message';
 import { api } from '@/services/api';
 import { formatCurrency } from '@/utils/currency';
 import { todayLocalISO } from '@/utils/date';
@@ -95,8 +96,7 @@ export function PaymentModal({
       await onConfirm(accountId, date, parsedAmount);
       onSuccess();
     } catch (err: any) {
-      const msg = err.response?.data?.message;
-      notifyAlert(Array.isArray(msg) ? msg.join('\n') : msg || (receive ? 'Erro ao registrar recebimento.' : 'Erro ao registrar pagamento.'));
+      notifyError(err, receive ? 'registrar o recebimento' : 'registrar o pagamento');
     } finally {
       setIsSubmitting(false);
     }

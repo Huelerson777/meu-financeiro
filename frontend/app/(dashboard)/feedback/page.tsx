@@ -1,6 +1,8 @@
 'use client';
 
-import { notifyAlert } from '@/utils/notify';
+
+import { notifyError } from '@/utils/error-message';
+import { SkeletonRows } from '@/components/ui/skeleton';
 import { useEffect, useState } from 'react';
 import { api } from '@/services/api';
 
@@ -74,8 +76,8 @@ export default function FeedbackPage() {
       if (statusFilter && newStatus !== statusFilter) {
         setItems((prev) => prev.filter((i) => i.id !== item.id));
       }
-    } catch {
-      notifyAlert('Erro ao atualizar o status.');
+    } catch (err) {
+      notifyError(err, 'atualizar o status');
       fetchData();
     }
   };
@@ -113,7 +115,7 @@ export default function FeedbackPage() {
 
       <div className="overflow-hidden rounded-xl border border-border bg-card shadow">
         {loading ? (
-          <div className="p-8 text-center text-foreground">Carregando...</div>
+          <SkeletonRows rows={4} label="Carregando feedbacks" className="p-4" />
         ) : items.length === 0 ? (
           <div className="p-8 text-center text-foreground">Nenhum feedback por aqui.</div>
         ) : (

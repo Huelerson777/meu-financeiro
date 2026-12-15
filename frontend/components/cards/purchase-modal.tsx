@@ -1,6 +1,7 @@
 'use client';
 
-import { notifyAlert } from '@/utils/notify';
+
+import { notifyError } from '@/utils/error-message';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/services/api';
 import { todayLocalISO } from '@/utils/date';
@@ -108,8 +109,7 @@ export function PurchaseModal({ card, onClose, onSuccess, editingPurchase }: Pur
       }
       onSuccess();
     } catch (err: any) {
-      const msg = err.response?.data?.message;
-      notifyAlert(Array.isArray(msg) ? msg.join('\n') : msg || 'Erro ao salvar compra.');
+      notifyError(err, 'salvar a compra');
     } finally {
       setIsSubmitting(false);
     }
@@ -211,7 +211,7 @@ export function PurchaseModal({ card, onClose, onSuccess, editingPurchase }: Pur
               {parsedCount}x de <strong>{formatCurrency(installmentPreview)}</strong>
               {parsedTotal > availableLimit && (
                 <p className="text-danger mt-1 font-medium">
-                  ⚠️ Valor acima do limite disponível!
+                  Esse valor passa do limite disponível do cartão.
                 </p>
               )}
             </div>

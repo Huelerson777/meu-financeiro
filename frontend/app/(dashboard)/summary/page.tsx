@@ -97,7 +97,7 @@ export default function SummaryPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div>
           <PageTitle3D kind="summary">Resumo do mês</PageTitle3D>
-          <p className="mt-1 text-sm text-muted-foreground">O fechamento do mês em uma página — dá para salvar em PDF.</p>
+          <p className="mt-1 text-sm text-muted-foreground">O fechamento do mês em uma página, pronto para salvar em PDF.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex items-center gap-1 rounded-[1.75rem] bg-foreground/[0.03] p-1 shadow-soft">
@@ -117,7 +117,7 @@ export default function SummaryPage() {
 
       {/* cabeçalho que só aparece na impressão */}
       <div className="hidden print:block">
-        <h1 className="font-display text-2xl font-bold">Resumo financeiro — {MONTHS[cursor.month - 1]} de {cursor.year}</h1>
+        <h1 className="font-display text-2xl font-bold">Resumo financeiro · {MONTHS[cursor.month - 1]} de {cursor.year}</h1>
         <p className="text-xs text-muted-foreground">Gerado em {new Date().toLocaleDateString('pt-BR')} pelo PouPay</p>
       </div>
 
@@ -213,7 +213,7 @@ export default function SummaryPage() {
         <Card className="print:shadow-none">
           <CardHeader><CardTitle>Metas</CardTitle></CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">Progresso geral: <strong className="text-foreground">{goals.overallProgress}%</strong> — {formatCurrency(goals.totalCurrent)} de {formatCurrency(goals.totalTarget)}</p>
+            <p className="text-sm text-muted-foreground">Progresso geral: <strong className="text-foreground">{goals.overallProgress}%</strong> ({formatCurrency(goals.totalCurrent)} de {formatCurrency(goals.totalTarget)})</p>
             <ul className="mt-3 flex flex-col gap-2.5">
               {goals.goals.map((g) => (
                 <li key={g.id}>

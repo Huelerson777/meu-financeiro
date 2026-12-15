@@ -1,6 +1,8 @@
 'use client';
 
-import { notifyAlert, confirmDialog } from '@/utils/notify';
+import { confirmDialog } from '@/utils/notify';
+import { notifyError } from '@/utils/error-message';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useEffect, useState } from 'react';
 import { CreditCard, Plus, Pencil, Trash2 } from 'lucide-react';
 import { LogoField } from '@/components/accounts/logo-field';
@@ -125,8 +127,8 @@ export function CardsView() {
     try {
       await api.delete(`/cards/${c.id}`);
       fetchCards();
-    } catch {
-      notifyAlert('Erro ao excluir cartão.');
+    } catch (err) {
+      notifyError(err, 'excluir o cartão');
     }
   };
 
@@ -153,8 +155,7 @@ export function CardsView() {
       setIsModalOpen(false);
       fetchCards();
     } catch (err: any) {
-      const msg = err.response?.data?.message;
-      notifyAlert(Array.isArray(msg) ? msg.join('\n') : msg || 'Erro ao salvar cartão.');
+      notifyError(err, 'salvar o cartão');
     } finally {
       setIsSubmitting(false);
     }
@@ -168,7 +169,9 @@ export function CardsView() {
     <div>
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-3xl">
-          {cards.length === 0 ? (
+          {loading ? (
+            <Skeleton className="h-9 w-[28rem] max-w-full rounded-lg" />
+          ) : cards.length === 0 ? (
             <Story>
               Controle limites, fechamento e compras parceladas. <Dim>Cadastre seu primeiro cartão.</Dim>
             </Story>
@@ -189,7 +192,10 @@ export function CardsView() {
       </div>
 
       {loading ? (
-        <div className="text-muted-foreground py-8">Carregando...</div>
+        <div className="grid gap-4 md:grid-cols-2" role="status" aria-busy="true" aria-label="Carregando cartões">
+          <Skeleton className="h-40 rounded-xl" />
+          <Skeleton className="h-40 rounded-xl" />
+        </div>
       ) : cards.length === 0 ? (
         <div className="rounded-[1.75rem] bg-foreground/[0.03] p-10 flex flex-col items-center text-center gap-3">
           <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { SkeletonRows } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { Bell, CreditCard, Receipt, CheckCircle2, Target, AlertTriangle, Info } from 'lucide-react';
 import { useNotifications, Notification } from '@/hooks/use-notifications';
@@ -82,7 +83,7 @@ export function NotificationBell() {
           </div>
 
           {isLoading ? (
-            <p className="p-4 text-sm text-muted-foreground text-center">Carregando...</p>
+            <SkeletonRows rows={3} label="Carregando notificações" className="px-4 py-2" />
           ) : notifications.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground text-center">
               Nenhuma notificação por enquanto.

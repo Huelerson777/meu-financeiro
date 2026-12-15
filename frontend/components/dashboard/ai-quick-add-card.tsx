@@ -1,5 +1,7 @@
 'use client';
 
+import { errorMessage } from '@/utils/error-message';
+
 import { useEffect, useState } from 'react';
 import { Sparkles, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -139,13 +141,12 @@ export function AiQuickAddCard({ onSuccess, variant = 'card' }: { onSuccess?: ()
         });
       }
 
-      setSuccessMessage(`✅ Lançado: ${draft.description} — ${formatCurrency(draft.amount)}`);
+      setSuccessMessage(`Lançado: ${draft.description}, ${formatCurrency(draft.amount)}.`);
       setDraft(null);
       setText('');
       onSuccess?.();
     } catch (err: any) {
-      const msg = err.response?.data?.message || err.message;
-      setSubmitError(Array.isArray(msg) ? msg.join('\n') : msg || 'Erro ao lançar transação.');
+      setSubmitError(errorMessage(err, 'fazer o lançamento'));
     } finally {
       setSubmitting(false);
     }
