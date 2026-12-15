@@ -2,7 +2,7 @@
 
 import { notifyAlert, confirmDialog } from '@/utils/notify';
 import { useEffect, useState } from 'react';
-import { X, Pencil, Trash2, MinusCircle, Repeat, Check } from 'lucide-react';
+import { X, Pencil, Trash2, MinusCircle, Repeat, Check, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import { api } from '@/services/api';
 import { formatCurrency } from '@/utils/currency';
 import { PurchaseModal } from './purchase-modal';
@@ -261,7 +261,12 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
     });
   };
 
-  const currentInvoice = invoices.find((inv) => inv.month === selectedMonth);
+  const currentIndex = invoices.findIndex((inv) => inv.month === selectedMonth);
+  const currentInvoice = currentIndex >= 0 ? invoices[currentIndex] : undefined;
+  const prevInvoice = currentIndex > 0 ? invoices[currentIndex - 1] : undefined;
+  const nextInvoice = currentIndex >= 0 && currentIndex < invoices.length - 1 ? invoices[currentIndex + 1] : undefined;
+  const monthArrowClass =
+    'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-muted-foreground transition-theme hover:bg-foreground/[0.06] hover:text-foreground active:scale-95 disabled:pointer-events-none disabled:opacity-30';
   const openItems = currentInvoice?.items.filter((item) => item.installmentId && !item.paid) ?? [];
   const selectedItems = openItems.filter((item) => selectedIds.has(item.installmentId!));
   const selectedTotal = selectedItems.reduce((acc, item) => acc + item.amount, 0);
@@ -292,30 +297,54 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
           </p>
         ) : (
           <>
-            {/* Abas de mês */}
-            <div className="flex-shrink-0 flex gap-2 px-6 py-3 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {invoices.map((inv) => {
-                const isPaid = inv.openTotal <= 0;
-                return (
-                  <button
-                    key={inv.month}
-                    onClick={() => handleSelectMonth(inv.month)}
-                    title={isPaid ? 'Fatura quitada' : undefined}
-                    className={`whitespace-nowrap px-3 py-1.5 rounded-full text-sm font-medium transition flex items-center gap-1.5 ${
-                      selectedMonth === inv.month
-                        ? isPaid
-                          ? 'bg-success text-white'
-                          : 'bg-primary text-primary-foreground'
-                        : isPaid
-                          ? 'bg-success/10 text-success hover:bg-success/10'
-                          : 'bg-muted text-foreground hover:bg-muted'
-                    }`}
-                  >
-                    {isPaid && <Check className="w-3.5 h-3.5 flex-shrink-0" />}
-                    {formatMonth(inv.month)}
-                  </button>
-                );
-              })}
+            {/* Seletor de mês: setas pra ir à fatura anterior/seguinte e uma
+                lista pra pular direto pra qualquer uma. Antes era uma faixa
+                de abas com rolagem lateral, que no mouse (sem trackpad) não
+                tinha como rolar pra ver os meses futuros. */}
+            <div className="flex-shrink-0 flex items-center gap-2 px-6 py-3 border-b border-border">
+              <button
+                type="button"
+                onClick={() => prevInvoice && handleSelectMonth(prevInvoice.month)}
+                disabled={!prevInvoice}
+                aria-label="Fatura anterior"
+                className={monthArrowClass}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <div className="relative min-w-0 flex-1">
+                <select
+                  value={selectedMonth ?? ''}
+                  onChange={(e) => handleSelectMonth(e.target.value)}
+                  aria-label="Escolher fatura"
+                  className="h-10 w-full appearance-none truncate rounded-full border border-input bg-card pl-4 pr-9 text-sm font-semibold text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
+                >
+                  {invoices.map((inv) => (
+                    <option key={inv.month} value={inv.month}>
+                      {formatMonth(inv.month)} · {inv.openTotal <= 0 ? 'quitada ✓' : formatCurrency(inv.openTotal)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              </div>
+              <button
+                type="button"
+                onClick={() => nextInvoice && handleSelectMonth(nextInvoice.month)}
+                disabled={!nextInvoice}
+                aria-label="Próxima fatura"
+                className={monthArrowClass}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+              {currentInvoice && (
+                <span
+                  className={`hidden sm:inline-flex flex-shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                    currentInvoice.openTotal <= 0 ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'
+                  }`}
+                >
+                  {currentInvoice.openTotal <= 0 && <Check className="h-3.5 w-3.5" />}
+                  {currentInvoice.openTotal <= 0 ? 'Quitada' : 'Em aberto'}
+                </span>
+              )}
             </div>
 
             {/* Lista de parcelas do mês selecionado */}
