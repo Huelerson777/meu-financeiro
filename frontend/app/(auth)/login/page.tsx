@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { notifyError } from '@/utils/error-message';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -54,7 +55,7 @@ export default function LoginPage() {
         router.push(`/verify-email?email=${encodeURIComponent(values.email)}`);
         return;
       }
-      toast.error(error?.response?.data?.message ?? 'Não foi possível entrar. Verifique suas credenciais.');
+      notifyError(error, 'entrar');
     } finally {
       setIsSubmitting(false);
     }

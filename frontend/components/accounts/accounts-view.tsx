@@ -1,11 +1,12 @@
 'use client';
 
 import { ImagePlus, Landmark, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { notifyError } from '@/utils/error-message';
 import { AccountAvatar } from '@/components/accounts/account-avatar';
 import { fileToLogoDataUrl, isImageIcon } from '@/utils/image-resize';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
-import { notifyAlert, confirmDialog } from '@/utils/notify';
+import { confirmDialog } from '@/utils/notify';
 import React, { useEffect, useState } from 'react';
 import { api } from '@/services/api';
 import { formatCurrency } from '@/utils/currency';
@@ -115,7 +116,7 @@ export function AccountsView() {
       setAccounts((prev) =>
         prev.map((a) => (a.id === acc.id ? { ...a, includeInDashboard: !newValue } : a))
       );
-      notifyAlert('Erro ao atualizar preferência da conta.');
+      notifyError(err, 'atualizar a conta');
     }
   };
 
@@ -124,8 +125,8 @@ export function AccountsView() {
     try {
       await api.delete(`/accounts/${id}`);
       fetchAccounts();
-    } catch {
-      notifyAlert('Erro ao arquivar a conta.');
+    } catch (err) {
+      notifyError(err, 'arquivar a conta');
     }
   };
 
@@ -179,11 +180,7 @@ export function AccountsView() {
       setEditingId(null);
       await fetchAccounts();
     } catch (err: any) {
-      const backendMessage = err.response?.data?.message;
-      const formattedError = Array.isArray(backendMessage)
-        ? backendMessage.join('\n• ')
-        : backendMessage || 'Erro ao salvar conta';
-      notifyAlert(`Erro no servidor:\n• ${formattedError}`);
+      notifyError(err, 'salvar a conta');
     } finally {
       setIsSubmitting(false);
     }
@@ -200,7 +197,9 @@ export function AccountsView() {
     <div>
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-3xl">
-          {accounts.length === 0 ? (
+          {loading ? (
+            <Skeleton className="h-9 w-[28rem] max-w-full rounded-lg" />
+          ) : accounts.length === 0 ? (
             <Story>
               Cadastre suas contas <Dim>para acompanhar saldos num lugar só.</Dim>
             </Story>
@@ -366,7 +365,7 @@ export function AccountsView() {
                 />
                 {editingId && (
                   <p className="text-xs text-foreground mt-1">
-                    Corrige o saldo desta conta diretamente — use se o valor mostrado estiver divergente do real.
+                    Corrige o saldo desta conta direto. Use quando o valor mostrado não bater com o do banco.
                   </p>
                 )}
               </div>
@@ -427,8 +426,8 @@ export function AccountsView() {
                   </p>
                   <p className="text-xs text-foreground mt-0.5">
                     {includeInDashboard
-                      ? 'Esta conta entra no Saldo Geral do Dashboard.'
-                      : 'Esta conta NÃO aparece no Saldo Geral (ex: conta de investimentos separada).'}
+                      ? 'Entra no saldo mostrado no Início.'
+                      : 'Fica fora do saldo do Início (ex: uma conta de investimentos separada).'}
                   </p>
                 </div>
               </div>

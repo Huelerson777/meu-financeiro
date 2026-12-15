@@ -25,7 +25,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             Saiba quanto sobra antes de gastar.
           </h2>
           <p className="mt-5 text-lg leading-relaxed text-[hsl(42_45%_97%)]/75">
-            Contas, cartões, investimentos e metas num lugar só — com leitura clara do que está acontecendo com o seu dinheiro.
+            Contas, cartões, investimentos e metas num lugar só, com uma leitura clara do que está acontecendo com o seu dinheiro.
           </p>
         </div>
         <p className="relative text-sm text-[hsl(42_45%_97%)]/55">Controle financeiro pessoal</p>

@@ -1,6 +1,7 @@
 'use client';
 
 import { notifyAlert } from '@/utils/notify';
+import { notifyError } from '@/utils/error-message';
 import { useRef, useState } from 'react';
 import { HelpCircle, Paperclip, X } from 'lucide-react';
 import { api } from '@/services/api';
@@ -55,7 +56,7 @@ export function FeedbackButton() {
       return;
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      notifyAlert('Imagem muito grande — o limite é 5MB.');
+      notifyAlert('Imagem muito grande. O limite é 5MB.');
       return;
     }
     setImage(await fileToDataUrl(file));
@@ -68,8 +69,7 @@ export function FeedbackButton() {
       await api.post('/feedback', { screen, message, image: image ?? undefined });
       setSent(true);
     } catch (err: any) {
-      const msg = err.response?.data?.message;
-      notifyAlert(Array.isArray(msg) ? msg.join('\n') : msg || 'Erro ao enviar. Tenta de novo em alguns instantes.');
+      notifyError(err, 'enviar o feedback');
     } finally {
       setIsSubmitting(false);
     }
@@ -133,7 +133,7 @@ export function FeedbackButton() {
                       required
                       minLength={5}
                       rows={4}
-                      placeholder="Ex: erro no cadastro de conta — ao salvar, o saldo não aparece..."
+                      placeholder="Ex: ao salvar uma conta nova, o saldo não aparece..."
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       className="w-full resize-none rounded-lg border border-border bg-transparent px-3 py-2 text-foreground"

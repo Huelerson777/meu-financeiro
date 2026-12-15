@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { notifyError } from '@/utils/error-message';
 import { AccountAvatar } from '@/components/accounts/account-avatar';
 import { effectiveDate, isEffectivelyPaid } from '@/utils/transaction-status';
 import { notifyAlert, confirmDialog } from '@/utils/notify';
@@ -437,8 +438,7 @@ function TransactionsPageContent() {
       return true;
     } catch (err: any) {
       // O backend explica quando a exclusão precisa ser feita em outro lugar (ex: compra no cartão).
-      const backendMessage = err?.response?.data?.message;
-      notifyAlert(typeof backendMessage === 'string' ? backendMessage : 'Erro ao excluir transação.');
+      notifyError(err, 'excluir o lançamento');
       return false;
     }
   };
@@ -466,8 +466,7 @@ function TransactionsPageContent() {
         setIsModalOpen(false);
         fetchData();
       } catch (err: any) {
-        const msg = err.response?.data?.message;
-        notifyAlert(Array.isArray(msg) ? msg.join('\n') : msg || 'Erro ao lançar a compra no cartão.');
+        notifyError(err, 'lançar a compra no cartão');
       } finally {
         setIsSubmitting(false);
       }
@@ -531,12 +530,8 @@ function TransactionsPageContent() {
       setEditingTransferId(null);
       fetchData();
     } catch (err: any) {
-      const backendMessage = err.response?.data?.message;
-      const formattedError = Array.isArray(backendMessage)
-        ? backendMessage.join('\n• ')
-        : backendMessage || err.message || 'Erro desconhecido ao salvar transação';
       
-      notifyAlert(`Erro crítico:\n• ${formattedError}`);
+      notifyError(err, 'salvar o lançamento');
     } finally {
       setIsSubmitting(false);
     }
@@ -584,7 +579,7 @@ function TransactionsPageContent() {
           <PageTitle3D kind="transactions">Transações</PageTitle3D>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {loading && transactions.length === 0
-              ? 'Carregando…'
+              ? 'Buscando seus lançamentos…'
               : `${total} ${total === 1 ? 'lançamento' : 'lançamentos'}${filtersActive ? ' com os filtros atuais' : ''}`}
           </p>
         </div>

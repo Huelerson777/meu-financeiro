@@ -1,8 +1,8 @@
 'use client';
 
 import { FormEvent, Suspense, useEffect, useState } from 'react';
+import { notifyError } from '@/utils/error-message';
 import { useSearchParams } from 'next/navigation';
-import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -108,7 +108,7 @@ function McpAuthorizeContent() {
       const { accessToken: token, refreshToken } = await authService.login(email, password);
       setTokens(token, refreshToken);
     } catch (error: any) {
-      toast.error(error?.response?.data?.message ?? 'Não foi possível entrar. Verifique suas credenciais.');
+      notifyError(error, 'entrar');
     } finally {
       setIsSubmitting(false);
     }
@@ -125,7 +125,7 @@ function McpAuthorizeContent() {
       });
       redirectTo({ code });
     } catch (error: any) {
-      toast.error(error?.response?.data?.message ?? 'Não foi possível autorizar o acesso.');
+      notifyError(error, 'autorizar o acesso');
       setIsSubmitting(false);
     }
   }

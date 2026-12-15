@@ -1,6 +1,8 @@
 'use client';
 
 import { notifyAlert, confirmDialog } from '@/utils/notify';
+import { notifyError } from '@/utils/error-message';
+import { SkeletonRows } from '@/components/ui/skeleton';
 import { useEffect, useState } from 'react';
 import { Pencil, Trash2, MinusCircle, Repeat, Check, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import { Modal, ModalCloseButton } from '@/components/ui/modal';
@@ -149,7 +151,7 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
         await api.delete(`/cards/credits/${item.id}`);
         fetchInvoices();
       } catch (err: any) {
-        notifyAlert('Erro ao excluir crédito.');
+        notifyError(err, 'excluir o crédito');
       }
       return;
     }
@@ -160,7 +162,7 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
         await api.delete(`/cards/recurring-purchases/${item.cardRecurringPurchaseId}`);
         fetchInvoices();
       } catch (err: any) {
-        notifyAlert('Erro ao cancelar assinatura.');
+        notifyError(err, 'cancelar a assinatura');
       }
       return;
     }
@@ -171,7 +173,7 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
       await api.delete(`/cards/purchases/${item.installmentGroupId ?? item.id}`);
       fetchInvoices();
     } catch (err: any) {
-      notifyAlert('Erro ao excluir compra.');
+      notifyError(err, 'excluir a compra');
     }
   };
 
@@ -210,8 +212,7 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
       await api.patch(`/cards/installments/${item.installmentId}/unpay`);
       fetchInvoices();
     } catch (err: any) {
-      const msg = err.response?.data?.message;
-      notifyAlert(Array.isArray(msg) ? msg.join('\n') : msg || 'Erro ao desfazer pagamento.');
+      notifyError(err, 'desfazer o pagamento');
     }
   };
 
@@ -234,8 +235,8 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
           chargeDay: recurring.chargeDay,
           categoryId: recurring.categoryId ?? null,
         });
-      } catch {
-        notifyAlert('Erro ao carregar dados da assinatura para edição.');
+      } catch (err) {
+        notifyError(err, 'abrir a assinatura para edição');
       }
       return;
     }
@@ -296,7 +297,7 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
         </div>
 
         {loading ? (
-          <p className="text-sm text-foreground text-center py-10">Carregando...</p>
+          <SkeletonRows rows={4} label="Carregando fatura" className="px-1 py-4" />
         ) : invoices.length === 0 ? (
           <p className="text-sm text-foreground text-center py-10">
             Nenhuma compra lançada neste cartão ainda.

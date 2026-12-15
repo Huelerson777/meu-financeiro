@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { notifyError } from '@/utils/error-message';
 import { MailWarning } from 'lucide-react';
 import { Modal, ModalCloseButton } from '@/components/ui/modal';
 import { toast } from 'sonner';
@@ -30,8 +31,8 @@ export function EmailVerificationPrompt() {
     try {
       await authService.resendVerification(user!.email);
       setStep('code');
-    } catch {
-      toast.error('Não foi possível enviar o código agora. Tente novamente.');
+    } catch (err) {
+      notifyError(err, 'enviar o código');
     } finally {
       setIsSending(false);
     }

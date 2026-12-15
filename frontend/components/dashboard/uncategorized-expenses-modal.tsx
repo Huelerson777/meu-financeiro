@@ -1,13 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import { notifyError } from '@/utils/error-message';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal, ModalCloseButton } from '@/components/ui/modal';
 import { api } from '@/services/api';
 import { useUncategorizedExpenses } from '@/hooks/use-dashboard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatCurrency } from '@/utils/currency';
-import { notifyAlert } from '@/utils/notify';
+
 
 interface CategoryOption {
   id: string;
@@ -51,8 +52,7 @@ export function UncategorizedExpensesModal({ month, year, onClose }: Props) {
       // Categorizar uma compra parcelada categoriza todas as parcelas dela
       await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     } catch (err: any) {
-      const msg = err.response?.data?.message;
-      notifyAlert(Array.isArray(msg) ? msg.join('\n') : msg || 'Erro ao categorizar.');
+      notifyError(err, 'categorizar a despesa');
     } finally {
       setSavingId(null);
     }
@@ -67,7 +67,7 @@ export function UncategorizedExpensesModal({ month, year, onClose }: Props) {
             <h2 className="font-display text-xl font-bold tracking-tight">Despesas sem categoria</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {isLoading
-                ? 'Carregando…'
+                ? 'Buscando despesas do mês…'
                 : items.length === 0
                   ? 'Tudo categorizado neste mês.'
                   : `${items.length} ${items.length === 1 ? 'pagamento' : 'pagamentos'} · ${formatCurrency(data?.total ?? 0)} fora do gráfico`}
@@ -80,7 +80,7 @@ export function UncategorizedExpensesModal({ month, year, onClose }: Props) {
           {isLoading ? (
             <Skeleton className="h-40 rounded-xl" />
           ) : items.length === 0 ? (
-            <div className="py-10 text-center text-sm text-muted-foreground">Nenhum pagamento sem categoria. 🎉</div>
+            <div className="py-10 text-center text-sm text-muted-foreground">Nenhum pagamento sem categoria neste mês.</div>
           ) : (
             <ul className="divide-y divide-border/70">
               {items.map((item) => (

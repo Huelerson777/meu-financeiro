@@ -23,7 +23,7 @@ function loadImage(file: File): Promise<HTMLImageElement> {
  */
 export async function fileToLogoDataUrl(file: File): Promise<string> {
   if (!file.type.startsWith('image/')) throw new Error('Escolha um arquivo de imagem (PNG, JPG, SVG ou WebP).');
-  if (file.size > 8 * 1024 * 1024) throw new Error('Imagem muito grande — o limite é 8MB.');
+  if (file.size > 8 * 1024 * 1024) throw new Error('Imagem muito grande. O limite é 8MB.');
 
   const img = await loadImage(file);
   const naturalW = img.naturalWidth || 128;

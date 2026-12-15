@@ -1,6 +1,8 @@
 'use client';
 
-import { notifyAlert } from '@/utils/notify';
+
+import { notifyError } from '@/utils/error-message';
+import { SkeletonRows, SkeletonBlock } from '@/components/ui/skeleton';
 import { useEffect, useState } from 'react';
 import { Download, TrendingUp, TrendingDown, Scale } from 'lucide-react';
 import {
@@ -107,8 +109,8 @@ export default function ReportsPage() {
     try {
       const { csv, filename } = await reportsService.exportTransactionsCsv(range);
       downloadCsv(csv, filename);
-    } catch {
-      notifyAlert('Erro ao exportar transações.');
+    } catch (err) {
+      notifyError(err, 'exportar os lançamentos');
     } finally {
       setIsExporting(false);
     }
@@ -171,7 +173,7 @@ export default function ReportsPage() {
         </CardHeader>
         <CardContent className="h-72 pt-4">
           {cashFlowLoading ? (
-            <div className="h-full flex items-center justify-center text-muted-foreground text-sm">Carregando...</div>
+            <SkeletonBlock label="Carregando fluxo de caixa" className="h-full w-full" />
           ) : !cashFlow || cashFlow.series.length === 0 ? (
             <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
               Nenhuma movimentação paga neste período.
@@ -208,7 +210,7 @@ export default function ReportsPage() {
         </CardHeader>
         <CardContent>
           {cashFlowLoading ? (
-            <div className="h-48 flex items-center justify-center text-muted-foreground text-sm">Carregando...</div>
+            <SkeletonBlock label="Carregando gastos" className="h-48 w-full" />
           ) : !cashFlow || (cashFlow.totalIncome <= 0 && cashFlow.totalExpense <= 0) ? (
             <div className="h-48 flex items-center justify-center text-muted-foreground text-sm">
               Nenhuma movimentação paga neste período.
@@ -243,7 +245,7 @@ export default function ReportsPage() {
         </CardHeader>
         <CardContent>
           {categoryLoading ? (
-            <div className="h-48 flex items-center justify-center text-muted-foreground text-sm">Carregando...</div>
+            <SkeletonBlock label="Carregando categorias" className="h-48 w-full" />
           ) : !categoryReport || categoryReport.items.length === 0 ? (
             <div className="h-48 flex items-center justify-center text-muted-foreground text-sm">
               Nenhum lançamento com categoria neste período.
@@ -302,7 +304,7 @@ export default function ReportsPage() {
           {!selectedAccountId ? (
             <p className="text-sm text-muted-foreground text-center py-6">Nenhuma conta cadastrada.</p>
           ) : statementLoading ? (
-            <p className="text-sm text-muted-foreground text-center py-6">Carregando...</p>
+            <SkeletonRows rows={4} label="Carregando extrato" />
           ) : !statement ? (
             <p className="text-sm text-muted-foreground text-center py-6">Não foi possível carregar o extrato.</p>
           ) : (

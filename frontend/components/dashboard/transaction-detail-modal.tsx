@@ -1,6 +1,7 @@
 'use client';
 
 import { formatCurrency } from '@/utils/currency';
+import { SkeletonRows } from '@/components/ui/skeleton';
 import { Modal, ModalCloseButton } from '@/components/ui/modal';
 
 interface DetailTransaction {
@@ -48,7 +49,7 @@ export function TransactionDetailModal({
 
         <div className="overflow-y-auto flex-1 p-6 pt-4">
           {loading ? (
-            <p className="text-sm text-muted-foreground text-center py-8">Carregando...</p>
+            <SkeletonRows rows={4} label="Carregando lançamentos" />
           ) : transactions.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-8">
               Nenhum lançamento neste mês.

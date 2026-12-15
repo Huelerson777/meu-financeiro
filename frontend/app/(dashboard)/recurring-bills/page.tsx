@@ -1,6 +1,8 @@
 'use client';
 
 import { notifyAlert, confirmDialog } from '@/utils/notify';
+import { notifyError } from '@/utils/error-message';
+import { SkeletonRows } from '@/components/ui/skeleton';
 import { RecurringOverview } from '@/components/recurring/recurring-overview';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/services/api';
@@ -186,8 +188,8 @@ export default function RecurringBillsPage() {
     try {
       await api.patch(`/recurring-bills/${b.id}`, { isActive: !b.isActive });
       fetchData();
-    } catch {
-      notifyAlert('Erro ao atualizar a conta fixa.');
+    } catch (err) {
+      notifyError(err, 'atualizar a conta fixa');
     }
   };
 
@@ -196,8 +198,8 @@ export default function RecurringBillsPage() {
     try {
       await api.delete(`/recurring-bills/${b.id}`);
       fetchData();
-    } catch {
-      notifyAlert('Erro ao excluir a conta fixa.');
+    } catch (err) {
+      notifyError(err, 'excluir a conta fixa');
     }
   };
 
@@ -226,8 +228,7 @@ export default function RecurringBillsPage() {
       await api.post('/recurring-bills/sync').catch(() => {});
       fetchData();
     } catch (err: any) {
-      const msg = err.response?.data?.message;
-      notifyAlert(Array.isArray(msg) ? msg.join('\n') : msg || 'Erro ao salvar conta fixa.');
+      notifyError(err, 'salvar a conta fixa');
     } finally {
       setIsSubmitting(false);
     }
@@ -274,8 +275,8 @@ export default function RecurringBillsPage() {
     try {
       await api.delete(`/installment-purchases/${p.installmentGroupId}`);
       fetchData();
-    } catch {
-      notifyAlert('Erro ao excluir o parcelamento.');
+    } catch (err) {
+      notifyError(err, 'excluir o parcelamento');
     }
   };
 
@@ -311,8 +312,7 @@ export default function RecurringBillsPage() {
       setIsInstallmentModalOpen(false);
       fetchData();
     } catch (err: any) {
-      const msg = err.response?.data?.message;
-      notifyAlert(Array.isArray(msg) ? msg.join('\n') : msg || 'Erro ao salvar o parcelamento.');
+      notifyError(err, 'salvar o parcelamento');
     } finally {
       setIsSubmittingInstallment(false);
     }
@@ -326,7 +326,7 @@ export default function RecurringBillsPage() {
           <p className="text-sm text-muted-foreground mt-1">
             {activeTab === 'recurring'
               ? 'Cadastre suas contas mensais (aluguel, internet, energia...) e elas aparecem sozinhas em "Em Aberto" todo mês, prontas pra você informar o valor e pagar.'
-              : 'Cadastre financiamentos e boletos parcelados (ex: carro, imóvel) — as parcelas aparecem em "Em Aberto" no Dashboard, uma por mês, até acabar.'}
+              : 'Cadastre financiamentos e boletos parcelados (ex: carro, imóvel). As parcelas aparecem em "Em Aberto" no Início, uma por mês, até acabar.'}
           </p>
         </div>
         <button
@@ -365,7 +365,7 @@ export default function RecurringBillsPage() {
 
       <div className="rounded-[1.75rem] bg-foreground/[0.03] overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-foreground">Carregando...</div>
+          <SkeletonRows rows={4} label="Carregando contas fixas" className="p-4" />
         ) : activeTab === 'recurring' ? (
           bills.length === 0 ? (
             <div className="p-8 text-center text-foreground">
@@ -786,7 +786,7 @@ export default function RecurringBillsPage() {
                   />
                   <p className="text-xs text-foreground mt-1">
                     {editingGroupId
-                      ? 'Pré-preenchido com a próxima parcela em aberto — ajuste se precisar.'
+                      ? 'Preenchido com a próxima parcela em aberto. Ajuste se precisar.'
                       : 'Já está pagando? Coloque o nº da parcela atual (ex: 5)'}
                   </p>
                 </div>

@@ -1,6 +1,7 @@
 'use client';
 
-import { notifyAlert } from '@/utils/notify';
+
+import { notifyError } from '@/utils/error-message';
 import { useEffect, useRef, useState } from 'react';
 import { SlidersHorizontal, Check } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -184,9 +185,9 @@ export function WidgetPicker() {
     queryClient.setQueryData(['settings'], (prev: any) => ({ ...prev, dashboardWidgets: next }));
     try {
       await api.patch('/settings', { dashboardWidgets: next });
-    } catch {
+    } catch (err) {
       queryClient.invalidateQueries({ queryKey: ['settings'] });
-      notifyAlert('Erro ao salvar preferência do dashboard.');
+      notifyError(err, 'salvar a tela inicial');
     } finally {
       setSaving(false);
     }

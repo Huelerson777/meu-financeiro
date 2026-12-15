@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
+import { notifyError } from '@/utils/error-message';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, CheckCircle2, FileUp } from 'lucide-react';
@@ -100,8 +101,7 @@ export default function ImportPage() {
         })),
       );
     } catch (err: any) {
-      const msg = err?.response?.data?.message;
-      notifyAlert(Array.isArray(msg) ? msg.join(' · ') : msg || 'Não foi possível analisar o arquivo.');
+      notifyError(err, 'analisar o arquivo');
     } finally {
       setBusy(false);
     }

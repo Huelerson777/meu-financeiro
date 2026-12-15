@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { notifyError } from '@/utils/error-message';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -36,8 +37,7 @@ export function EmailCodeForm({ email, onVerified, startCooldown = false }: Emai
       const tokens = await authService.verifyEmail(email, code);
       await onVerified(tokens);
     } catch (error: any) {
-      const msg = error?.response?.data?.message;
-      toast.error(Array.isArray(msg) ? msg.join('\n') : msg ?? 'Não foi possível verificar o código.');
+      notifyError(error, 'verificar o código');
       setCode('');
     } finally {
       setIsSubmitting(false);
@@ -49,8 +49,8 @@ export function EmailCodeForm({ email, onVerified, startCooldown = false }: Emai
     try {
       await authService.resendVerification(email);
       toast.success('Enviamos um novo código para o seu e-mail');
-    } catch {
-      toast.error('Não foi possível reenviar o código agora.');
+    } catch (err) {
+      notifyError(err, 'reenviar o código');
     }
   }
 
