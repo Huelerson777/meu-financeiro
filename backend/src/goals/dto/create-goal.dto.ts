@@ -18,8 +18,8 @@ export class CreateGoalDto {
   @Min(0)
   currentAmount?: number;
 
-  @ApiPropertyOptional({ example: '2026-12-31' })
+  @ApiPropertyOptional({ type: String, nullable: true, example: '2026-12-31', description: 'Na edição, null tira o prazo' })
   @IsOptional()
   @IsDateString()
-  deadline?: string;
+  deadline?: string | null;
 }

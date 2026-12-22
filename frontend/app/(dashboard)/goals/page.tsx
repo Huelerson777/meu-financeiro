@@ -3,7 +3,9 @@
 import { confirmDialog } from '@/utils/notify';
 import { notifyError } from '@/utils/error-message';
 import { SkeletonRows } from '@/components/ui/skeleton';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useList, useRefreshAll, useRefreshWarning } from '@/hooks/use-list';
+import { failedToLoad } from '@/utils/query-state';
 import { Target, Plus, Trash2, Pencil } from 'lucide-react';
 import { api } from '@/services/api';
 import { formatCurrency, formatCurrencyRound } from '@/utils/currency';
@@ -24,8 +26,12 @@ interface Goal {
 }
 
 export default function GoalsPage() {
-  const [goals, setGoals] = useState<Goal[]>([]);
-  const [loading, setLoading] = useState(true);
+  const goalsQuery = useList<Goal>(['goals'], '/goals');
+  const goals = goalsQuery.data ?? [];
+  const loading = goalsQuery.isLoading;
+  const failed = failedToLoad(goalsQuery);
+  useRefreshWarning(goalsQuery, 'atualizar suas metas');
+  const refreshAll = useRefreshAll();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,33 +45,6 @@ export default function GoalsPage() {
   const [contributeGoal, setContributeGoal] = useState<Goal | null>(null);
   const [contributeAmount, setContributeAmount] = useState('');
   const [contributing, setContributing] = useState(false);
-
-  const [loaded, setLoaded] = useState(false);
-  const failed = !loading && !loaded;
-
-  const extractList = (raw: any): Goal[] => {
-    if (Array.isArray(raw)) return raw;
-    if (Array.isArray(raw?.data)) return raw.data;
-    return [];
-  };
-
-  const fetchGoals = async () => {
-    try {
-      const res = await api.get('/goals');
-      setGoals(extractList(res.data));
-      setLoaded(true);
-    } catch (err) {
-      // Com a lista na tela, ela fica; só avisa que não atualizou.
-      if (loaded) notifyError(err, 'atualizar suas metas');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchGoals();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const handleOpenCreate = () => {
     setEditingId(null);
@@ -89,7 +68,7 @@ export default function GoalsPage() {
     if (!(await confirmDialog(`Excluir a meta "${g.name}"?`))) return;
     try {
       await api.delete(`/goals/${g.id}`);
-      fetchGoals();
+      refreshAll();
     } catch (err) {
       notifyError(err, 'excluir a meta');
     }
@@ -104,7 +83,8 @@ export default function GoalsPage() {
         targetAmount: parseFloat(targetAmount || '0'),
         currentAmount: parseFloat(currentAmount || '0'),
       };
-      if (deadline) payload.deadline = deadline;
+      // Na edição, prazo apagado precisa ir como null: sem o campo, o antigo ficaria.
+      if (deadline || editingId) payload.deadline = deadline || null;
 
       if (editingId) {
         await api.patch(`/goals/${editingId}`, payload);
@@ -113,7 +93,7 @@ export default function GoalsPage() {
       }
 
       setIsModalOpen(false);
-      fetchGoals();
+      refreshAll();
     } catch (err: any) {
       notifyError(err, 'salvar a meta');
     } finally {
@@ -131,7 +111,7 @@ export default function GoalsPage() {
       });
       setContributeGoal(null);
       setContributeAmount('');
-      fetchGoals();
+      refreshAll();
     } catch (err) {
       notifyError(err, 'guardar o valor na meta');
     } finally {
@@ -176,7 +156,7 @@ export default function GoalsPage() {
       {loading ? (
         <SkeletonRows rows={3} label="Carregando metas" className="py-4" />
       ) : failed ? (
-        <ErrorState what="suas metas" onRetry={() => { setLoading(true); fetchGoals(); }} />
+        <ErrorState what="suas metas" onRetry={() => goalsQuery.refetch()} />
       ) : goals.length === 0 ? (
         <div className="rounded-[1.75rem] bg-foreground/[0.03] p-10 flex flex-col items-center text-center gap-3">
           <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">

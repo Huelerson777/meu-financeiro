@@ -1,7 +1,9 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useAuthStore } from '@/stores/auth-store';
+import { clearCacheOnExit } from '@/utils/clear-cache-on-exit';
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
   const [client] = useState(
@@ -21,6 +23,8 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
         },
       }),
   );
+
+  useEffect(() => clearCacheOnExit(useAuthStore, client), [client]);
 
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }

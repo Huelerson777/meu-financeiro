@@ -3,7 +3,10 @@
 import { confirmDialog } from '@/utils/notify';
 import { notifyError } from '@/utils/error-message';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useAccounts } from '@/hooks/use-accounts';
+import { useList, useRefreshAll, useRefreshWarning, useSyncOnOpen } from '@/hooks/use-list';
+import { failedToLoad } from '@/utils/query-state';
 import { CreditCard, Plus, Pencil, Trash2 } from 'lucide-react';
 import { LogoField } from '@/components/accounts/logo-field';
 import { AccountAvatar } from '@/components/accounts/account-avatar';
@@ -43,8 +46,18 @@ interface AccountOption {
 const DEFAULT_COLOR = '#8B5CF6';
 
 export function CardsView() {
-  const [cards, setCards] = useState<Card[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cardsQuery = useList<Card>(['cards', 'summary'], '/cards');
+  const cards = cardsQuery.data ?? [];
+  const loading = cardsQuery.isLoading;
+  const failed = failedToLoad(cardsQuery);
+  useRefreshWarning(cardsQuery, 'atualizar seus cartões');
+  const refreshAll = useRefreshAll();
+  // Cobrança do mês corrente de cada compra recorrente ativa. Sem isso, só
+  // aconteceria ao entrar na fatura de cada cartão.
+  useSyncOnOpen('/cards/recurring-purchases/sync');
+  const { data: accountsData } = useAccounts();
+  const accounts: AccountOption[] = (accountsData?.items ?? []).filter((a) => a.type !== 'INVESTMENT');
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -62,45 +75,6 @@ export function CardsView() {
   const [logo, setLogo] = useState<string | null | undefined>(undefined);
   const [currentIcon, setCurrentIcon] = useState<string | undefined>(undefined);
   const [paymentAccountId, setPaymentAccountId] = useState<string>('');
-  const [accounts, setAccounts] = useState<AccountOption[]>([]);
-
-  const [loaded, setLoaded] = useState(false);
-  const failed = !loading && !loaded;
-
-  const extractList = (raw: any): Card[] => {
-    if (Array.isArray(raw)) return raw;
-    if (Array.isArray(raw?.data)) return raw.data;
-    return [];
-  };
-
-  const fetchCards = async () => {
-    try {
-      const res = await api.get('/cards');
-      setCards(extractList(res.data));
-      setLoaded(true);
-    } catch (err) {
-      // Com a lista na tela, ela fica; só avisa que não atualizou.
-      if (loaded) notifyError(err, 'atualizar seus cartões');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    // Gera (de forma idempotente) a cobrança do mês corrente de cada compra
-    // recorrente ativa assim que a lista de cartões é aberta — sem isso, só
-    // aconteceria ao entrar na fatura de cada cartão individualmente.
-    api.post('/cards/recurring-purchases/sync').catch(() => {}).finally(fetchCards);
-    api
-      .get('/accounts')
-      .then((res) => {
-        const raw = res.data;
-        const list: AccountOption[] = Array.isArray(raw?.data?.items) ? raw.data.items : Array.isArray(raw?.items) ? raw.items : Array.isArray(raw?.data) ? raw.data : Array.isArray(raw) ? raw : [];
-        setAccounts(list.filter((a) => a.type !== 'INVESTMENT'));
-      })
-      .catch(() => setAccounts([]));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const handleOpenCreate = () => {
     setLogo(undefined);
@@ -132,7 +106,7 @@ export function CardsView() {
     if (!(await confirmDialog(`Excluir o cartão "${c.name}"?`))) return;
     try {
       await api.delete(`/cards/${c.id}`);
-      fetchCards();
+      refreshAll();
     } catch (err) {
       notifyError(err, 'excluir o cartão');
     }
@@ -159,7 +133,7 @@ export function CardsView() {
       }
 
       setIsModalOpen(false);
-      fetchCards();
+      refreshAll();
     } catch (err: any) {
       notifyError(err, 'salvar o cartão');
     } finally {
@@ -203,7 +177,7 @@ export function CardsView() {
           <Skeleton className="h-40 rounded-xl" />
         </div>
       ) : failed ? (
-        <ErrorState what="seus cartões" onRetry={() => { setLoading(true); fetchCards(); }} />
+        <ErrorState what="seus cartões" onRetry={() => cardsQuery.refetch()} />
       ) : cards.length === 0 ? (
         <div className="rounded-[1.75rem] bg-foreground/[0.03] p-10 flex flex-col items-center text-center gap-3">
           <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
@@ -406,7 +380,7 @@ export function CardsView() {
           onClose={() => setPurchaseCard(null)}
           onSuccess={() => {
             setPurchaseCard(null);
-            fetchCards();
+            refreshAll();
           }}
         />
       )}
@@ -418,7 +392,7 @@ export function CardsView() {
           onClose={() => setRecurringCard(null)}
           onSuccess={() => {
             setRecurringCard(null);
-            fetchCards();
+            refreshAll();
           }}
         />
       )}
@@ -428,7 +402,7 @@ export function CardsView() {
         <InvoiceModal
           card={cards.find((c) => c.id === invoiceCard.id) ?? invoiceCard}
           onClose={() => setInvoiceCard(null)}
-          onRefresh={fetchCards}
+          onRefresh={refreshAll}
         />
       )}
     </div>

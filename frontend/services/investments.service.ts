@@ -36,7 +36,7 @@ export interface CreatePositionPayload {
 
 export interface UpdatePositionPayload {
   name?: string;
-  ticker?: string;
+  ticker?: string | null;
   indexer?: InvestmentPosition['indexer'];
   rate?: number;
   startDate?: string;

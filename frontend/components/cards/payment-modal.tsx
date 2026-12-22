@@ -1,15 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { notifyError } from '@/utils/error-message';
-import { api } from '@/services/api';
+import { useAccounts } from '@/hooks/use-accounts';
+import { failedToLoad } from '@/utils/query-state';
 import { formatCurrency } from '@/utils/currency';
 import { todayLocalISO } from '@/utils/date';
 import { notifyAlert } from '@/utils/notify';
 import { AccountAvatar } from '@/components/accounts/account-avatar';
+import { QuickAccount } from '@/components/accounts/quick-account';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { Modal, ModalCloseButton } from '@/components/ui/modal';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface AccountOption {
   id: string;
@@ -37,14 +40,6 @@ interface PaymentModalProps {
   onConfirm: (accountId: string, date: string, amount: number) => Promise<void>;
 }
 
-const extractList = (raw: any): AccountOption[] => {
-  if (Array.isArray(raw)) return raw;
-  if (Array.isArray(raw?.data)) return raw.data;
-  if (Array.isArray(raw?.data?.items)) return raw.data.items;
-  if (Array.isArray(raw?.items)) return raw.items;
-  return [];
-};
-
 const fieldClass =
   'h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm transition-theme hover:border-foreground/25 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15';
 
@@ -61,24 +56,16 @@ export function PaymentModal({
   onConfirm,
 }: PaymentModalProps) {
   const receive = kind === 'receive';
-  const [accounts, setAccounts] = useState<AccountOption[]>([]);
-  const [accountId, setAccountId] = useState('');
+  // Conta de investimento não aparece: pagar/receber por ela tiraria o
+  // valor das despesas/receitas do mês (o Início ignora essas contas).
+  // Dinheiro de investimento chega no dia a dia por resgate/transferência.
+  const accountsQuery = useAccounts();
+  const accounts: AccountOption[] = (accountsQuery.data?.items ?? []).filter((a) => a.type !== 'INVESTMENT');
+  const [chosenAccountId, setAccountId] = useState('');
+  const accountId = chosenAccountId || (accounts.find((a) => a.id === defaultAccountId) ?? accounts[0])?.id || '';
   const [date, setDate] = useState(todayLocalISO());
   const [amountValue, setAmountValue] = useState(amount.toString());
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    api.get('/accounts').then((res) => {
-      // Conta de investimento não aparece: pagar/receber por ela tiraria o
-      // valor das despesas/receitas do mês (o Início ignora essas contas).
-      // Dinheiro de investimento chega no dia a dia por resgate/transferência.
-      const list = extractList(res.data).filter((a) => a.type !== 'INVESTMENT');
-      setAccounts(list);
-      const preferred = list.find((a) => a.id === defaultAccountId) ?? list[0];
-      if (preferred) setAccountId(preferred.id);
-    }).catch(() => setAccounts([]));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -142,10 +129,20 @@ export function PaymentModal({
           <div className="flex flex-col gap-2">
             <span className="text-xs font-semibold text-muted-foreground">{receive ? 'Entrou na conta' : 'Pagar com a conta'}</span>
             <div className="flex flex-wrap gap-2">
-              {accounts.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Nenhuma conta do dia a dia encontrada. Cadastre uma conta corrente, poupança ou carteira em Contas.
+              {failedToLoad(accountsQuery) ? (
+                <p className="text-sm text-warning">
+                  Não deu para carregar suas contas.{' '}
+                  <button type="button" onClick={() => accountsQuery.refetch()} className="tap-target font-semibold underline">
+                    Tentar de novo
+                  </button>
                 </p>
+              ) : accountsQuery.isLoading ? (
+                <Skeleton className="h-9 w-40 rounded-full" />
+              ) : accounts.length === 0 ? (
+                <QuickAccount
+                  reason={receive ? 'Diga em qual conta o dinheiro entrou. Você cria a conta aqui e continua.' : 'Diga de qual conta vai sair o pagamento. Você cria a conta aqui e continua.'}
+                  onCreated={setAccountId}
+                />
               ) : (
                 accounts.map((acc) => (
                   <Chip key={acc.id} active={accountId === acc.id} onClick={() => setAccountId(acc.id)} className="pl-1.5">

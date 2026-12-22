@@ -1,20 +1,18 @@
 'use client';
 
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useState } from 'react';
+import { toast } from 'sonner';
+import { useRefreshAll, useSyncOnOpen } from '@/hooks/use-list';
+import { OverdueNotice } from '@/components/dashboard/overdue-notice';
 import { notifyError } from '@/utils/error-message';
 import { useRouter } from 'next/navigation';
-import { TrendingUp, TrendingDown, PiggyBank, Target, CircleCheck, CircleDashed, Wallet, X } from 'lucide-react';
-import {
-  AreaChart, Area, BarChart, Bar, Cell, Tooltip as RechartsTooltip,
-  ResponsiveContainer, XAxis, YAxis, CartesianGrid, Legend, LabelList,
-} from 'recharts';
+import { TrendingUp, TrendingDown, PiggyBank, Wallet } from 'lucide-react';
 import {
   DndContext, DragOverlay, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors,
   type DragEndEvent, type DragStartEvent,
 } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy, arrayMove } from '@dnd-kit/sortable';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ChartTooltip, SingleValueTooltip } from '@/components/dashboard/chart-tooltips';
+import { Card } from '@/components/ui/card';
 import { SummaryCard } from '@/components/dashboard/summary-card';
 import { SortableWidget } from '@/components/dashboard/sortable-widget';
 import { TransactionDetailModal } from '@/components/dashboard/transaction-detail-modal';
@@ -62,27 +60,21 @@ function getGreeting() {
   return 'Boa noite';
 }
 
-// Formata valores grandes de forma compacta (R$ 5 mil, R$ 1,2 mi) para caber no eixo Y
-function formatCompactCurrency(value: number) {
-  if (Math.abs(value) >= 1_000_000) return `R$ ${(value / 1_000_000).toFixed(1)}mi`;
-  if (Math.abs(value) >= 1_000) return `R$ ${(value / 1_000).toFixed(0)}mil`;
-  return `R$ ${value.toFixed(0)}`;
-}
-
-
 export default function DashboardPage() {
   const router = useRouter();
+  // Pagar, lançar ou pular mexe em saldo, metas e patrimônio, não só no resumo.
+  const refreshAll = useRefreshAll();
   const currentDate = new Date();
   const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
 
   // ITEM 4 — passa month/year para que o hook realmente filtre no backend
   const summaryQuery = useDashboardSummary({ month: selectedMonth, year: selectedYear });
-  const { data, isLoading, refetch: refetchSummary } = summaryQuery;
+  const { data, isLoading } = summaryQuery;
   const categoryQuery = useDashboardExpensesByCategory({ month: selectedMonth, year: selectedYear });
   const { data: categoryData, isLoading: catLoading } = categoryQuery;
   const paymentsQuery = useDashboardPaymentsStatus({ month: selectedMonth, year: selectedYear });
-  const { data: paymentsStatus, isLoading: paymentsLoading, refetch: refetchPaymentsStatus } = paymentsQuery;
+  const { data: paymentsStatus, isLoading: paymentsLoading } = paymentsQuery;
   const prevDate = new Date(selectedYear, selectedMonth - 2, 1);
   const prevParams = { month: prevDate.getMonth() + 1, year: prevDate.getFullYear() };
   const { data: prevData } = useDashboardSummary(prevParams);
@@ -149,13 +141,7 @@ export default function DashboardPage() {
 
   // Gera (de forma idempotente) o lançamento pendente do mês corrente pra
   // cada conta fixa ativa, assim que o Dashboard é aberto.
-  useEffect(() => {
-    api.post('/recurring-bills/sync').then(() => {
-      refetchPaymentsStatus();
-      refetchSummary();
-    }).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useSyncOnOpen('/recurring-bills/sync');
 
   // Clique numa barra do gráfico de categoria leva pra Transações já filtrado
   const goToCategoryTransactions = (categoryId: string | null) => {
@@ -165,17 +151,6 @@ export default function DashboardPage() {
     const endDate = new Date(selectedYear, selectedMonth, 0).toISOString().split('T')[0];
     router.push(`/transactions?categoryId=${categoryId}&startDate=${startDate}&endDate=${endDate}`);
   };
-
-  // ITEM 5 — dados do gráfico Balanço do Mês com Investimentos e Saldo
-  const comparisonData = [
-    {
-      name: 'Resumo do Mês',
-      Receitas: data?.totalIncome ?? 0,
-      Despesas: data?.totalExpense ?? 0,
-      Investimentos: data?.totalInvested ?? 0,
-      Saldo: Math.max(data?.leftovers ?? 0, 0), // não plota barra negativa
-    },
-  ];
 
   // ITEM 1 — modal de detalhamento ao clicar em Receitas/Despesas
   const [detailModal, setDetailModal] = useState<{ type: 'INCOME' | 'EXPENSE' } | null>(null);
@@ -225,17 +200,17 @@ export default function DashboardPage() {
     if (!(await confirmDialog(`Pular "${item.description}" neste mês? Ela volta normalmente no próximo mês.`))) return;
     try {
       await api.delete(`/transactions/${item.id}`);
-      refetchPaymentsStatus();
-      refetchSummary();
+      toast.success('Conta pulada neste mês.');
+      refreshAll();
     } catch (err) {
       notifyError(err, 'pular esta conta');
     }
   };
 
   const handlePaymentSuccess = () => {
+    toast.success(payingItem?.type === 'INCOME' ? 'Recebimento registrado.' : 'Pagamento registrado.');
     setPayingItem(null);
-    refetchPaymentsStatus();
-    refetchSummary();
+    refreshAll();
   };
 
   const monthlyFlow = data?.monthlyFlow ?? [];
@@ -289,12 +264,14 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* O aviso leva ao cartão "Para fazer agora": sem ele na tela, não há para onde ir. */}
+      {order.includes('paymentsStatus') && <OverdueNotice status={paymentsStatus} />}
+
       {order.includes('aiQuickAdd') && (
         <AiQuickAddCard
           variant="bar"
           onSuccess={() => {
-            refetchPaymentsStatus();
-            refetchSummary();
+            refreshAll();
           }}
         />
       )}
@@ -337,8 +314,7 @@ export default function DashboardPage() {
           aiQuickAdd: (
             <AiQuickAddCard
               onSuccess={() => {
-                refetchPaymentsStatus();
-                refetchSummary();
+                refreshAll();
               }}
             />
           ),

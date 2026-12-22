@@ -4,7 +4,9 @@ import { notifyAlert, confirmDialog } from '@/utils/notify';
 import { notifyError } from '@/utils/error-message';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { RecurringOverview } from '@/components/recurring/recurring-overview';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useCategoryList, useList, useRefreshAll, useRefreshWarning } from '@/hooks/use-list';
+import { failedToLoad } from '@/utils/query-state';
 import { api } from '@/services/api';
 import { formatCurrency } from '@/utils/currency';
 import { Modal, ModalCloseButton } from '@/components/ui/modal';
@@ -69,25 +71,21 @@ interface CategoryOption {
   color: string;
 }
 
-const extractList = (raw: any) => {
-  if (!raw) return [];
-  if (Array.isArray(raw)) return raw;
-  if (Array.isArray(raw.data)) return raw.data;
-  if (Array.isArray(raw.items)) return raw.items;
-  if (Array.isArray(raw.data?.items)) return raw.data.items;
-  return [];
-};
-
 export default function RecurringBillsPage() {
   const [activeTab, setActiveTab] = useState<'recurring' | 'installments'>('recurring');
 
-  const [bills, setBills] = useState<RecurringBill[]>([]);
-  const [purchases, setPurchases] = useState<InstallmentPurchase[]>([]);
-  const [accounts, setAccounts] = useState<AccountOption[]>([]);
-  const [categories, setCategories] = useState<CategoryOption[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loaded, setLoaded] = useState(false);
-  const failed = !loading && !loaded;
+  const billsQuery = useList<RecurringBill>(['recurring-bills'], '/recurring-bills');
+  const purchasesQuery = useList<InstallmentPurchase>(['installment-purchases'], '/installment-purchases');
+  const bills = billsQuery.data ?? [];
+  const purchases = purchasesQuery.data ?? [];
+  const loading = billsQuery.isLoading || purchasesQuery.isLoading;
+  const failed = !loading && [billsQuery, purchasesQuery].some(failedToLoad);
+  useRefreshWarning(billsQuery, 'atualizar suas contas fixas');
+  useRefreshWarning(purchasesQuery, 'atualizar seus parcelamentos');
+  // Só alimentam o formulário: se falharem, a lista aparece mesmo assim.
+  const accounts = useList<AccountOption>(['accounts', { limit: 100 }], '/accounts', { limit: 100 }).data ?? [];
+  const categories = useCategoryList<CategoryOption>().data ?? [];
+  const refreshAll = useRefreshAll();
 
   // Modal: conta fixa
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -141,34 +139,6 @@ export default function RecurringBillsPage() {
     setCategoryAutoSuggested(false);
   };
 
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const [billsRes, purchasesRes, accRes, catRes] = await Promise.all([
-        api.get('/recurring-bills'),
-        api.get('/installment-purchases'),
-        // Só alimentam o formulário: se falharem, a lista aparece mesmo assim.
-        api.get('/accounts', { params: { limit: 100 } }).catch(() => null),
-        api.get('/categories').catch(() => null),
-      ]);
-      setBills(extractList(billsRes.data));
-      setPurchases(extractList(purchasesRes.data));
-      if (accRes) setAccounts(extractList(accRes.data));
-      if (catRes) setCategories(extractList(catRes.data));
-      setLoaded(true);
-    } catch (err) {
-      // Com a lista na tela, ela fica; só avisa que não atualizou.
-      if (loaded) notifyError(err, 'atualizar suas contas fixas');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const handleOpenCreate = (type: 'EXPENSE' | 'INCOME' = 'EXPENSE') => {
     setBillType(type);
     setEditingId(null);
@@ -196,7 +166,7 @@ export default function RecurringBillsPage() {
   const handleTogglePause = async (b: RecurringBill) => {
     try {
       await api.patch(`/recurring-bills/${b.id}`, { isActive: !b.isActive });
-      fetchData();
+      refreshAll();
     } catch (err) {
       notifyError(err, 'atualizar a conta fixa');
     }
@@ -206,7 +176,7 @@ export default function RecurringBillsPage() {
     if (!(await confirmDialog(`Tem certeza que deseja excluir a conta fixa "${b.description}"? Os lançamentos já gerados por ela são mantidos, só deixam de ser atualizados automaticamente.`))) return;
     try {
       await api.delete(`/recurring-bills/${b.id}`);
-      fetchData();
+      refreshAll();
     } catch (err) {
       notifyError(err, 'excluir a conta fixa');
     }
@@ -216,11 +186,13 @@ export default function RecurringBillsPage() {
     e.preventDefault();
     setIsSubmitting(true);
     try {
+      const cleared = editingId ? null : undefined;
       const payload = {
         description,
-        categoryId: categoryId || undefined,
-        accountId: accountId || undefined,
-        defaultAmount: defaultAmount ? parseFloat(defaultAmount) : undefined,
+        // Na edição, campo apagado vai como null: sem ele, o valor antigo ficaria.
+        categoryId: categoryId || cleared,
+        accountId: accountId || cleared,
+        defaultAmount: defaultAmount ? parseFloat(defaultAmount) : cleared,
         dueDay: parseInt(dueDay, 10),
         // só envia o tipo quando não é o padrão (ou ao editar), assim contas fixas comuns seguem iguais
         ...(billType === 'INCOME' || editingId ? { type: billType } : {}),
@@ -235,7 +207,7 @@ export default function RecurringBillsPage() {
       setIsModalOpen(false);
       // Já cria/atualiza o lançamento do mês corrente pra refletir a mudança na hora.
       await api.post('/recurring-bills/sync').catch(() => {});
-      fetchData();
+      refreshAll();
     } catch (err: any) {
       notifyError(err, 'salvar a conta fixa');
     } finally {
@@ -283,7 +255,7 @@ export default function RecurringBillsPage() {
     if (!(await confirmDialog(`Excluir "${p.description}"? Isso remove todas as ${p.items.length} parcelas lançadas (as já pagas devolvem o valor pra conta de onde saíram).`))) return;
     try {
       await api.delete(`/installment-purchases/${p.installmentGroupId}`);
-      fetchData();
+      refreshAll();
     } catch (err) {
       notifyError(err, 'excluir o parcelamento');
     }
@@ -319,7 +291,7 @@ export default function RecurringBillsPage() {
       }
 
       setIsInstallmentModalOpen(false);
-      fetchData();
+      refreshAll();
     } catch (err: any) {
       notifyError(err, 'salvar o parcelamento');
     } finally {
@@ -347,7 +319,7 @@ export default function RecurringBillsPage() {
       </div>
 
       {failed ? (
-        <ErrorState what="suas contas fixas" onRetry={fetchData} />
+        <ErrorState what="suas contas fixas" onRetry={() => [billsQuery, purchasesQuery].filter(failedToLoad).forEach((q) => q.refetch())} />
       ) : (
       <>
       <RecurringOverview bills={bills} purchases={purchases} loading={loading} onAddIncome={() => handleOpenCreate('INCOME')} />

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { call, login } from './support/api';
 
 test.describe('celular', () => {
   test('barra inferior navega e o formulário abre como folha na base', async ({ page }) => {
@@ -22,6 +23,28 @@ test.describe('celular', () => {
 
     await dialog.getByRole('button', { name: 'Fechar' }).click();
     await expect(dialog).toBeHidden();
+  });
+
+  test('"Pular mês" existe no celular e o fundo 3D não', async ({ page }) => {
+    const token = (await login())!;
+    const description = `Futebol ${Date.now()}`;
+    const bill = await call(
+      'POST',
+      '/recurring-bills',
+      { description, defaultAmount: 50, dueDay: new Date().getDate() },
+      token,
+    );
+    await call('POST', '/recurring-bills/sync', {}, token);
+
+    await page.goto('/dashboard');
+    const row = page.locator('#para-fazer-agora').getByRole('listitem').filter({ hasText: description });
+    await row.getByRole('button', { name: 'Pular mês' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: /Continuar|Confirmar/ }).click();
+    await expect(page.getByText('Conta pulada neste mês.')).toBeVisible();
+    await expect(row).toBeHidden();
+    await expect(page.locator('.fixed.-z-10 canvas')).toHaveCount(0);
+
+    await call('DELETE', `/recurring-bills/${bill.id}`, undefined, token);
   });
 
   test('textos legíveis: nada abaixo de 12px no Início', async ({ page }) => {

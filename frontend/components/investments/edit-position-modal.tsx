@@ -68,9 +68,9 @@ export function EditPositionModal({ position, onClose, onSaved }: EditPositionMo
         quantity: parseFloat(quantity),
         averagePrice: parseFloat(averagePrice),
         currentPrice: currentPrice ? parseFloat(currentPrice) : undefined,
-        ...(isStockLike ? { ticker: ticker || undefined } : {}),
+        ...(isStockLike ? { ticker: ticker || null } : {}),
         ...(isFixedIncome
-          ? { indexer, rate: rate ? parseFloat(rate) : undefined, startDate: startDate || undefined }
+          ? { indexer, rate: parseFloat(rate), startDate }
           : {}),
       });
       onSaved();
@@ -120,11 +120,11 @@ export function EditPositionModal({ position, onClose, onSaved }: EditPositionMo
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label>Taxa</Label>
-                <Input type="number" step="0.01" value={rate} onChange={(e) => setRate(e.target.value)} />
+                <Input type="number" step="0.01" required value={rate} onChange={(e) => setRate(e.target.value)} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label>Início do rendimento</Label>
-                <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                <Input type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} />
               </div>
             </div>
           )}

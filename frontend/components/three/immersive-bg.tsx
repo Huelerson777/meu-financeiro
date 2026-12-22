@@ -13,8 +13,8 @@ import { useReducedMotion } from './stage';
  * no escuro). Segue o mouse e a rolagem com um leve parallax.
  *
  * Custo controlado: uma InstancedMesh só (uma chamada de desenho para todas
- * as moedas), 30 quadros por segundo, pausa com a aba oculta, e menos
- * moedas no celular.
+ * as moedas), 30 quadros por segundo e pausa com a aba oculta. No celular
+ * nem é baixado (ver lazy.tsx).
  */
 
 const FPS = 30;
@@ -182,7 +182,6 @@ export default function ImmersiveBackground() {
   const still = useReducedMotion();
   const [count, setCount] = useState(0);
   useEffect(() => {
-    const small = window.matchMedia('(max-width: 768px)').matches;
     let ok = false;
     try {
       const c = document.createElement('canvas');
@@ -190,7 +189,7 @@ export default function ImmersiveBackground() {
     } catch {
       ok = false;
     }
-    setCount(ok ? (small ? 10 : 24) : 0);
+    setCount(ok ? 24 : 0);
   }, []);
   if (!count) return null;
   return (

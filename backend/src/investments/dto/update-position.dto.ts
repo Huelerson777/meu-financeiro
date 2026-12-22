@@ -8,10 +8,10 @@ export class UpdatePositionDto {
   @IsString()
   name?: string;
 
-  @ApiPropertyOptional({ description: 'Ticker B3 — só STOCK/FUND' })
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Ticker B3 — só STOCK/FUND. null limpa' })
   @IsOptional()
   @IsString()
-  ticker?: string;
+  ticker?: string | null;
 
   @ApiPropertyOptional({ enum: Indexer })
   @IsOptional()

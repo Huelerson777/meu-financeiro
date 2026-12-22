@@ -38,6 +38,7 @@ function relativeDue(iso: string) {
 function Row({ item, onPay, onSkip }: { item: PaymentsStatusItem; onPay: PaymentsStatusCardProps['onPay']; onSkip?: PaymentsStatusCardProps['onSkip'] }) {
   const income = item.type === 'INCOME';
   const when = relativeDue(item.dueDate);
+  const canSkip = !!item.isRecurring && !!onSkip;
   return (
     <li className="flex items-center justify-between gap-3 py-3">
       <div className="flex min-w-0 items-center gap-3">
@@ -56,9 +57,18 @@ function Row({ item, onPay, onSkip }: { item: PaymentsStatusItem; onPay: Payment
             ) : (
               <>{income ? `A receber ${when}` : `Vence ${when}`}</>
             )}
-            {' · '}
-            {item.source}
+            {/* '—' é a conta fixa sem conta padrão: nada a dizer ali. */}
+            {item.source !== '—' && ` · ${item.source}`}
           </p>
+          {/* No celular não cabe ao lado do Pagar sem espremer o nome da conta. */}
+          {canSkip && (
+            <button
+              onClick={() => onSkip?.(item)}
+              className="tap-target -ml-2 mt-0.5 h-7 rounded-full px-2 text-xs font-semibold text-muted-foreground transition-theme active:bg-foreground/[0.06] active:text-foreground sm:hidden"
+            >
+              Pular mês
+            </button>
+          )}
         </div>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
@@ -66,9 +76,9 @@ function Row({ item, onPay, onSkip }: { item: PaymentsStatusItem; onPay: Payment
           {income ? '+ ' : ''}
           {formatCurrency(item.amount)}
         </span>
-        {item.isRecurring && onSkip && (
+        {canSkip && (
           <button
-            onClick={() => onSkip(item)}
+            onClick={() => onSkip?.(item)}
             title="Não terei esta conta neste mês"
             className="tap-target hidden h-8 rounded-full px-2.5 text-xs font-semibold text-muted-foreground transition-theme hover:bg-foreground/[0.06] hover:text-foreground active:scale-95 sm:block"
           >

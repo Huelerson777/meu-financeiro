@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { Move3d } from 'lucide-react';
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ChartTooltip } from '@/components/dashboard/chart-tooltips';
+import { YearlyAreaChart } from '@/components/charts/lazy';
 import { Segmented } from '@/components/ui/segmented';
 import { YearlyRibbons } from '@/components/three/lazy';
 import { formatCurrency } from '@/utils/currency';
@@ -28,12 +27,6 @@ type View = '2d' | '3d';
 const VIEW_KEY = 'poupay:yearly-view';
 
 type SeriesKey = (typeof SERIES)[number]['key'];
-
-function compact(v: number) {
-  if (Math.abs(v) >= 1_000_000) return `R$ ${(v / 1_000_000).toFixed(1)}mi`;
-  if (Math.abs(v) >= 1_000) return `R$ ${(v / 1_000).toFixed(0)}mil`;
-  return `R$ ${v.toFixed(0)}`;
-}
 
 /**
  * Evolução do ano: totais por série (clicáveis para ligar/desligar) e curvas
@@ -114,25 +107,7 @@ export function YearlyChartCard({ year, data }: { year: number; data: MonthPoint
           </div>
         ) : (
           <div className="mt-4 h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data} margin={{ left: 0, right: 8, top: 10 }}>
-                <defs>
-                  {SERIES.map((s) => (
-                    <linearGradient key={s.key} id={`yearly-${s.key}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={s.color} stopOpacity={0.28} />
-                      <stop offset="100%" stopColor={s.color} stopOpacity={0} />
-                    </linearGradient>
-                  ))}
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} width={68} tickFormatter={compact} />
-                <RechartsTooltip content={<ChartTooltip />} />
-                {SERIES.filter((s) => !hidden.includes(s.key)).map((s) => (
-                  <Area key={s.key} type="monotone" dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2.25} fill={`url(#yearly-${s.key})`} dot={false} activeDot={{ r: 4 }} />
-                ))}
-              </AreaChart>
-            </ResponsiveContainer>
+            <YearlyAreaChart data={data} visible={SERIES.filter((s) => !hidden.includes(s.key))} />
           </div>
         )}
       </CardContent>

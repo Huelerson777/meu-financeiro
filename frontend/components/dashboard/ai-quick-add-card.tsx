@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { api } from '@/services/api';
 import { useAccounts } from '@/hooks/use-accounts';
+import { QuickAccount } from '@/components/accounts/quick-account';
 import { formatCurrency } from '@/utils/currency';
 
 interface CategoryOption {
@@ -305,7 +306,12 @@ export function AiQuickAddCard({ onSuccess, variant = 'card' }: { onSuccess?: ()
                   ))}
                 </div>
 
-                {target === 'account' ? (
+                {target === 'account' && accountsData && accounts.length === 0 ? (
+                  <QuickAccount
+                    reason="Diga em qual conta lançar. Você cria a conta aqui e continua o lançamento."
+                    onCreated={(id) => setDraft((d) => (d ? { ...d, accountId: id } : d))}
+                  />
+                ) : target === 'account' ? (
                   <select
                     className={selectClass}
                     value={draft.accountId ?? ''}

@@ -2,10 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, CalendarClock, CreditCard, Repeat, TrendingDown, TrendingUp } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ChartTooltip } from '@/components/dashboard/chart-tooltips';
+import { RecurringBarChart } from '@/components/charts/lazy';
 import { api } from '@/services/api';
 import { formatCurrency } from '@/utils/currency';
 import { parseDay, toLocalISODate } from '@/utils/date';
@@ -219,23 +218,7 @@ export function RecurringOverview({ bills, purchases, loading, onAddIncome }: { 
                 </div>
               </CardHeader>
               <CardContent className="h-56 pt-2">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={chart}
-                    margin={{ top: 8, left: 4, right: 8 }}
-                    onClick={(e: any) => {
-                      const p = e?.activePayload?.[0]?.payload;
-                      if (p) setCursor({ month: p.month, year: p.year });
-                    }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                    <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
-                    <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} width={52} tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}mil` : String(v))} />
-                    <RechartsTooltip content={<ChartTooltip />} cursor={{ fill: 'hsl(var(--muted))', opacity: 0.4 }} />
-                    <Bar dataKey="Contas fixas" stackId="a" fill="hsl(var(--primary))" cursor="pointer" />
-                    <Bar dataKey="Parcelas" stackId="a" fill="hsl(var(--warning))" radius={[4, 4, 0, 0]} cursor="pointer" />
-                  </BarChart>
-                </ResponsiveContainer>
+                <RecurringBarChart data={chart} onPick={setCursor} />
               </CardContent>
             </Card>
 

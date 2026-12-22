@@ -238,6 +238,19 @@ Tokens em `globals.css` (`:root`), também no Tailwind como `ease-out-expo` e
 - O conteúdo não pode alargar a página (`overflow-x: hidden` no `html`);
   textos longos usam `truncate` ou `min-w-0`.
 - Respeite `env(safe-area-inset-bottom)` em tudo que encosta na base.
+- O fundo 3D (`ImmersiveBackground`) não existe abaixo de 768px: gasta bateria
+  e dados. O objeto ao lado do título continua.
+
+---
+
+## 8.1 Carregamento
+
+- Listas da API com `useList` (`hooks/use-list.ts`): voltar à tela mostra na
+  hora o que já tinha carregado. Depois de salvar ou excluir, `useRefreshAll`.
+- Gráfico (recharts) entra por `components/charts/lazy.tsx`, nunca importado
+  direto na tela: pesa cerca de 100 kB e atrasaria os números.
+- Salvou, avisou: `toast.success` curto ("Lançamento salvo.").
+- Falta uma conta para concluir a ação? `QuickAccount` cria ali mesmo.
 
 ---
 
