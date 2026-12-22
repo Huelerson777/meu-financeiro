@@ -10,3 +10,12 @@ export function parseDateOnly(value: string): Date {
   const [, year, month, day] = match;
   return new Date(Number(year), Number(month) - 1, Number(day));
 }
+
+/**
+ * O dia ("YYYY-MM-DD") de uma data guardada sem hora. Elas são gravadas à
+ * meia-noite do servidor (UTC em produção, Brasília no computador), e nos dois
+ * casos o dia em UTC é o dia informado.
+ */
+export function toDateOnly(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}

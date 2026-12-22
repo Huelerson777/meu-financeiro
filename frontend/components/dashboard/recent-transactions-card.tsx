@@ -8,10 +8,12 @@ import { useAccounts } from '@/hooks/use-accounts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/services/api';
-import { todayLocalISO } from '@/utils/date';
+import { parseDay, todayLocalISO } from '@/utils/date';
 import { formatCurrency } from '@/utils/currency';
 import { cn } from '@/utils/cn';
 import { effectiveDate, isEffectivelyPaid } from '@/utils/transaction-status';
+import { ErrorState } from '@/components/ui/error-state';
+import { failedToLoad } from '@/utils/query-state';
 
 interface RecentTransaction {
   id: string;
@@ -27,7 +29,7 @@ interface RecentTransaction {
 }
 
 function dayLabel(iso: string) {
-  const d = new Date(iso);
+  const d = parseDay(iso);
   const today = new Date();
   const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((startOf(today) - startOf(d)) / 86_400_000);
@@ -40,7 +42,7 @@ function dayLabel(iso: string) {
 export function RecentTransactionsCard() {
   const { data: accountsData } = useAccounts();
   const accountsById = new Map((accountsData?.items ?? []).map((a: any) => [a.id, a]));
-  const { data, isLoading } = useQuery({
+  const recentQuery = useQuery({
     queryKey: ['dashboard', 'recent-transactions'],
     queryFn: async () => {
       // Só o que já aconteceu: até hoje (parcelas futuras ficam de fora) e nos últimos 60 dias
@@ -55,6 +57,7 @@ export function RecentTransactionsCard() {
     },
     refetchInterval: 60_000,
   });
+  const { data, isLoading } = recentQuery;
 
   const groups: { label: string; items: RecentTransaction[] }[] = [];
   (data ?? []).forEach((t) => {
@@ -75,6 +78,8 @@ export function RecentTransactionsCard() {
       <CardContent>
         {isLoading ? (
           <Skeleton className="h-64 rounded-xl" />
+        ) : failedToLoad(recentQuery) ? (
+          <ErrorState compact what="seus lançamentos" onRetry={() => recentQuery.refetch()} />
         ) : groups.length === 0 ? (
           <p className="py-12 text-center text-sm text-muted-foreground">Nenhuma transação registrada ainda.</p>
         ) : (

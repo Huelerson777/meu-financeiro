@@ -9,8 +9,12 @@ describe('InstallmentPurchasesService', () => {
 
   beforeEach(() => {
     tx = {
-      transaction: { createMany: jest.fn(), deleteMany: jest.fn() },
-      installment: { createMany: jest.fn() },
+      transaction: {
+        createMany: jest.fn(),
+        update: jest.fn(),
+        deleteMany: jest.fn(async ({ where }: any) => ({ count: where.id?.in.length ?? 0 })),
+      },
+      installment: { createMany: jest.fn(), updateMany: jest.fn() },
       account: { update: jest.fn() },
     };
     prisma = {
@@ -101,5 +105,43 @@ describe('InstallmentPurchasesService', () => {
     expect(g.paidCount).toBe(5); // 4 anteriores ao rastreio + 1 paga
     expect(g.remainingCount).toBe(1);
     expect(g.nextDueDate).toEqual(new Date(2026, 5, 1));
+  });
+
+  describe('update com parcelas pagas', () => {
+    const row = (number: number, paid: boolean, day: string) => ({
+      id: `t${number}`,
+      date: new Date(`${day}T00:00:00.000Z`),
+      installments: [{ number, paid, paidFromAccountId: paid ? 'a1' : null, amount: 100 }],
+    });
+    beforeEach(() => {
+      prisma.transaction.findMany.mockResolvedValue([
+        row(1, true, '2026-01-31'),
+        row(2, false, '2026-02-28'),
+        row(3, false, '2026-03-31'),
+      ]);
+    });
+
+    it('mantém a paga, sem devolver dinheiro, e recria só as em aberto', async () => {
+      await service.update('g1', userId, dto({ installmentAmount: 120, startInstallment: 2, firstDueDate: '2026-02-28' }) as any);
+      expect(tx.account.update).not.toHaveBeenCalled();
+      expect(tx.transaction.deleteMany.mock.calls[0][0].where.id.in).toEqual(['t2', 't3']);
+      const rows = tx.transaction.createMany.mock.calls[0][0].data;
+      expect(rows.map((r: any) => [r.description, r.amount, r.date.toISOString().slice(0, 10)])).toEqual([
+        ['Geladeira (2/3)', 120, '2026-02-28'],
+        ['Geladeira (3/3)', 120, '2026-03-31'], // não escorrega para o dia 28
+      ]);
+      expect(rows.every((r: any) => r.installmentGroupId === 'g1')).toBe(true);
+    });
+
+    it('não duplica a parcela paga se a pessoa recomeçar da primeira', async () => {
+      await service.update('g1', userId, dto({ startInstallment: 1, firstDueDate: '2026-01-10' }) as any);
+      const rows = tx.transaction.createMany.mock.calls[0][0].data;
+      expect(rows.map((r: any) => r.description)).toEqual(['Geladeira (2/3)', 'Geladeira (3/3)']);
+    });
+
+    it('recusa um total menor que a última parcela paga', async () => {
+      prisma.transaction.findMany.mockResolvedValue([row(1, true, '2026-01-31'), row(2, true, '2026-02-28'), row(3, false, '2026-03-31')]);
+      await expect(service.update('g1', userId, dto({ totalInstallments: 1 }) as any)).rejects.toThrow('A parcela 2 já está paga');
+    });
   });
 });

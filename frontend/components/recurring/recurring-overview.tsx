@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ChartTooltip } from '@/components/dashboard/chart-tooltips';
 import { api } from '@/services/api';
 import { formatCurrency } from '@/utils/currency';
-import { toLocalISODate } from '@/utils/date';
+import { parseDay, toLocalISODate } from '@/utils/date';
 import { cn } from '@/utils/cn';
 
 export interface OverviewBill {
@@ -40,7 +40,7 @@ const num = (v: unknown) => {
 };
 
 function sameMonth(iso: string, month: number, year: number) {
-  const d = new Date(iso);
+  const d = parseDay(iso);
   return d.getMonth() + 1 === month && d.getFullYear() === year;
 }
 
@@ -59,7 +59,7 @@ function detectIncomePatterns(transactions: { description: string; amount: numbe
     const key = t.description.trim().toLowerCase().replace(/\s+/g, ' ');
     if (!key) return;
     if (!groups.has(key)) groups.set(key, { description: t.description.trim(), items: [] });
-    groups.get(key)!.items.push({ amount: num(t.amount), date: new Date(t.date) });
+    groups.get(key)!.items.push({ amount: num(t.amount), date: parseDay(t.date) });
   });
 
   const patterns: IncomePattern[] = [];
@@ -323,7 +323,7 @@ export function RecurringOverview({ bills, purchases, loading, onAddIncome }: { 
                             <div className="min-w-0">
                               <p className="truncate text-sm font-medium">{x.description}</p>
                               <p className="mt-0.5 text-xs text-muted-foreground">
-                                {x.number}/{x.totalCount} · vence {new Date(x.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+                                {x.number}/{x.totalCount} · vence {parseDay(x.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
                                 {x.paid && <span className="ml-1.5 font-semibold text-success">· paga</span>}
                               </p>
                             </div>

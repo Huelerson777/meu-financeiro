@@ -25,7 +25,7 @@ export class InstallmentPurchasesController {
   }
 
   @Patch(':groupId')
-  @ApiOperation({ summary: 'Edita um parcelamento inteiro (recria as parcelas; as já pagas são reembolsadas antes)' })
+  @ApiOperation({ summary: 'Edita um parcelamento inteiro (as parcelas já pagas são mantidas; só as em aberto mudam)' })
   update(
     @CurrentUser() user: { id: string },
     @Param('groupId') groupId: string,

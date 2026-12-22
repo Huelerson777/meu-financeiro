@@ -84,6 +84,8 @@ export interface PaymentsStatus {
   openExpenseTotal: number;
   openIncomeTotal: number;
   openItems: PaymentsStatusItem[];
+  /** Só no mês atual: o que ficou em aberto de meses anteriores (fora dos totais acima). */
+  previousOpenItems?: PaymentsStatusItem[];
 }
 
 export interface UncategorizedExpenseItem {

@@ -19,6 +19,8 @@ import { Money } from '@/components/dashboard/month-story';
 import { MonthSwitcher } from '@/components/ui/month-switcher';
 
 import { PageTitle3D } from '@/components/three/page-title';
+import { ErrorState } from '@/components/ui/error-state';
+import { failedToLoad } from '@/utils/query-state';
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
 interface CategoryItem {
@@ -120,12 +122,16 @@ export default function BudgetsPage() {
   const [cursor, setCursor] = useState({ month: now.getMonth() + 1, year: now.getFullYear() });
   const [showAll, setShowAll] = useState(false);
 
-  const { data: categories = [], isLoading: catLoading } = useQuery({
+  const categoriesQuery = useQuery({
     queryKey: ['categories'],
-    queryFn: () => api.get('/categories').then((r) => listOf(r.data) as CategoryItem[]).catch(() => [] as CategoryItem[]),
+    queryFn: () => api.get('/categories').then((r) => listOf(r.data) as CategoryItem[]),
   });
-  const { data: budgets = [], isLoading: budLoading } = useBudgets(cursor.month, cursor.year);
-  const { data: spentByCategory, isLoading: spentLoading } = useDashboardExpensesByCategory(cursor);
+  const budgetsQuery = useBudgets(cursor.month, cursor.year);
+  const spentQuery = useDashboardExpensesByCategory(cursor);
+  const { data: categories = [], isLoading: catLoading } = categoriesQuery;
+  const { data: budgets = [], isLoading: budLoading } = budgetsQuery;
+  const { data: spentByCategory, isLoading: spentLoading } = spentQuery;
+  const failedQueries = [categoriesQuery, budgetsQuery, spentQuery].filter(failedToLoad);
   const { save, remove, copyPrevious } = useBudgetMutations(cursor.month, cursor.year);
 
   const spentMap = useMemo(() => new Map((spentByCategory ?? []).map((c) => [c.categoryId ?? '', c.total])), [spentByCategory]);
@@ -154,7 +160,9 @@ export default function BudgetsPage() {
       </div>
 
       {/* Resumo contado + anel do total, sem cartão */}
-      {loading ? (
+      {!loading && failedQueries.length > 0 ? (
+        <ErrorState what="seu orçamento" onRetry={() => failedQueries.forEach((q) => q.refetch())} />
+      ) : loading ? (
         <Skeleton className="h-28 rounded-[1.75rem]" />
       ) : totalBudget > 0 ? (
         <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-8">
@@ -193,7 +201,7 @@ export default function BudgetsPage() {
         </div>
       )}
 
-      <Card>
+      {(loading || failedQueries.length === 0) && <Card>
         <CardHeader>
           <CardTitle>Categorias</CardTitle>
         </CardHeader>
@@ -226,7 +234,7 @@ export default function BudgetsPage() {
             </>
           )}
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 }

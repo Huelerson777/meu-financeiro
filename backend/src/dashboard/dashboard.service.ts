@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { todayInBrazil } from '../common/utils/brazil-date';
+import { parseDateOnly } from '../common/utils/date-only';
 
 @Injectable()
 export class DashboardService {
@@ -534,7 +536,9 @@ export class DashboardService {
    * Painel "Pago x Em Aberto": totais pagos/pendentes do mês e a lista de
    * itens em aberto — transações INCOME/EXPENSE com status PENDING mais
    * parcelas de cartão ainda não marcadas como pagas, ambas vencendo no
-   * mês/ano selecionado.
+   * mês/ano selecionado. No mês atual, o que ficou em aberto de meses
+   * anteriores vem à parte (previousOpenItems): continua visível na virada do
+   * mês sem entrar nos totais deste mês.
    */
   async getPaymentsStatus(userId: string, month?: number, year?: number) {
     const currentDate = new Date();
@@ -542,7 +546,11 @@ export class DashboardService {
     const targetYear = year ?? currentDate.getFullYear();
     const startDate = new Date(targetYear, targetMonth - 1, 1);
     const endDate = new Date(targetYear, targetMonth, 1);
-    const today = new Date(new Date().setHours(0, 0, 0, 0));
+    // Hoje no Brasil: o servidor roda em UTC e, depois das 21h, já marcaria como
+    // atrasado o que vence hoje (e viraria o mês antes da hora).
+    const today = parseDateOnly(todayInBrazil());
+    const isCurrentMonth = today >= startDate && today < endDate;
+    const openRange = isCurrentMonth ? { lt: endDate } : { gte: startDate, lt: endDate };
 
     const [paidAgg, paidCardAgg, pendingTransactions, openInstallments] = await Promise.all([
       // Compras de cartão ficam de fora daqui (cardId: null) — a data delas é
@@ -572,7 +580,7 @@ export class DashboardService {
         where: {
           userId,
           status: 'PENDING',
-          date: { gte: startDate, lt: endDate },
+          date: openRange,
           type: { in: ['INCOME', 'EXPENSE'] },
           cardId: null,
           isInstallment: false,
@@ -583,13 +591,14 @@ export class DashboardService {
       this.prisma.installment.findMany({
         where: {
           paid: false,
-          dueDate: { gte: startDate, lt: endDate },
+          dueDate: openRange,
           transaction: { userId },
         },
         include: {
           transaction: {
             select: {
               description: true,
+              cardId: true,
               card: { select: { name: true, color: true, paymentAccountId: true } },
               category: { select: { name: true, color: true } },
             },
@@ -618,7 +627,8 @@ export class DashboardService {
       isOverdue: t.date < today,
     }));
 
-    const installmentItems = openInstallments.map((i) => ({
+    const creditCovered = await this.invoicesCoveredByCredit(userId, openInstallments, startDate);
+    const installmentItems = openInstallments.filter((i) => !creditCovered.has(i.id)).map((i) => ({
       id: i.id,
       kind: 'installment' as const,
       type: 'EXPENSE' as const,
@@ -632,14 +642,14 @@ export class DashboardService {
       isOverdue: i.dueDate < today,
     }));
 
-    const openItems = [...pendingItems, ...installmentItems].sort(
-      (a, b) => a.dueDate.getTime() - b.dueDate.getTime(),
-    );
+    const allOpen = [...pendingItems, ...installmentItems].sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
+    const openItems = allOpen.filter((i) => i.dueDate >= startDate);
+    const previousOpenItems = allOpen.filter((i) => i.dueDate < startDate);
 
-    const openExpenseTotal =
-      pendingItems.filter((i) => i.type === 'EXPENSE').reduce((acc, i) => acc + i.amount, 0) +
-      installmentItems.reduce((acc, i) => acc + i.amount, 0);
-    const openIncomeTotal = pendingItems.filter((i) => i.type === 'INCOME').reduce((acc, i) => acc + i.amount, 0);
+    const sumOf = (items: typeof allOpen, type: 'INCOME' | 'EXPENSE') =>
+      items.filter((i) => i.type === type).reduce((acc, i) => acc + i.amount, 0);
+    const openExpenseTotal = sumOf(openItems, 'EXPENSE');
+    const openIncomeTotal = sumOf(openItems, 'INCOME');
 
     return {
       paidExpenseTotal,
@@ -647,7 +657,44 @@ export class DashboardService {
       openExpenseTotal,
       openIncomeTotal,
       openItems,
+      previousOpenItems,
     };
+  }
+
+  /**
+   * Parcelas de faturas anteriores a `before` que um crédito/estorno já cobriu
+   * por inteiro: ficam sem o "pago", mas não há o que pagar (mesma regra da
+   * lista de cartões, ver CardsService.findAll).
+   */
+  private async invoicesCoveredByCredit(
+    userId: string,
+    openInstallments: { id: string; amount: unknown; dueDate: Date; transaction: { cardId: string | null } }[],
+    before: Date,
+  ): Promise<Set<string>> {
+    const previous = openInstallments.filter((i) => i.transaction.cardId && i.dueDate < before);
+    if (previous.length === 0) return new Set();
+
+    const credits = await this.prisma.transaction.findMany({
+      where: {
+        userId,
+        cardId: { in: [...new Set(previous.map((i) => i.transaction.cardId!))] },
+        isInstallment: false,
+        amount: { lt: 0 },
+        date: { lt: before },
+      },
+      select: { cardId: true, date: true, amount: true },
+    });
+    const invoiceKey = (cardId: string, date: Date) => `${cardId}:${date.getFullYear()}-${date.getMonth()}`;
+    const balance = new Map<string, number>();
+    const add = (key: string, amount: number) => balance.set(key, (balance.get(key) ?? 0) + amount);
+    previous.forEach((i) => add(invoiceKey(i.transaction.cardId!, i.dueDate), Number(i.amount)));
+    credits.forEach((t) => add(invoiceKey(t.cardId!, t.date), Number(t.amount)));
+
+    return new Set(
+      previous
+        .filter((i) => balance.get(invoiceKey(i.transaction.cardId!, i.dueDate))! < 0.005)
+        .map((i) => i.id),
+    );
   }
 
   /**

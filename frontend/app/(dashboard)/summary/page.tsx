@@ -14,6 +14,9 @@ import { formatCurrency } from '@/utils/currency';
 import { cn } from '@/utils/cn';
 
 import { PageTitle3D } from '@/components/three/page-title';
+import { parseDay } from '@/utils/date';
+import { ErrorState } from '@/components/ui/error-state';
+import { failedToLoad } from '@/utils/query-state';
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
 interface Tx {
@@ -47,16 +50,18 @@ export default function SummaryPage() {
   const prev = new Date(cursor.year, cursor.month - 2, 1);
   const prevParams = { month: prev.getMonth() + 1, year: prev.getFullYear() };
 
-  const { data: summary, isLoading: sumLoading } = useDashboardSummary(cursor);
+  const summaryQuery = useDashboardSummary(cursor);
+  const { data: summary, isLoading: sumLoading } = summaryQuery;
   const { data: prevSummary } = useDashboardSummary(prevParams);
-  const { data: categories, isLoading: catLoading } = useDashboardExpensesByCategory(cursor);
+  const categoriesQuery = useDashboardExpensesByCategory(cursor);
+  const { data: categories, isLoading: catLoading } = categoriesQuery;
   const { data: prevCategories } = useDashboardExpensesByCategory(prevParams);
   const { data: budgets } = useBudgets(cursor.month, cursor.year);
   const { data: goals } = useGoalsSummary();
 
   const startDate = `${cursor.year}-${String(cursor.month).padStart(2, '0')}-01`;
   const endDate = `${cursor.year}-${String(cursor.month).padStart(2, '0')}-${String(new Date(cursor.year, cursor.month, 0).getDate()).padStart(2, '0')}`;
-  const { data: topExpenses, isLoading: txLoading } = useQuery({
+  const topQuery = useQuery({
     queryKey: ['summary', 'top-expenses', startDate, endDate],
     queryFn: async () => {
       // O mês inteiro, não só a primeira página: o maior gasto pode estar depois dos 100 primeiros.
@@ -64,6 +69,10 @@ export default function SummaryPage() {
       return list.sort((a, b) => Number(b.amount) - Number(a.amount)).slice(0, 5);
     },
   });
+
+  const { data: topExpenses, isLoading: txLoading } = topQuery;
+  // O fechamento é uma página só: sem uma das partes ele sairia errado no PDF.
+  const failedQueries = [summaryQuery, categoriesQuery, topQuery].filter(failedToLoad);
 
   const income = summary?.totalIncome ?? 0;
   const expense = summary?.totalExpense ?? 0;
@@ -121,6 +130,10 @@ export default function SummaryPage() {
         <p className="text-xs text-muted-foreground">Gerado em {new Date().toLocaleDateString('pt-BR')} pelo PouPay</p>
       </div>
 
+      {failedQueries.length > 0 ? (
+        <ErrorState what="o resumo do mês" onRetry={() => failedQueries.forEach((q) => q.refetch())} />
+      ) : (
+      <>
       <div className="grid gap-4 sm:grid-cols-3">
         {[
           { label: 'Receitas', value: income, prev: pctChange(income, prevSummary?.totalIncome), good: true, tone: 'text-success' },
@@ -198,7 +211,7 @@ export default function SummaryPage() {
                   <li key={t.id} className="flex items-center justify-between gap-3 py-2.5">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{t.description}</p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">{new Date(t.date).toLocaleDateString('pt-BR')}{t.category ? ` · ${t.category.name}` : ''}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">{parseDay(t.date).toLocaleDateString('pt-BR')}{t.category ? ` · ${t.category.name}` : ''}</p>
                     </div>
                     <span className="font-num shrink-0 text-sm font-bold">{formatCurrency(Number(t.amount))}</span>
                   </li>
@@ -224,6 +237,8 @@ export default function SummaryPage() {
             </ul>
           </CardContent>
         </Card>
+      )}
+      </>
       )}
     </div>
   );

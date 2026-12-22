@@ -13,6 +13,8 @@ import { Money } from '@/components/dashboard/month-story';
 import { Modal, ModalCloseButton } from '@/components/ui/modal';
 
 import { PageTitle3D } from '@/components/three/page-title';
+import { parseDay } from '@/utils/date';
+import { ErrorState } from '@/components/ui/error-state';
 interface Goal {
   id: string;
   name: string;
@@ -38,6 +40,9 @@ export default function GoalsPage() {
   const [contributeAmount, setContributeAmount] = useState('');
   const [contributing, setContributing] = useState(false);
 
+  const [loaded, setLoaded] = useState(false);
+  const failed = !loading && !loaded;
+
   const extractList = (raw: any): Goal[] => {
     if (Array.isArray(raw)) return raw;
     if (Array.isArray(raw?.data)) return raw.data;
@@ -48,8 +53,10 @@ export default function GoalsPage() {
     try {
       const res = await api.get('/goals');
       setGoals(extractList(res.data));
-    } catch {
-      setGoals([]);
+      setLoaded(true);
+    } catch (err) {
+      // Com a lista na tela, ela fica; só avisa que não atualizou.
+      if (loaded) notifyError(err, 'atualizar suas metas');
     } finally {
       setLoading(false);
     }
@@ -134,7 +141,7 @@ export default function GoalsPage() {
 
   const daysUntil = (deadline: string | null) => {
     if (!deadline) return null;
-    const diff = new Date(deadline).getTime() - new Date().setHours(0, 0, 0, 0);
+    const diff = parseDay(deadline).getTime() - new Date().setHours(0, 0, 0, 0);
     return Math.ceil(diff / (1000 * 60 * 60 * 24));
   };
 
@@ -168,6 +175,8 @@ export default function GoalsPage() {
 
       {loading ? (
         <SkeletonRows rows={3} label="Carregando metas" className="py-4" />
+      ) : failed ? (
+        <ErrorState what="suas metas" onRetry={() => { setLoading(true); fetchGoals(); }} />
       ) : goals.length === 0 ? (
         <div className="rounded-[1.75rem] bg-foreground/[0.03] p-10 flex flex-col items-center text-center gap-3">
           <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
@@ -222,7 +231,7 @@ export default function GoalsPage() {
                                 Faltam <span className="font-num font-semibold text-foreground">{formatCurrencyRound(target - current)}</span>
                                 {' · '}
                                 <span className="font-semibold text-primary">{formatCurrencyRound((target - current) / months)}/mês</span> até{' '}
-                                {new Date(g.deadline).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '')}
+                                {parseDay(g.deadline).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '')}
                               </>
                             );
                           })()

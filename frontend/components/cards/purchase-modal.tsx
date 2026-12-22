@@ -28,6 +28,9 @@ interface EditingPurchase {
   installmentsCount: number;
   purchaseDate: string;
   categoryId?: string | null;
+  /** Parte já paga: não muda na edição e já foi devolvida ao limite. */
+  paidAmount?: number;
+  paidCount?: number;
 }
 
 interface PurchaseModalProps {
@@ -81,14 +84,18 @@ export function PurchaseModal({ card, onClose, onSuccess, editingPurchase }: Pur
     setCategoryAutoSuggested(false);
   };
 
-  // Ao editar, o valor da própria compra volta a contar como disponível (ela já está dentro
-  // do limite usado) — mesma conta do backend. Sem isso, editar qualquer compra grande
+  // Ao editar, a parte em aberto da própria compra volta a contar como disponível (ela já está
+  // dentro do limite usado; a parte paga já foi liberada) — mesma conta do backend. Sem isso, editar qualquer compra grande
   // mostrava "acima do limite" mesmo sem aumentar o valor.
-  const availableLimit = Number(card.limitAmount) - Number(card.usedLimit) + (editingPurchase?.totalAmount ?? 0);
+  const paidAmount = editingPurchase?.paidAmount ?? 0;
+  const paidCount = editingPurchase?.paidCount ?? 0;
+  const availableLimit = Number(card.limitAmount) - Number(card.usedLimit) + (editingPurchase ? editingPurchase.totalAmount - paidAmount : 0);
   const parsedAmount = parseFloat(amountValue || '0');
   const parsedCount = parseInt(installmentsCount || '1', 10);
   const parsedTotal = amountMode === 'installment' ? parsedAmount * parsedCount : parsedAmount;
-  const installmentPreview = amountMode === 'installment' ? parsedAmount : (parsedCount > 0 ? parsedTotal / parsedCount : 0);
+  // O que ainda vai cair nas faturas: o total menos o que já foi pago.
+  const remainingAmount = parsedTotal - paidAmount;
+  const remainingCount = parsedCount - paidCount;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -123,6 +130,11 @@ export function PurchaseModal({ card, onClose, onSuccess, editingPurchase }: Pur
         </div>
         <p className="text-sm text-foreground mb-5">
           No cartão <strong>{card.name}</strong> · Disponível: {formatCurrency(availableLimit)}
+          {paidCount > 0 && (
+            <span className="mt-1 block text-xs text-muted-foreground">
+              {paidCount === 1 ? 'A parcela já paga não muda.' : `As ${paidCount} parcelas já pagas não mudam.`} O valor novo é dividido entre as que faltam.
+            </span>
+          )}
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -206,10 +218,10 @@ export function PurchaseModal({ card, onClose, onSuccess, editingPurchase }: Pur
             </select>
           </div>
 
-          {parsedTotal > 0 && parsedCount > 0 && (
+          {remainingAmount > 0 && remainingCount > 0 && (
             <div className="bg-primary/10 rounded-lg p-3 text-sm text-primary">
-              {parsedCount}x de <strong>{formatCurrency(installmentPreview)}</strong>
-              {parsedTotal > availableLimit && (
+              {paidCount > 0 && 'Faltam '}{remainingCount}x de <strong>{formatCurrency(remainingAmount / remainingCount)}</strong>
+              {remainingAmount > availableLimit && (
                 <p className="text-danger mt-1 font-medium">
                   Esse valor passa do limite disponível do cartão.
                 </p>

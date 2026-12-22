@@ -12,7 +12,7 @@ import {
   CreditCard, Plus, Search, SlidersHorizontal, Trash2, TrendingUp, Upload,
 } from 'lucide-react';
 import { api } from '@/services/api';
-import { todayLocalISO } from '@/utils/date';
+import { parseDay, todayLocalISO } from '@/utils/date';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Chip } from '@/components/ui/chip';
@@ -23,6 +23,7 @@ import { formatCurrency } from '@/utils/currency';
 import { Modal, ModalCloseButton } from '@/components/ui/modal';
 
 import { PageTitle3D } from '@/components/three/page-title';
+import { ErrorState } from '@/components/ui/error-state';
 const fieldClass =
   'h-10 rounded-xl border border-input bg-card px-3 text-sm text-foreground transition-theme focus-visible:border-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15';
 
@@ -156,7 +157,7 @@ const QUICK_DATES: { label: string; value: () => string }[] = [
 ];
 
 function dayLabel(iso: string) {
-  const d = new Date(iso);
+  const d = parseDay(iso);
   const today = new Date();
   const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((startOf(today) - startOf(d)) / 86_400_000);
@@ -309,10 +310,17 @@ function TransactionsPageContent() {
   const editingIdRef = useRef(editingId);
   editingIdRef.current = editingId;
 
+  // Filtros da lista que está na tela, e se a busca atual falhou.
+  const loadedKeyRef = useRef<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [formDataFailed, setFormDataFailed] = useState(false);
+
   const fetchData = async () => {
     const fetchId = ++lastFetchRef.current;
+    const filtersKey = JSON.stringify([startDate, endDate, categoryFilter, typeFilters, descriptionFilter, amountFilter, page]);
     try {
       setLoading(true);
+      setFailed(false);
 
       const transactionsParams: Record<string, string | number> = { page, limit: pageSize };
       if (startDate) transactionsParams.startDate = startDate;
@@ -323,23 +331,26 @@ function TransactionsPageContent() {
       if (amountFilter) transactionsParams.amount = amountFilter;
 
       const [transRes, accRes, catRes, cardRes] = await Promise.all([
-        api.get('/transactions', { params: transactionsParams }).catch(() => ({ data: [] })),
-        api.get('/accounts').catch(() => ({ data: [] })),
-        api.get('/categories').catch(() => ({ data: [] })),
-        api.get('/cards').catch(() => ({ data: [] })),
+        api.get('/transactions', { params: transactionsParams }),
+        // Só alimentam o formulário: se falharem, a lista aparece mesmo assim e
+        // o que já estava carregado continua valendo.
+        api.get('/accounts').catch(() => null),
+        api.get('/categories').catch(() => null),
+        api.get('/cards').catch(() => null),
       ]);
 
       if (fetchId !== lastFetchRef.current) return;
 
       const transList = extractList(transRes.data);
-      const accList = extractList(accRes.data);
-      const catList = extractList(catRes.data);
       const transMeta = extractMeta(transRes.data);
 
       setTransactions(transList);
-      setAccounts(accList);
-      setCategories(catList);
-      setCards(extractList(cardRes.data));
+      loadedKeyRef.current = filtersKey;
+      const accList = accRes ? extractList(accRes.data) : [];
+      if (accRes) setAccounts(accList);
+      if (catRes) setCategories(extractList(catRes.data));
+      setFormDataFailed(!accRes || !catRes);
+      if (cardRes) setCards(extractList(cardRes.data));
       setTotalPages(transMeta?.totalPages ?? 1);
       setTotal(transMeta?.total ?? transList.length);
 
@@ -349,7 +360,11 @@ function TransactionsPageContent() {
         setAccountId((current) => current || defaultAccount<AccountOption>(accList).id);
       }
     } catch (err) {
-      console.error('Erro geral ao carregar dados:', err);
+      if (fetchId !== lastFetchRef.current) return;
+      // Mesmos filtros: a lista na tela ainda vale, só avisa que não atualizou.
+      // Filtros novos: mostrar a lista antiga seria responder outra pergunta.
+      if (loadedKeyRef.current === filtersKey) notifyError(err, 'atualizar seus lançamentos');
+      else setFailed(true);
     } finally {
       if (fetchId === lastFetchRef.current) setLoading(false);
     }
@@ -602,7 +617,7 @@ function TransactionsPageContent() {
   // Agrupa a página atual por dia (a lista já vem ordenada do backend)
   const dayGroups: { key: string; label: string; items: Transaction[] }[] = [];
   transactions.forEach((t) => {
-    const key = new Date(effectiveDate(t)).toDateString();
+    const key = effectiveDate(t).slice(0, 10);
     const last = dayGroups[dayGroups.length - 1];
     if (last && last.key === key) last.items.push(t);
     else dayGroups.push({ key, label: dayLabel(effectiveDate(t)), items: [t] });
@@ -616,6 +631,8 @@ function TransactionsPageContent() {
           <p className="mt-0.5 text-sm text-muted-foreground">
             {loading && transactions.length === 0
               ? 'Buscando seus lançamentos…'
+              : failed
+              ? 'Sem os lançamentos deste período'
               : `${total} ${total === 1 ? 'lançamento' : 'lançamentos'}${filtersActive ? ' com os filtros atuais' : ''}`}
           </p>
         </div>
@@ -763,6 +780,8 @@ function TransactionsPageContent() {
             </div>
           ))}
         </div>
+      ) : failed ? (
+        <ErrorState what="seus lançamentos" onRetry={fetchData} />
       ) : transactions.length === 0 ? (
         <EmptyState
           icon={ArrowLeftRight}
@@ -882,7 +901,7 @@ function TransactionsPageContent() {
         </div>
       )}
 
-      {transactions.length > 0 && totalPages > 1 && (
+      {!failed && transactions.length > 0 && totalPages > 1 && (
         <div className="mt-6 flex items-center justify-center gap-3">
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
@@ -1059,7 +1078,9 @@ function TransactionsPageContent() {
                   >
                     {categories.length === 0 ? (
                       <p className="text-xs text-warning">
-                        Nenhuma categoria encontrada. Saia e entre novamente na sua conta para criar as categorias padrão.
+                        {formDataFailed
+                          ? 'Não deu para carregar suas categorias. Você pode lançar sem categoria e escolher depois.'
+                          : 'Nenhuma categoria cadastrada. Você pode criar em Configurações.'}
                       </p>
                     ) : (
                       categories.map((cat) => (

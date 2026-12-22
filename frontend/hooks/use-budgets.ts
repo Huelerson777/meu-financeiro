@@ -20,7 +20,10 @@ export function useBudgets(month: number, year: number) {
       api
         .get('/budgets', { params: { month, year } })
         .then((r) => unwrap<Budget[]>(r.data) ?? [])
-        .catch(() => [] as Budget[]),
+        .catch((err) => {
+          if (err?.response?.status === 404) return [] as Budget[];
+          throw err;
+        }),
   });
 }
 

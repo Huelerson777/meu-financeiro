@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { formatCurrency } from '@/utils/currency';
 import { cn } from '@/utils/cn';
 import type { PaymentsStatus, PaymentsStatusItem } from '@/services/dashboard.service';
+import { parseDay } from '@/utils/date';
 
 interface PaymentsStatusCardProps {
   status?: PaymentsStatus;
@@ -25,13 +26,13 @@ function startOfDay(d: Date) {
 
 /** "hoje", "amanhã", "em 3 dias", "há 2 dias" — mais fácil de ler que uma data solta. */
 function relativeDue(iso: string) {
-  const diff = Math.round((startOfDay(new Date(iso)) - startOfDay(new Date())) / 86_400_000);
+  const diff = Math.round((startOfDay(parseDay(iso)) - startOfDay(new Date())) / 86_400_000);
   if (diff === 0) return 'hoje';
   if (diff === 1) return 'amanhã';
   if (diff === -1) return 'ontem';
   if (diff < 0) return `há ${-diff} dias`;
   if (diff <= SOON_DAYS) return `em ${diff} dias`;
-  return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '');
+  return parseDay(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '');
 }
 
 function Row({ item, onPay, onSkip }: { item: PaymentsStatusItem; onPay: PaymentsStatusCardProps['onPay']; onSkip?: PaymentsStatusCardProps['onSkip'] }) {
@@ -97,12 +98,15 @@ export function PaymentsStatusCard({ status, isLoading, onPay, onSkip }: Payment
   const total = paid + open;
   const pct = total > 0 ? Math.round((paid / total) * 100) : 0;
 
-  const items = [...(status?.openItems ?? [])].sort(
+  // De meses anteriores: aparecem junto das atrasadas, mas não entram na conta
+  // de pagas x em aberto deste mês.
+  const previous = status?.previousOpenItems ?? [];
+  const items = [...previous, ...(status?.openItems ?? [])].sort(
     (a, b) => Number(b.isOverdue) - Number(a.isOverdue) || a.dueDate.localeCompare(b.dueDate),
   );
   const limit = startOfDay(new Date()) + SOON_DAYS * 86_400_000;
   const overdue = items.filter((i) => i.isOverdue);
-  const soon = items.filter((i) => !i.isOverdue && startOfDay(new Date(i.dueDate)) <= limit);
+  const soon = items.filter((i) => !i.isOverdue && startOfDay(parseDay(i.dueDate)) <= limit);
   const urgent = [...overdue, ...soon];
   const later = items.filter((i) => !urgent.includes(i));
   const shownUrgent = showAll ? urgent : urgent.slice(0, MAX_URGENT);
@@ -160,7 +164,7 @@ export function PaymentsStatusCard({ status, isLoading, onPay, onSkip }: Payment
             ) : (
               <ul className="divide-y divide-border/60">
                 {shownUrgent.map((item) => (
-                  <Row key={item.id} item={item} onPay={onPay} onSkip={onSkip} />
+                  <Row key={item.id} item={item} onPay={onPay} onSkip={previous.includes(item) ? undefined : onSkip} />
                 ))}
               </ul>
             )}
@@ -181,7 +185,7 @@ export function PaymentsStatusCard({ status, isLoading, onPay, onSkip }: Payment
                 onClick={() => setShowAll((v) => !v)}
                 className="tap-target mt-2 w-full rounded-full py-2 text-center text-sm font-semibold text-primary transition-theme hover:bg-primary/10"
               >
-                {showAll ? 'Mostrar menos' : `Ver o resto do mês (${hiddenCount})`}
+                {showAll ? 'Mostrar menos' : urgent.length > shownUrgent.length ? `Ver todas (${hiddenCount})` : `Ver o resto do mês (${hiddenCount})`}
               </button>
             )}
           </>
