@@ -2,6 +2,7 @@ import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { optionalInt } from '../common/utils/optional-int';
 import { DashboardService } from './dashboard.service';
 
 @ApiTags('Dashboard')
@@ -22,8 +23,8 @@ export class DashboardController {
   ) {
     return this.dashboardService.getSummary(
       user.id,
-      month ? parseInt(month, 10) : undefined,
-      year ? parseInt(year, 10) : undefined,
+      optionalInt('month', month, 1, 12),
+      optionalInt('year', year, 1970, 2200),
     );
   }
 
@@ -36,7 +37,7 @@ export class DashboardController {
   ) {
     return this.dashboardService.getMonthlyFlow(
       user.id,
-      year ? parseInt(year, 10) : undefined,
+      optionalInt('year', year, 1970, 2200),
     );
   }
 
@@ -51,8 +52,8 @@ export class DashboardController {
   ) {
     return this.dashboardService.getExpensesByCategory(
       user.id,
-      month ? parseInt(month, 10) : undefined,
-      year ? parseInt(year, 10) : undefined,
+      optionalInt('month', month, 1, 12),
+      optionalInt('year', year, 1970, 2200),
     );
   }
 
@@ -67,8 +68,8 @@ export class DashboardController {
   ) {
     return this.dashboardService.getUncategorizedExpenses(
       user.id,
-      month ? parseInt(month, 10) : undefined,
-      year ? parseInt(year, 10) : undefined,
+      optionalInt('month', month, 1, 12),
+      optionalInt('year', year, 1970, 2200),
     );
   }
 
@@ -89,8 +90,8 @@ export class DashboardController {
   ) {
     return this.dashboardService.getPaymentsStatus(
       user.id,
-      month ? parseInt(month, 10) : undefined,
-      year ? parseInt(year, 10) : undefined,
+      optionalInt('month', month, 1, 12),
+      optionalInt('year', year, 1970, 2200),
     );
   }
 
@@ -98,7 +99,7 @@ export class DashboardController {
   @ApiOperation({ summary: 'Patrimônio total (todas as contas) no fim de cada um dos últimos N meses' })
   @ApiQuery({ name: 'months', required: false, type: Number })
   getNetWorthTrend(@CurrentUser() user: { id: string }, @Query('months') months?: string) {
-    return this.dashboardService.getNetWorthTrend(user.id, months ? parseInt(months, 10) : undefined);
+    return this.dashboardService.getNetWorthTrend(user.id, optionalInt('months', months, 1, 60));
   }
 
   @Get('goals-summary')

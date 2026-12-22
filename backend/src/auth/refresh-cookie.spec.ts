@@ -30,4 +30,11 @@ describe('refresh-cookie', () => {
     const body = deliverTokens(req(), res(), { accessToken: 'a', refreshToken: 'r' }, 28);
     expect(body).toEqual({ accessToken: 'a', refreshToken: 'r' });
   });
+
+  it('sessão que veio do cookie nunca volta no corpo, mesmo sem o header', () => {
+    const r = res();
+    const body = deliverTokens(req({ cookie: `${REFRESH_COOKIE_NAME}=antigo` }), r, { accessToken: 'a', refreshToken: 'novo' });
+    expect(body).toEqual({ accessToken: 'a' });
+    expect(r.cookie).toHaveBeenCalledWith(REFRESH_COOKIE_NAME, 'novo', expect.anything());
+  });
 });

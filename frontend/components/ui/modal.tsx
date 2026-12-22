@@ -22,6 +22,8 @@ import { cn } from '@/utils/cn';
  * Fechar com animação: o X (`ModalCloseButton`), Esc, clique no fundo (se
  * `closeOnBackdrop`) e qualquer botão com o atributo `data-modal-close`
  * (ex.: "Cancelar"). Fechar pelo pai (ex.: depois de salvar) desmonta na hora.
+ * Todos esses caminhos passam por `confirmClose`, se houver: é onde um
+ * formulário pergunta antes de descartar o que foi digitado.
  */
 
 const EXIT_MS = 180;
@@ -53,6 +55,8 @@ interface ModalProps {
   role?: 'dialog' | 'alertdialog';
   /** Fecha ao clicar fora do painel. Desligado por padrão em formulários. */
   closeOnBackdrop?: boolean;
+  /** Chamado antes de fechar; devolver `false` mantém o modal aberto. */
+  confirmClose?: () => boolean | Promise<boolean>;
   /** Classes extras do fundo escurecido. */
   overlayClassName?: string;
 }
@@ -64,6 +68,7 @@ export function Modal({
   label,
   role = 'dialog',
   closeOnBackdrop = false,
+  confirmClose,
   overlayClassName,
 }: ModalProps) {
   const id = useId();
@@ -73,11 +78,17 @@ export function Modal({
   const [depth] = useState(() => stack.length);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const confirmCloseRef = useRef(confirmClose);
+  confirmCloseRef.current = confirmClose;
   const closingRef = useRef(false);
 
-  const close = useCallback(() => {
+  const close = useCallback(async () => {
     if (closingRef.current) return;
     closingRef.current = true;
+    if (confirmCloseRef.current && !(await confirmCloseRef.current())) {
+      closingRef.current = false;
+      return;
+    }
     setClosing(true);
     window.setTimeout(() => onCloseRef.current(), EXIT_MS);
   }, []);

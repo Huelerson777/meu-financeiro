@@ -12,3 +12,9 @@ frontend/test-results/
 frontend/playwright-report/
 frontend/blob-report/
 frontend/e2e/.auth/
+
+# Só desta máquina: conta de teste, preferências e dados de demonstração
+.claude/usuario-teste-local.txt
+.claude/settings.local.json
+.claude/worktrees/
+backend/prisma/demo/

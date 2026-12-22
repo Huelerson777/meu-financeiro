@@ -103,7 +103,7 @@ export function PaymentModal({
   };
 
   return (
-    <Modal onClose={onClose} closeOnBackdrop className="p-5">
+    <Modal onClose={onClose} className="p-5">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 className="font-display text-lg font-bold tracking-tight">{title}</h2>
