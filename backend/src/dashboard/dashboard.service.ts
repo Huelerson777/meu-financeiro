@@ -73,7 +73,8 @@ export class DashboardService {
 
     // Variação percentual vs. mês anterior — usada nos cards do dashboard
     const pctChange = (current: number, previous: number): number | null => {
-      if (previous === 0) return current === 0 ? 0 : null; // sem base de comparação
+      if (previous === 0 && current === 0) return 0;
+      if (previous <= 0) return null; // base zerada ou negativa: a porcentagem sairia sem sentido
       return Math.round(((current - previous) / previous) * 1000) / 10;
     };
     const comparison = {

@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Money, MonthDial, MonthRiver, type RiverOpenItem } from '@/components/dashboard/month-story';
 import { formatCurrency, formatCurrencyRound } from '@/utils/currency';
+import { changePct } from '@/utils/percent';
 import { cn } from '@/utils/cn';
 
 interface InsightsHeroProps {
@@ -296,7 +297,7 @@ function SupportLine({ props }: { props: InsightsHeroProps }) {
   const [value, setValue] = useState('');
   const result = props.income - props.expense;
   const prev = props.previousResult;
-  const pct = prev != null && prev !== 0 ? Math.round(((result - prev) / Math.abs(prev)) * 100) : null;
+  const pct = changePct(result, prev);
   const up = pct != null && pct >= 0;
 
   const save = () => {
@@ -430,7 +431,7 @@ export function InsightsHero(props: InsightsHeroProps) {
             caption={dialCaption}
             value={dialValue}
             negative={dialValue < 0}
-            footnote={spentPct != null ? `gastou ${spentPct}% · mês em ${Math.round(elapsed * 100)}%` : undefined}
+            footnote={spentPct != null ? [`gastou ${spentPct}%`, `mês em ${Math.round(elapsed * 100)}%`] : undefined}
           />
         )}
       </div>

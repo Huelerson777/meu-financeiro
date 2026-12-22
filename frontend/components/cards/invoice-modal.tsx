@@ -66,9 +66,10 @@ function formatMonth(key: string) {
 
 // "2026-07" → "Julho/26": versão curta pra lista de faturas caber no
 // celular/tablet sem cortar o valor.
+/** "Dez/26": curto para o valor da fatura caber inteiro ao lado, no celular. */
 function formatMonthShort(key: string) {
   const [year, month] = key.split('-');
-  return `${MONTH_LABELS[month] ?? month}/${year.slice(-2)}`;
+  return `${(MONTH_LABELS[month] ?? month).slice(0, 3)}/${year.slice(-2)}`;
 }
 
 // Extrai "5/12 - Seguro carro" a partir de "Seguro carro (5/12)"
