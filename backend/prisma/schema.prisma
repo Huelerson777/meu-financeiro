@@ -120,6 +120,7 @@ model User {
   recurringBills         RecurringBill[]
   cardRecurringPurchases CardRecurringPurchase[]
   whatsappSessions       WhatsappSession[]
+  whatsappLinkCode       WhatsappLinkCode?
   mcpAuthorizationCodes  McpAuthorizationCode[]
   mcpTokens              McpToken[]
   bankConnections        BankConnection[]
@@ -733,4 +734,17 @@ model WhatsappSession {
   @@index([userId])
   @@index([phoneNumber])
   @@map("whatsapp_sessions")
+}
+
+// Código que a pessoa envia do próprio WhatsApp para vincular o número. Um por
+// usuário; gerar outro substitui o anterior.
+model WhatsappLinkCode {
+  userId    String   @id @map("user_id")
+  codeHash  String   @unique @map("code_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("whatsapp_link_codes")
 }

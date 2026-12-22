@@ -16,17 +16,13 @@ export class UsersService {
   }
 
   async updateProfile(userId: string, input: UpdateUserDto) {
-    const { currentPassword, ...dto } = input;
+    // whatsappNumber é ignorado: o número só entra pela prova de posse (ver
+    // WhatsappLinkService). Continua no DTO pra abas antigas não darem erro.
+    const { currentPassword, whatsappNumber: _ignored, ...dto } = input;
     if (dto.email) {
       const existing = await this.usersRepository.findByEmail(dto.email);
       if (existing && existing.id !== userId) {
         throw new BadRequestException('Este e-mail já está em uso');
-      }
-    }
-    if (dto.whatsappNumber) {
-      const existing = await this.usersRepository.findByWhatsappNumber(dto.whatsappNumber);
-      if (existing && existing.id !== userId) {
-        throw new BadRequestException('Este número de WhatsApp já está vinculado a outra conta');
       }
     }
     // Trocar o e-mail invalida a confirmação anterior — o novo endereço
@@ -45,7 +41,10 @@ export class UsersService {
     }
     const updated = await this.usersRepository.update(
       userId,
-      emailChanged ? { ...dto, emailVerifiedAt: null } : dto,
+      // emailVerificationRequired: false separa esta conta (em uso) de um cadastro
+      // pendente. Sem isso, qualquer um poderia refazer o cadastro com o e-mail
+      // novo e trocar a senha dela antes da confirmação.
+      emailChanged ? { ...dto, emailVerifiedAt: null, emailVerificationRequired: false } : dto,
     );
     const { passwordHash, ...safeUser } = updated;
     return safeUser;

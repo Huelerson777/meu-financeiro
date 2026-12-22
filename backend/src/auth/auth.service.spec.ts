@@ -12,6 +12,12 @@ function build(user: any) {
       findFirst: jest.fn().mockResolvedValue(user),
       create: jest.fn().mockImplementation(({ data }) => Promise.resolve({ id: 'u1', ...data, settings: undefined })),
       update: jest.fn().mockResolvedValue(user),
+      // Como o banco: só grava se a linha ainda bate com o where.
+      updateMany: jest.fn().mockImplementation(({ where, data }) => {
+        if (!user || Object.entries(where).some(([key, value]) => user[key] !== value)) return Promise.resolve({ count: 0 });
+        Object.assign(user, data);
+        return Promise.resolve({ count: 1 });
+      }),
     },
     emailVerificationCode: {
       findFirst: jest.fn().mockImplementation(() => Promise.resolve(codes[codes.length - 1] ?? null)),
@@ -44,11 +50,13 @@ const baseUser = {
   emailVerifiedAt: null, emailVerificationRequired: true, passwordHash: '',
 };
 
+const SIGNUP = { name: 'Maria', email: 'm@x.com', password: 'senha-da-maria' };
+
 describe('AuthService — verificação de e-mail', () => {
   it('register não emite tokens e envia o código', async () => {
     const { service, mail } = build(null);
     const res = await service.register({ name: 'Maria', email: 'm@x.com', password: '123456' });
-    expect(res).toEqual({ requiresVerification: true, email: 'm@x.com' });
+    expect(res).toEqual({ requiresVerification: true, email: 'm@x.com', signupToken: expect.any(String) });
     expect(mail.send).toHaveBeenCalledTimes(1);
   });
 
@@ -63,31 +71,32 @@ describe('AuthService — verificação de e-mail', () => {
   });
 
   it('código correto verifica e devolve tokens', async () => {
-    const { service, prisma, sentCode } = build(baseUser);
-    await service.sendVerificationCode(baseUser, { force: true });
-    const tokens = await service.verifyEmail('m@x.com', sentCode());
+    const user: any = { ...baseUser };
+    const { service, sentCode } = build(user);
+    const { signupToken } = await service.register(SIGNUP);
+    const tokens = await service.verifyEmail('m@x.com', sentCode(), signupToken);
     expect(tokens.accessToken).toBe('access');
-    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ data: { emailVerifiedAt: expect.any(Date) } }));
+    expect(user.emailVerifiedAt).toEqual(expect.any(Date));
   });
 
   it('código errado é rejeitado e conta tentativa; após 5 bloqueia até o código certo', async () => {
-    const { service, sentCode } = build(baseUser);
-    await service.sendVerificationCode(baseUser, { force: true });
+    const { service, sentCode } = build({ ...baseUser });
+    const { signupToken } = await service.register(SIGNUP);
     const right = sentCode();
     const wrong = right === '000000' ? '111111' : '000000';
     for (let i = 0; i < 5; i++) {
-      await expect(service.verifyEmail('m@x.com', wrong)).rejects.toBeInstanceOf(BadRequestException);
+      await expect(service.verifyEmail('m@x.com', wrong, signupToken)).rejects.toBeInstanceOf(BadRequestException);
     }
-    await expect(service.verifyEmail('m@x.com', right)).rejects.toThrow('Muitas tentativas');
+    await expect(service.verifyEmail('m@x.com', right, signupToken)).rejects.toThrow('Muitas tentativas');
   });
 
   it('código expirado é rejeitado', async () => {
-    const { service, prisma, sentCode } = build(baseUser);
-    await service.sendVerificationCode(baseUser, { force: true });
+    const { service, prisma, sentCode } = build({ ...baseUser });
+    const { signupToken } = await service.register(SIGNUP);
     const code = sentCode();
     const row = await prisma.emailVerificationCode.findFirst();
     row.expiresAt = new Date(Date.now() - 1000);
-    await expect(service.verifyEmail('m@x.com', code)).rejects.toThrow('inválido ou expirado');
+    await expect(service.verifyEmail('m@x.com', code, signupToken)).rejects.toThrow('inválido ou expirado');
   });
 
   it('conta já verificada não gera tokens pelo endpoint público', async () => {
@@ -114,6 +123,68 @@ describe('AuthService — verificação de e-mail', () => {
     const passwordHash = await bcrypt.hash('123456', 4);
     const { service } = build({ ...baseUser, passwordHash, emailVerificationRequired: false });
     await expect(service.login({ email: 'm@x.com', password: '123456' } as any)).resolves.toHaveProperty('accessToken');
+  });
+});
+
+describe('AuthService — cadastro refeito por outra pessoa', () => {
+  const INVADER = { name: 'Invasor', email: 'm@x.com', password: 'senha-do-invasor' };
+
+  it('a vítima não ativa a senha do invasor com o código que chegou no e-mail dela', async () => {
+    const user: any = { ...baseUser };
+    const { service, prisma, sentCode } = build(user);
+    const victim = await service.register(SIGNUP);
+    const invader = await service.register(INVADER);
+
+    await expect(service.verifyEmail('m@x.com', sentCode(), victim.signupToken)).rejects.toThrow('refaça o cadastro');
+    await expect(service.verifyEmail('m@x.com', sentCode())).rejects.toBeInstanceOf(BadRequestException);
+    expect(user.emailVerifiedAt).toBeNull();
+    // Nem gasta as tentativas do código.
+    expect(prisma.emailVerificationCode.update).not.toHaveBeenCalled();
+
+    // Refazendo o cadastro, a senha ativada é a dela, e o token do invasor não vale.
+    const again = await service.register(SIGNUP);
+    await expect(service.verifyEmail('m@x.com', sentCode(), invader.signupToken)).rejects.toBeInstanceOf(BadRequestException);
+    await service.verifyEmail('m@x.com', sentCode(), again.signupToken);
+    await expect(bcrypt.compare(SIGNUP.password, user.passwordHash)).resolves.toBe(true);
+  });
+
+  it('cadastro refeito no meio da confirmação não ativa a senha nova', async () => {
+    const user: any = { ...baseUser };
+    const { service, prisma, sentCode } = build(user);
+    const { signupToken } = await service.register(SIGNUP);
+    prisma.user.findUnique.mockResolvedValueOnce({ ...user });
+    user.passwordHash = 'trocado-pelo-invasor';
+
+    await expect(service.verifyEmail('m@x.com', sentCode(), signupToken)).rejects.toBeInstanceOf(BadRequestException);
+    expect(user.emailVerifiedAt).toBeNull();
+  });
+
+  it('conta confirmada no meio de um novo cadastro não tem a senha trocada', async () => {
+    const user: any = { ...baseUser, emailVerifiedAt: new Date(), passwordHash: 'original' };
+    const { service, prisma } = build(user);
+    prisma.user.findUnique.mockResolvedValueOnce({ ...user, emailVerifiedAt: null });
+
+    await expect(service.register(INVADER)).rejects.toBeInstanceOf(ConflictException);
+    expect(user.passwordHash).toBe('original');
+  });
+
+  it('login com a senha certa devolve o token para confirmar em outro aparelho', async () => {
+    const user: any = { ...baseUser };
+    const { service } = build(user);
+    const { signupToken } = await service.register(SIGNUP);
+    const err: any = await service.login({ email: 'm@x.com', password: SIGNUP.password } as any).catch((e) => e);
+    expect(err.getResponse().signupToken).toBe(signupToken);
+  });
+
+  it('conta em uso que trocou de e-mail confirma só com o código, e o código do endereço antigo não vale', async () => {
+    const user: any = { ...baseUser, emailVerificationRequired: false };
+    const { service, sentCode } = build(user);
+    await service.sendVerificationCode(user, { force: true });
+    user.email = 'novo@x.com';
+    await expect(service.verifyEmail('novo@x.com', sentCode())).rejects.toBeInstanceOf(BadRequestException);
+
+    await service.sendVerificationCode(user, { force: true });
+    await expect(service.verifyEmail('novo@x.com', sentCode())).resolves.toHaveProperty('accessToken');
   });
 });
 

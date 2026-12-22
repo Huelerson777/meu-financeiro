@@ -15,11 +15,13 @@ export class UsersRepository {
     return this.prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
   }
 
-  findByWhatsappNumber(whatsappNumber: string) {
-    return this.prisma.user.findUnique({ where: { whatsappNumber } });
-  }
-
-  update(id: string, data: Omit<UpdateUserDto, 'currentPassword'> & { emailVerifiedAt?: Date | null }) {
+  update(
+    id: string,
+    data: Omit<UpdateUserDto, 'currentPassword' | 'whatsappNumber'> & {
+      emailVerifiedAt?: Date | null;
+      emailVerificationRequired?: boolean;
+    },
+  ) {
     return this.prisma.user.update({ where: { id }, data });
   }
 

@@ -49,6 +49,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
     // Código opcional pro front distinguir erros com tratamento próprio
     // (ex: EMAIL_NOT_VERIFIED no login) sem depender do texto da mensagem.
     const errorCode = (exceptionResponse as any)?.code;
+    // Só no login de conta pendente (ver AuthService.login).
+    const signupToken = (exceptionResponse as any)?.signupToken;
 
     if (status >= 500) {
       const stack = (exception as Error)?.stack;
@@ -76,6 +78,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       timestamp: new Date().toISOString(),
       message,
       ...(errorCode ? { code: errorCode } : {}),
+      ...(signupToken ? { signupToken } : {}),
     });
   }
 }

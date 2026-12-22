@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { savePendingSignup } from '@/utils/pending-signup';
 import { authService } from '@/services/auth.service';
 
 const registerSchema = z.object({
@@ -35,7 +36,8 @@ export default function RegisterPage() {
   async function onSubmit(values: RegisterForm) {
     setIsSubmitting(true);
     try {
-      const { email } = await authService.register(values.name, values.email, values.password);
+      const { email, signupToken } = await authService.register(values.name, values.email, values.password);
+      savePendingSignup(email, signupToken);
       toast.success('Enviamos um código de verificação para o seu e-mail');
       router.push(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (error: any) {

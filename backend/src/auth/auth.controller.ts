@@ -35,7 +35,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return deliverTokens(req, res, await this.authService.verifyEmail(dto.email, dto.code));
+    return deliverTokens(req, res, await this.authService.verifyEmail(dto.email, dto.code, dto.signupToken));
   }
 
   @Post('resend-verification')

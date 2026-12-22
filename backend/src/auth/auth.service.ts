@@ -62,6 +62,9 @@ export class AuthService {
    * confirmado com o código enviado (ver verifyEmail). Se o e-mail já existe
    * mas nunca foi confirmado, o cadastro é refeito em cima dele — senão
    * qualquer um poderia "queimar" o e-mail de outra pessoa cadastrando antes.
+   *
+   * O `signupToken` devolvido prova quem fez ESTE cadastro: sem ele o código do
+   * e-mail não vale (ver verifyEmail).
    */
   async register(dto: RegisterDto) {
     const email = normalizeEmail(dto.email);
@@ -74,10 +77,14 @@ export class AuthService {
 
     let user;
     if (existing) {
-      user = await this.prisma.user.update({
-        where: { id: existing.id },
+      // Confere de novo na gravação: se a conta foi confirmada neste meio
+      // tempo, a senha dela não pode mais ser trocada por aqui.
+      const { count } = await this.prisma.user.updateMany({
+        where: { id: existing.id, emailVerifiedAt: null, emailVerificationRequired: true },
         data: { name: dto.name, passwordHash },
       });
+      if (count === 0) throw new ConflictException('Já existe uma conta com este e-mail');
+      user = { ...existing, name: dto.name, passwordHash };
     } else {
       user = await this.prisma.user.create({
         data: {
@@ -91,7 +98,7 @@ export class AuthService {
 
     await this.sendVerificationCode(user, { force: true });
 
-    return { requiresVerification: true, email: user.email };
+    return { requiresVerification: true, email: user.email, signupToken: this.signupToken(user) };
   }
 
   async login(dto: LoginDto) {
@@ -124,6 +131,8 @@ export class AuthService {
       throw new ForbiddenException({
         message: 'Confirme seu e-mail para entrar. Enviamos um código para a sua caixa de entrada.',
         code: EMAIL_NOT_VERIFIED,
+        // Quem acertou a senha pode confirmar o cadastro, mesmo em outro aparelho.
+        signupToken: this.signupToken(user),
       });
     }
 
@@ -137,12 +146,18 @@ export class AuthService {
    * verificado e devolve os tokens (contas novas ainda não têm sessão).
    * Contas já verificadas recebem erro genérico — este endpoint é público
    * e nunca pode virar um "login só com o e-mail".
+   *
+   * Conta nova exige também o `signupToken` do cadastro. Sem isso, alguém podia
+   * refazer o cadastro de outra pessoa com a própria senha: a vítima digitava o
+   * código que chegou no e-mail dela e ativava a senha do invasor.
    */
-  async verifyEmail(email: string, code: string) {
-    const invalid = new BadRequestException('Código inválido ou expirado');
+  async verifyEmail(email: string, code: string, signupToken?: string) {
+    const invalid = new BadRequestException('Código inválido ou expirado. Peça outro código ou refaça o cadastro.');
 
     const user = await this.findUserByEmail(email);
     if (!user || user.emailVerifiedAt || !user.isActive) throw invalid;
+    // Antes de contar tentativa: quem não fez o cadastro não gasta as da pessoa.
+    if (user.emailVerificationRequired && !this.safeEqualHex(this.signupToken(user), signupToken)) throw invalid;
 
     const stored = await this.prisma.emailVerificationCode.findFirst({
       where: { userId: user.id },
@@ -154,9 +169,7 @@ export class AuthService {
       throw new BadRequestException('Muitas tentativas. Peça um novo código.');
     }
 
-    const expected = Buffer.from(stored.codeHash, 'hex');
-    const received = Buffer.from(this.hashCode(user.id, code), 'hex');
-    if (expected.length !== received.length || !crypto.timingSafeEqual(expected, received)) {
+    if (!this.safeEqualHex(stored.codeHash, this.hashCode(user, code))) {
       await this.prisma.emailVerificationCode.update({
         where: { id: stored.id },
         data: { attempts: { increment: 1 } },
@@ -164,10 +177,14 @@ export class AuthService {
       throw invalid;
     }
 
-    await this.prisma.$transaction([
-      this.prisma.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } }),
-      this.prisma.emailVerificationCode.deleteMany({ where: { userId: user.id } }),
-    ]);
+    // Só confirma a senha e o e-mail conferidos acima: se alguém refez o
+    // cadastro neste meio tempo, a senha nova não é ativada.
+    const { count } = await this.prisma.user.updateMany({
+      where: { id: user.id, email: user.email, passwordHash: user.passwordHash, emailVerifiedAt: null },
+      data: { emailVerifiedAt: new Date() },
+    });
+    if (count === 0) throw invalid;
+    await this.prisma.emailVerificationCode.deleteMany({ where: { userId: user.id } });
 
     await this.categoriesService.ensureDefaults(user.id);
 
@@ -209,7 +226,7 @@ export class AuthService {
       this.prisma.emailVerificationCode.create({
         data: {
           userId: user.id,
-          codeHash: this.hashCode(user.id, code),
+          codeHash: this.hashCode(user, code),
           expiresAt: new Date(Date.now() + VERIFY_CODE_EXPIRES_MINUTES * 60 * 1000),
         },
       }),
@@ -389,12 +406,29 @@ export class AuthService {
   }
 
   // HMAC com o JWT_SECRET: um código de 6 dígitos tem só 1M de combinações,
-  // então um hash simples vazado seria quebrado na hora.
-  private hashCode(userId: string, code: string): string {
+  // então um hash simples vazado seria quebrado na hora. O e-mail entra na conta
+  // pra um código enviado ao endereço antigo não confirmar o novo.
+  private hashCode(user: { id: string; email: string }, code: string): string {
+    return this.hmac(`${user.id}:${user.email}:${code}`);
+  }
+
+  // Derivado do hash da senha (com sal novo a cada cadastro): refazer o cadastro
+  // muda o token, e o de quem cadastrou antes deixa de valer.
+  private signupToken(user: { id: string; passwordHash: string }): string {
+    return this.hmac(`signup:${user.id}:${user.passwordHash}`);
+  }
+
+  private hmac(value: string): string {
     return crypto
       .createHmac('sha256', process.env.JWT_SECRET ?? '')
-      .update(`${userId}:${code}`)
+      .update(value)
       .digest('hex');
+  }
+
+  private safeEqualHex(expected: string, received: string | undefined): boolean {
+    const a = Buffer.from(expected, 'hex');
+    const b = Buffer.from(received ?? '', 'hex');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
   }
 
   private hashToken(token: string): string {

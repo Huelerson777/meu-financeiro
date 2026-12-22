@@ -11,6 +11,8 @@ const RESEND_COOLDOWN_SECONDS = 60;
 
 interface EmailCodeFormProps {
   email: string;
+  /** Prova do cadastro (ver utils/pending-signup). Só para conta nova. */
+  signupToken?: string;
   /** Chamado com o resultado de /auth/verify-email (tokens) quando o código confere. */
   onVerified: (tokens: { accessToken: string; refreshToken?: string }) => void | Promise<void>;
   /** Se o código acabou de ser enviado (cadastro/login), o reenvio já começa em espera. */
@@ -18,7 +20,7 @@ interface EmailCodeFormProps {
 }
 
 /** Campo do código de 6 dígitos + reenvio com intervalo, reaproveitado na tela e no popup. */
-export function EmailCodeForm({ email, onVerified, startCooldown = false }: EmailCodeFormProps) {
+export function EmailCodeForm({ email, signupToken, onVerified, startCooldown = false }: EmailCodeFormProps) {
   const [code, setCode] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [cooldown, setCooldown] = useState(startCooldown ? RESEND_COOLDOWN_SECONDS : 0);
@@ -34,7 +36,7 @@ export function EmailCodeForm({ email, onVerified, startCooldown = false }: Emai
     if (code.length !== 6) return;
     setIsSubmitting(true);
     try {
-      const tokens = await authService.verifyEmail(email, code);
+      const tokens = await authService.verifyEmail(email, code, signupToken);
       await onVerified(tokens);
     } catch (error: any) {
       notifyError(error, 'verificar o código');

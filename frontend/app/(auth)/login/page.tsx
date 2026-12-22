@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { savePendingSignup } from '@/utils/pending-signup';
 import { authService } from '@/services/auth.service';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -51,6 +52,7 @@ export default function LoginPage() {
       if (error?.response?.data?.code === 'EMAIL_NOT_VERIFIED') {
         // Conta nova que ainda não confirmou o e-mail: o backend acabou de
         // reenviar o código, então segue direto pra tela de verificação.
+        savePendingSignup(values.email, error.response.data.signupToken);
         toast.info('Confirme seu e-mail para entrar');
         router.push(`/verify-email?email=${encodeURIComponent(values.email)}`);
         return;
