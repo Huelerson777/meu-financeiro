@@ -117,13 +117,14 @@ export default function InvestmentsPage() {
 
   return (
     <div>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <PageTitle3D kind="investments">Investimentos</PageTitle3D>
-          <p className="text-sm text-muted-foreground mt-1 mb-6">
-            Histórico dos seus aportes mensais. É o mesmo valor que aparece no card
-            &ldquo;Investido&rdquo; do Início.
-          </p>
+          <PageTitle3D
+            kind="investments"
+            subtitle="Histórico dos seus aportes mensais. É o mesmo valor que aparece no card “Investido” do Início."
+          >
+            Investimentos
+          </PageTitle3D>
         </div>
         <Button onClick={() => setIsInvestModalOpen(true)} className="gap-1.5">
           <Plus className="w-4 h-4" />

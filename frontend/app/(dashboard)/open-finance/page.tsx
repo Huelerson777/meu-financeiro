@@ -207,10 +207,12 @@ export default function OpenFinancePage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <PageTitle3D kind="openFinance">Open Finance</PageTitle3D>
-        <p className="text-sm text-muted-foreground">
-          Traga as transações do seu banco (via Pluggy) direto para as contas do PouPay.
-        </p>
+        <PageTitle3D
+          kind="openFinance"
+          subtitle="Traga as transações do seu banco (via Pluggy) direto para as contas do PouPay."
+        >
+          Open Finance
+        </PageTitle3D>
       </div>
 
       <Card>

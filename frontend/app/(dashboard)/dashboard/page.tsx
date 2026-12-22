@@ -242,12 +242,16 @@ export default function DashboardPage() {
       {/* Cabeçalho + navegação de mês */}
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div>
-          <PageTitle3D kind="home">
+          <PageTitle3D
+            kind="home"
+            subtitle={
+              <span className="block first-letter:uppercase">
+                {currentDate.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
+              </span>
+            }
+          >
             {getGreeting()}{firstName ? `, ${firstName}` : ''}
           </PageTitle3D>
-          <p className="mt-0.5 text-sm text-muted-foreground first-letter:uppercase">
-            {currentDate.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
-          </p>
         </div>
 
         <div className="flex items-center gap-2">

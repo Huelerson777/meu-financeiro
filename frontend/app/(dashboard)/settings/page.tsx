@@ -213,10 +213,13 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-3xl">
-      <PageTitle3D kind="settings">Configurações</PageTitle3D>
-      <p className="text-sm text-muted-foreground mt-1 mb-8">
-        Gerencie seu perfil e preferências do sistema.
-      </p>
+      <PageTitle3D
+        kind="settings"
+        className="mb-8"
+        subtitle="Gerencie seu perfil e preferências do sistema."
+      >
+        Configurações
+      </PageTitle3D>
 
       <div className="flex flex-col gap-6">
         {/* Perfil */}

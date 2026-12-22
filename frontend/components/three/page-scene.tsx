@@ -237,7 +237,7 @@ function Main({ kind, active }: { kind: PageKind; active: boolean }) {
         </>
       );
     case 'budgets':
-      return <Model name="jar" size={2.3} rotation={[0.1, -0.3, 0]} />;
+      return <Model name="jar" size={2.05} rotation={[0.1, -0.3, 0]} />;
     case 'goals':
       return (
         <>

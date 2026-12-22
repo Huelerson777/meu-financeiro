@@ -179,8 +179,12 @@ export default function ImportPage() {
         <Link href="/transactions" className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground transition-theme hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Transações
         </Link>
-        <PageTitle3D kind="import">Importar extrato</PageTitle3D>
-        <p className="mt-1 text-sm text-muted-foreground">Suba o arquivo OFX ou CSV do banco, confira a prévia e importe só o que ainda não está no app.</p>
+        <PageTitle3D
+          kind="import"
+          subtitle="Suba o arquivo OFX ou CSV do banco, confira a prévia e importe só o que ainda não está no app."
+        >
+          Importar extrato
+        </PageTitle3D>
       </div>
 
       {done != null ? (
