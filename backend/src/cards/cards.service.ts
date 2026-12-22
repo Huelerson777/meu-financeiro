@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { CreateCardDto } from './dto/create-card.dto';
@@ -11,7 +12,8 @@ import { CreateCreditDto } from './dto/create-credit.dto';
 import { CreateRecurringPurchaseDto } from './dto/create-recurring-purchase.dto';
 import { UpdateRecurringPurchaseDto } from './dto/update-recurring-purchase.dto';
 import { KeyedSingleFlight } from '../common/utils/single-flight';
-import { parseDateOnly } from '../common/utils/date-only';
+import { todayInBrazil } from '../common/utils/brazil-date';
+import { parseDateOnly, toDateOnly } from '../common/utils/date-only';
 
 @Injectable()
 export class CardsService {
@@ -674,13 +676,15 @@ export class CardsService {
   /**
    * Paga uma parcela individual: debita o valor da conta escolhida e marca a
    * parcela como paga, guardando de qual conta saiu o dinheiro (pra permitir
-   * desfazer depois). Não afeta o limite do cartão — o limite já subiu
-   * inteiro no momento da compra.
+   * desfazer depois). Se for parcela de cartão, libera o limite que ela
+   * ocupava (a compra sobe o limite usado pelo valor total; cada pagamento
+   * devolve a sua parte). Parcelas fora do cartão usam o mesmo endpoint e não
+   * têm limite.
    */
   async payInstallment(installmentId: string, userId: string, dto: PayInstallmentDto) {
     const installment = await this.prisma.installment.findUnique({
       where: { id: installmentId },
-      include: { transaction: { select: { userId: true, description: true } } },
+      include: { transaction: { select: { userId: true, description: true, cardId: true } } },
     });
     if (!installment) throw new NotFoundException('Parcela não encontrada');
     if (installment.transaction.userId !== userId) {
@@ -709,9 +713,13 @@ export class CardsService {
       // inclusive o débito.
       const claimed = await tx.installment.updateMany({
         where: { id: installmentId, paid: false },
-        data: { paid: true, paidFromAccountId: dto.accountId, paidAt: dto.date ? parseDateOnly(dto.date) : new Date() },
+        data: { paid: true, paidFromAccountId: dto.accountId, paidAt: this.paymentDate(dto.date) },
       });
       if (claimed.count === 0) throw new BadRequestException('Esta parcela já está paga');
+
+      if (installment.transaction.cardId) {
+        await this.changeUsedLimit(tx, installment.transaction.cardId, -Number(installment.amount));
+      }
 
       return tx.installment.findUniqueOrThrow({ where: { id: installmentId } });
     });
@@ -724,7 +732,7 @@ export class CardsService {
   async unpayInstallment(installmentId: string, userId: string) {
     const installment = await this.prisma.installment.findUnique({
       where: { id: installmentId },
-      include: { transaction: { select: { userId: true } } },
+      include: { transaction: { select: { userId: true, cardId: true } } },
     });
     if (!installment) throw new NotFoundException('Parcela não encontrada');
     if (installment.transaction.userId !== userId) {
@@ -752,6 +760,10 @@ export class CardsService {
       });
       if (claimed.count === 0) throw new BadRequestException('Esta parcela ainda não está paga');
 
+      if (installment.transaction.cardId) {
+        await this.changeUsedLimit(tx, installment.transaction.cardId, Number(installment.amount));
+      }
+
       return tx.installment.findUniqueOrThrow({ where: { id: installmentId } });
     });
   }
@@ -765,7 +777,7 @@ export class CardsService {
 
     const installments = await this.prisma.installment.findMany({
       where: { id: { in: uniqueIds } },
-      include: { transaction: { select: { userId: true } } },
+      include: { transaction: { select: { userId: true, cardId: true } } },
     });
 
     if (installments.length !== uniqueIds.length) {
@@ -782,7 +794,7 @@ export class CardsService {
     if (!account) throw new NotFoundException('Conta não encontrada');
 
     const total = installments.reduce((acc, i) => acc + Number(i.amount), 0);
-    const paidAt = dto.date ? parseDateOnly(dto.date) : new Date();
+    const paidAt = this.paymentDate(dto.date);
 
     await this.prisma.$transaction(async (tx) => {
       await tx.account.update({
@@ -804,6 +816,14 @@ export class CardsService {
       if (claimed.count !== uniqueIds.length) {
         throw new BadRequestException('Uma ou mais parcelas selecionadas já estão pagas');
       }
+
+      // A seleção pode misturar cartões: cada um recebe de volta só a sua parte.
+      const paidByCard = new Map<string, number>();
+      for (const { transaction, amount } of installments) {
+        if (!transaction.cardId) continue;
+        paidByCard.set(transaction.cardId, (paidByCard.get(transaction.cardId) ?? 0) + Number(amount));
+      }
+      for (const [cardId, amount] of paidByCard) await this.changeUsedLimit(tx, cardId, -amount);
     });
 
     return { paidCount: installments.length, totalPaid: total };
@@ -844,7 +864,7 @@ export class CardsService {
     // Se o crédito for maior que as parcelas em aberto do mês, não há valor a
     // pagar (a sobra vira saldo credor pro próximo mês, não dinheiro de volta).
     const total = Math.max(0, installmentsTotal + creditsTotal);
-    const paidAt = dto.date ? parseDateOnly(dto.date) : new Date();
+    const paidAt = this.paymentDate(dto.date);
 
     await this.prisma.$transaction(async (tx) => {
       await tx.account.update({
@@ -866,10 +886,27 @@ export class CardsService {
       if (claimed.count !== openInstallments.length) {
         throw new BadRequestException('Esta fatura acabou de ser paga ou alterada. Atualize a tela e confira.');
       }
+
+      // Libera o valor líquido: os créditos do mês já tinham liberado a parte
+      // deles quando foram lançados (ver createCredit).
+      await this.changeUsedLimit(tx, cardId, -total);
     });
 
     return { paidCount: openInstallments.length, totalPaid: total };
   }
+
+  /** Soma `delta` ao limite usado do cartão (negativo libera limite). */
+  private async changeUsedLimit(tx: Prisma.TransactionClient, cardId: string, delta: number) {
+    const rounded = Math.round(delta * 100) / 100;
+    if (rounded === 0) return;
+    await tx.card.update({ where: { id: cardId }, data: { usedLimit: { increment: rounded } } });
+  }
+
+  /** Dia do pagamento: o informado ou, sem ele, hoje no Brasil (sem hora, como as demais datas). */
+  private paymentDate(date?: string): Date {
+    return parseDateOnly(date ?? todayInBrazil());
+  }
+
   /**
    * Busca as transações de uma compra pelo installmentGroupId. Compras à vista
    * (1 parcela) não têm grupo, então o identificador pode ser o id da própria
@@ -889,14 +926,15 @@ export class CardsService {
 
   /**
    * Exclui TODAS as parcelas de uma compra (mesmo installmentGroupId),
-   * de uma vez só, e devolve o valor total pro limite disponível do cartão.
+   * de uma vez só, e devolve ao limite a parte ainda em aberto (a paga já
+   * tinha sido liberada no pagamento).
    */
   async deletePurchase(installmentGroupId: string, userId: string) {
     const transactions = await this.findPurchaseTransactions(installmentGroupId, userId);
     if (transactions.length === 0) throw new NotFoundException('Compra não encontrada');
 
     const cardId = transactions[0].cardId!;
-    const totalAmount = transactions.reduce((acc, t) => acc + Number(t.amount), 0);
+    const openAmount = this.sumAmounts(transactions.filter((t) => !t.installments[0]?.paid));
     const refunds = this.collectPaidRefunds(transactions);
 
     await this.prisma.$transaction(async (tx) => {
@@ -906,10 +944,7 @@ export class CardsService {
       }
 
       await tx.transaction.deleteMany({ where: { id: { in: transactions.map((t) => t.id) }, userId } });
-      await tx.card.update({
-        where: { id: cardId },
-        data: { usedLimit: { decrement: totalAmount } },
-      });
+      await this.changeUsedLimit(tx, cardId, -openAmount);
     });
 
     return { deleted: transactions.length };
@@ -935,10 +970,15 @@ export class CardsService {
     return refunds;
   }
 
+  private sumAmounts(transactions: { amount: unknown }[]): number {
+    return Math.round(transactions.reduce((acc, t) => acc + Number(t.amount), 0) * 100) / 100;
+  }
+
   /**
-   * Edita uma compra parcelada inteira: apaga todas as parcelas antigas e
-   * recria com os novos dados (mais simples e seguro do que tentar ajustar
-   * parcela por parcela quando o número de parcelas pode até mudar).
+   * Edita uma compra parcelada. As parcelas já pagas são história: continuam
+   * pagas, com o mesmo valor, data e conta — só acompanham descrição,
+   * categoria e o "de N". Mudanças de valor, data ou número de parcelas
+   * recriam apenas as que estão em aberto, dividindo entre elas o que falta.
    */
   async updatePurchase(installmentGroupId: string, userId: string, dto: CreatePurchaseDto) {
     const existing = await this.findPurchaseTransactions(installmentGroupId, userId);
@@ -946,40 +986,106 @@ export class CardsService {
     await this.ensureCategoryOwnership(dto.categoryId, userId);
 
     const cardId = existing[0].cardId!;
-    const oldTotal = existing.reduce((acc, t) => acc + Number(t.amount), 0);
-    const refunds = this.collectPaidRefunds(existing);
-    const preservedExternalId = existing.find((t) => t.externalId)?.externalId ?? null;
-    const preservedRecurringId = existing.find((t) => t.cardRecurringPurchaseId)?.cardRecurringPurchaseId ?? null;
-
     const card = await this.prisma.card.findUnique({ where: { id: cardId } });
     if (!card) throw new NotFoundException('Cartão não encontrado');
 
-    const availableLimit = Number(card.limitAmount) - Number(card.usedLimit) + oldTotal;
-    if (dto.totalAmount > availableLimit) {
+    const count = dto.installmentsCount;
+    const numberOf = (t: (typeof existing)[number]) => t.installments[0]?.number ?? 1;
+    const paid = existing.filter((t) => t.installments[0]?.paid);
+    const open = existing.filter((t) => !t.installments[0]?.paid);
+    const groupId = existing[0].installmentGroupId ?? randomUUID();
+
+    // Compras antigas não têm purchaseDate; a tela mostra o primeiro vencimento no lugar.
+    const firstDate = existing.map((t) => t.date).sort((a, b) => a.getTime() - b.getTime())[0];
+    const currentDate = existing.find((t) => t.purchaseDate)?.purchaseDate ?? firstDate;
+    const sameDate = toDateOnly(currentDate) === dto.purchaseDate.slice(0, 10);
+    const sameTerms =
+      sameDate && count === existing.length && Math.round(dto.totalAmount * 100) === Math.round(this.sumAmounts(existing) * 100);
+
+    const details = (t: (typeof existing)[number]) => ({
+      description: `${dto.description} (${numberOf(t)}/${count})`,
+      categoryId: dto.categoryId ?? null,
+    });
+
+    if (sameTerms) {
+      await this.prisma.$transaction(async (tx) => {
+        for (const t of existing) await tx.transaction.update({ where: { id: t.id }, data: details(t) });
+      }, { timeout: 30_000 });
+      return { installmentGroupId: existing[0].installmentGroupId ?? existing[0].id };
+    }
+
+    const paidTotal = this.sumAmounts(paid);
+    const remaining = Math.round((dto.totalAmount - paidTotal) * 100) / 100;
+    const paidNumbers = new Set(paid.map(numberOf));
+    const openNumbers = Array.from({ length: count }, (_, i) => i + 1).filter((n) => !paidNumbers.has(n));
+
+    if (paid.length > 0) {
+      if (paid.some((t) => numberOf(t) > count)) {
+        throw new BadRequestException(
+          `A parcela ${Math.max(...paidNumbers)} já está paga, então a compra precisa ter pelo menos ${Math.max(...paidNumbers)} parcelas.`,
+        );
+      }
+      if (remaining < 0) {
+        throw new BadRequestException(
+          `As parcelas já pagas somam R$ ${paidTotal.toFixed(2)}. O valor total não pode ser menor que isso.`,
+        );
+      }
+      if (remaining > 0 && openNumbers.length === 0) {
+        throw new BadRequestException(
+          'Todas as parcelas já estão pagas. Desfaça um pagamento ou aumente o número de parcelas para mudar o valor.',
+        );
+      }
+      if (remaining === 0 && openNumbers.length > 0) {
+        throw new BadRequestException(
+          'As parcelas pagas já cobrem o valor total. Aumente o valor ou diminua o número de parcelas.',
+        );
+      }
+    }
+
+    const oldOpen = this.sumAmounts(open);
+    const availableLimit = Number(card.limitAmount) - Number(card.usedLimit) + oldOpen;
+    // Só barra quem aumenta a dívida: diminuir a compra é sempre permitido.
+    if (remaining > oldOpen && remaining > availableLimit) {
       throw new BadRequestException(
-        `Limite insuficiente. Disponível: R$ ${availableLimit.toFixed(2)}, compra: R$ ${dto.totalAmount.toFixed(2)}`,
+        `Limite insuficiente. Disponível: R$ ${availableLimit.toFixed(2)}, em aberto nesta compra: R$ ${remaining.toFixed(2)}`,
       );
     }
 
-    const installmentAmounts = this.splitAmount(dto.totalAmount, dto.installmentsCount);
+    const amounts = openNumbers.length > 0 ? this.splitAmount(remaining, openNumbers.length) : [];
     const purchaseDate = parseDateOnly(dto.purchaseDate);
-    const newGroupId = randomUUID();
+    // Sem mudança na data da compra, o vencimento de cada parcela em aberto fica
+    // onde está, mesmo que o fechamento do cartão tenha mudado desde a compra.
+    const currentDueDates = new Map(sameDate ? open.map((t) => [numberOf(t), t.date]) : []);
+    // Vínculos que impedem duplicar a compra depois: o externalId (Open
+    // Finance) faz a próxima sincronização reconhecer que ela já foi importada,
+    // e o da recorrência evita gerar outra cobrança no mês. Se estão numa
+    // parcela paga, ficam nela; se estão numa em aberto, passam para a nova.
+    const externalId = open.find((t) => t.externalId)?.externalId ?? null;
+    const recurringId = open.find((t) => t.cardRecurringPurchaseId)?.cardRecurringPurchaseId ?? null;
 
     return this.prisma.$transaction(async (tx) => {
-      // Parcelas já pagas: devolve o valor pra conta de onde saiu — a compra
-      // editada recria todas as parcelas em aberto do zero.
-      for (const [accountId, amount] of refunds) {
-        await tx.account.update({ where: { id: accountId }, data: { currentBalance: { increment: amount } } });
-      }
-
       // Apaga exatamente as transações encontradas (não "as do grupo"): compra
       // à vista importada do banco e cobrança recorrente não têm
       // installmentGroupId — o identificador é o id da própria transação —
       // e por grupo nada seria apagado, duplicando a compra na fatura.
-      await tx.transaction.deleteMany({ where: { id: { in: existing.map((t) => t.id) }, userId } });
+      // O filtro por parcela não paga protege de um pagamento feito em outra
+      // aba no meio da edição: a contagem não fecha e nada é gravado.
+      const removed = await tx.transaction.deleteMany({
+        where: { id: { in: open.map((t) => t.id) }, userId, installments: { none: { paid: true } } },
+      });
+      if (removed.count !== open.length) {
+        throw new BadRequestException('Esta compra acabou de ser alterada. Atualize a tela e confira.');
+      }
 
-      for (let i = 0; i < dto.installmentsCount; i++) {
-        const dueDate = this.calculateInstallmentDueDate(purchaseDate, card.closingDay, card.dueDay, i);
+      for (const t of paid) {
+        await tx.transaction.update({ where: { id: t.id }, data: { ...details(t), installmentGroupId: groupId, purchaseDate } });
+        await tx.installment.updateMany({ where: { transactionId: t.id }, data: { totalCount: count } });
+      }
+
+      for (const [i, number] of openNumbers.entries()) {
+        const dueDate =
+          currentDueDates.get(number) ??
+          this.calculateInstallmentDueDate(purchaseDate, card.closingDay, card.dueDay, number - 1);
 
         const transaction = await tx.transaction.create({
           data: {
@@ -988,39 +1094,27 @@ export class CardsService {
             categoryId: dto.categoryId,
             type: 'EXPENSE',
             status: 'PENDING',
-            description: `${dto.description} (${i + 1}/${dto.installmentsCount})`,
-            amount: installmentAmounts[i],
+            description: `${dto.description} (${number}/${count})`,
+            amount: amounts[i],
             date: dueDate,
             purchaseDate,
             isInstallment: true,
-            installmentGroupId: newGroupId,
-            // Vínculos que impedem duplicar a compra depois: o externalId
-            // (Open Finance) faz a próxima sincronização reconhecer que ela já
-            // foi importada, e o da recorrência evita gerar outra cobrança no mês.
-            ...(i === 0 ? { externalId: preservedExternalId, cardRecurringPurchaseId: preservedRecurringId } : {}),
+            installmentGroupId: groupId,
+            ...(i === 0 ? { externalId, cardRecurringPurchaseId: recurringId } : {}),
           },
         });
 
         await tx.installment.create({
-          data: {
-            transactionId: transaction.id,
-            number: i + 1,
-            totalCount: dto.installmentsCount,
-            amount: installmentAmounts[i],
-            dueDate,
-            paid: false,
-          },
+          data: { transactionId: transaction.id, number, totalCount: count, amount: amounts[i], dueDate, paid: false },
         });
       }
 
-      await tx.card.update({
-        where: { id: cardId },
-        data: { usedLimit: { increment: dto.totalAmount - oldTotal } },
-      });
+      await this.changeUsedLimit(tx, cardId, remaining - oldOpen);
 
-      return { installmentGroupId: newGroupId };
-    });
+      return { installmentGroupId: groupId };
+    }, { timeout: 30_000 });
   }
+
   private splitAmount(total: number, count: number): number[] {
     const base = Math.floor((total / count) * 100) / 100;
     const amounts = Array(count).fill(base);

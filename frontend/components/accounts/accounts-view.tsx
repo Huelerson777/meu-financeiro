@@ -13,6 +13,7 @@ import { formatCurrency } from '@/utils/currency';
 import { Story, Dim } from '@/components/ui/story';
 import { Money } from '@/components/dashboard/month-story';
 import { Modal, ModalCloseButton } from '@/components/ui/modal';
+import { ErrorState } from '@/components/ui/error-state';
 
 interface Account {
   id: string;
@@ -51,6 +52,9 @@ export function AccountsView() {
   const [currentIcon, setCurrentIcon] = useState<string | undefined>(undefined);
   const [includeInDashboard, setIncludeInDashboard] = useState(true);
 
+  const [loaded, setLoaded] = useState(false);
+  const failed = !loading && !loaded;
+
   const extractList = (rawResponse: any): Account[] => {
     if (!rawResponse) return [];
     if (Array.isArray(rawResponse)) return rawResponse;
@@ -65,13 +69,16 @@ export function AccountsView() {
       const response = await api.get('/accounts');
       const list = extractList(response.data);
       setAccounts(list);
-    } catch (err: any) {
-      console.error('Erro ao buscar contas:', err);
+      setLoaded(true);
+    } catch (err) {
+      // Com a lista na tela, ela fica; só avisa que não atualizou.
+      if (loaded) notifyError(err, 'atualizar suas contas');
     } finally {
       setLoading(false);
     }
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { fetchAccounts(); }, []);
 
   const handleOpenCreate = () => {
@@ -199,7 +206,7 @@ export function AccountsView() {
         <div className="max-w-3xl">
           {loading ? (
             <Skeleton className="h-9 w-[28rem] max-w-full rounded-lg" />
-          ) : accounts.length === 0 ? (
+          ) : failed ? null : accounts.length === 0 ? (
             <Story>
               Cadastre suas contas <Dim>para acompanhar saldos num lugar só.</Dim>
             </Story>
@@ -234,6 +241,8 @@ export function AccountsView() {
             <Skeleton key={i} className="h-[4.25rem] rounded-2xl" />
           ))}
         </div>
+      ) : failed ? (
+        <ErrorState what="suas contas" onRetry={() => { setLoading(true); fetchAccounts(); }} />
       ) : accounts.length === 0 ? (
         <EmptyState
           className="rounded-[1.375rem] border border-dashed border-border"

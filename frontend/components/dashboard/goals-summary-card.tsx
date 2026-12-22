@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatCurrency } from '@/utils/currency';
 import type { GoalsSummary } from '@/services/dashboard.service';
+import { parseDay } from '@/utils/date';
 
 /** Anel de progresso simples em SVG (sem biblioteca). */
 function Ring({ value }: { value: number }) {
@@ -107,7 +108,7 @@ export function GoalsSummaryCard({ summary, isLoading }: { summary?: GoalsSummar
                     <p className="mt-1 text-xs text-muted-foreground">
                       {formatCurrency(g.currentAmount)} de {formatCurrency(g.targetAmount)}
                       {left > 0 && ` · faltam ${formatCurrency(left)}`}
-                      {g.deadline ? ` · até ${new Date(g.deadline).toLocaleDateString('pt-BR')}` : ''}
+                      {g.deadline ? ` · até ${parseDay(g.deadline).toLocaleDateString('pt-BR')}` : ''}
                     </p>
                   </li>
                 );

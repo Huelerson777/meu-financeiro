@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { formatCurrency, formatCurrencyRound } from '@/utils/currency';
 import { cn } from '@/utils/cn';
 import { isMotionReduced } from '@/stores/motion-store';
+import { parseDay } from '@/utils/date';
 
 /**
  * Peças do topo do Início sem "caixinhas": o mês contado numa frase
@@ -105,7 +106,7 @@ export function MonthRiver({ month, year, series, openItems }: MonthRiverProps) 
   const dueByDay = new Map<number, number>();
   const openExpenses = (openItems ?? []).filter((i) => i.type === 'EXPENSE');
   const dueDay = (i: RiverOpenItem) => {
-    const d = new Date(i.dueDate).getDate();
+    const d = parseDay(i.dueDate).getDate();
     return Math.min(days, i.isOverdue || d <= lastDay ? lastDay + 1 : d);
   };
   if (lastDay < days) openExpenses.forEach((i) => dueByDay.set(dueDay(i), (dueByDay.get(dueDay(i)) ?? 0) + i.amount));

@@ -12,6 +12,8 @@ import { PurchaseModal } from './purchase-modal';
 import { RecurringPurchaseModal } from './recurring-purchase-modal';
 import { PaymentModal } from './payment-modal';
 import { CreditModal } from './credit-modal';
+import { parseDay } from '@/utils/date';
+import { ErrorState } from '@/components/ui/error-state';
 
 interface InvoiceItem {
   id: string;
@@ -48,6 +50,7 @@ interface Card {
 interface InvoiceModalProps {
   card: Card;
   onClose: () => void;
+  onRefresh?: () => void;
 }
 
 const MONTH_LABELS: Record<string, string> = {
@@ -111,10 +114,11 @@ function groupItemsByDay(items: InvoiceItem[]) {
   return groups;
 }
 
-export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
+export function InvoiceModal({ card, onClose, onRefresh }: InvoiceModalProps) {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   const fetchInvoices = () => {
     setLoading(true);
@@ -123,6 +127,9 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
         const raw = res.data;
         const list: Invoice[] = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : [];
         setInvoices(list);
+        // Pagar, editar ou excluir muda o limite usado mostrado na lista de cartões.
+        onRefresh?.();
+        setLoaded(true);
         const now = new Date();
         const currentKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
         // Prioriza a fatura em aberto mais próxima (a que o usuário ainda
@@ -132,7 +139,10 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
         const fallback = list.find((inv) => inv.month === currentKey) ?? list[0];
         setSelectedMonth((prev) => prev ?? (nextOpenInvoice ?? fallback)?.month ?? null);
       })
-      .catch(() => setInvoices([]))
+      .catch((err) => {
+        // Com a fatura na tela, ela fica; só avisa que não atualizou.
+        if (loaded) notifyError(err, 'atualizar a fatura');
+      })
       .finally(() => setLoading(false));
   };
 
@@ -263,6 +273,8 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
       description: name,
       totalAmount,
       installmentsCount: group.length,
+      paidAmount: group.reduce((acc, t) => acc + (t.paid ? Number(t.amount) : 0), 0),
+      paidCount: group.filter((t) => t.paid).length,
       // purchaseDate só existe pra compras lançadas depois desse campo existir;
       // pra compras antigas cai pro "date" (vencimento) como aproximação.
       purchaseDate: new Date(earliest.purchaseDate ?? earliest.date).toISOString().split('T')[0],
@@ -298,6 +310,8 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
 
         {loading ? (
           <SkeletonRows rows={4} label="Carregando fatura" className="px-1 py-4" />
+        ) : !loaded ? (
+          <ErrorState what="a fatura" onRetry={fetchInvoices} />
         ) : invoices.length === 0 ? (
           <p className="text-sm text-foreground text-center py-10">
             Nenhuma compra lançada neste cartão ainda.
@@ -445,7 +459,7 @@ export function InvoiceModal({ card, onClose }: InvoiceModalProps) {
                             {item.paid && item.paidFromAccountName && (
                               <span className="mt-1 text-xs text-foreground">
                                 Pago com {item.paidFromAccountName}
-                                {item.paidAt && ` em ${new Date(item.paidAt).toLocaleDateString('pt-BR')}`}
+                                {item.paidAt && ` em ${parseDay(item.paidAt).toLocaleDateString('pt-BR')}`}
                               </span>
                             )}
                           </div>

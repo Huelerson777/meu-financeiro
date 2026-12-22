@@ -64,9 +64,9 @@ export function SummaryCard({
               tone === 'danger' && 'text-danger',
             )}
           >
-            {formatCurrency(value ?? 0)}
+            {value === undefined ? <span aria-label="Valor indisponível">—</span> : formatCurrency(value)}
           </span>
-          {changePct != null && (
+          {value !== undefined && changePct != null && (
             <span
               className={cn(
                 'inline-flex w-fit items-center gap-0.5 text-xs font-medium',

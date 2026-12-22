@@ -3,6 +3,7 @@
 import { formatCurrency } from '@/utils/currency';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { Modal, ModalCloseButton } from '@/components/ui/modal';
+import { parseDay } from '@/utils/date';
 
 interface DetailTransaction {
   id: string;
@@ -61,7 +62,7 @@ export function TransactionDetailModal({
                   <div className="flex flex-col min-w-0">
                     <span className="text-sm font-medium text-foreground truncate">{t.description}</span>
                     <span className="text-xs text-muted-foreground">
-                      {new Date(t.date).toLocaleDateString('pt-BR')}
+                      {parseDay(t.date).toLocaleDateString('pt-BR')}
                       {t.account?.name ? ` · ${t.account.name}` : ''}
                     </span>
                     {t.category && (

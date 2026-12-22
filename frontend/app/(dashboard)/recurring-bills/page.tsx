@@ -10,6 +10,7 @@ import { formatCurrency } from '@/utils/currency';
 import { Modal, ModalCloseButton } from '@/components/ui/modal';
 
 import { PageTitle3D } from '@/components/three/page-title';
+import { ErrorState } from '@/components/ui/error-state';
 // Datas de vencimento não têm hora — usar toLocaleDateString (fuso local do
 // navegador) faria uma data salva como meia-noite UTC (produção roda em UTC)
 // aparecer com um dia a menos pra quem está no Brasil (UTC-3). Lê os
@@ -85,6 +86,8 @@ export default function RecurringBillsPage() {
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const failed = !loading && !loaded;
 
   // Modal: conta fixa
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -142,15 +145,20 @@ export default function RecurringBillsPage() {
     try {
       setLoading(true);
       const [billsRes, purchasesRes, accRes, catRes] = await Promise.all([
-        api.get('/recurring-bills').catch(() => ({ data: [] })),
-        api.get('/installment-purchases').catch(() => ({ data: [] })),
-        api.get('/accounts', { params: { limit: 100 } }).catch(() => ({ data: [] })),
-        api.get('/categories').catch(() => ({ data: [] })),
+        api.get('/recurring-bills'),
+        api.get('/installment-purchases'),
+        // Só alimentam o formulário: se falharem, a lista aparece mesmo assim.
+        api.get('/accounts', { params: { limit: 100 } }).catch(() => null),
+        api.get('/categories').catch(() => null),
       ]);
       setBills(extractList(billsRes.data));
       setPurchases(extractList(purchasesRes.data));
-      setAccounts(extractList(accRes.data));
-      setCategories(extractList(catRes.data));
+      if (accRes) setAccounts(extractList(accRes.data));
+      if (catRes) setCategories(extractList(catRes.data));
+      setLoaded(true);
+    } catch (err) {
+      // Com a lista na tela, ela fica; só avisa que não atualizou.
+      if (loaded) notifyError(err, 'atualizar suas contas fixas');
     } finally {
       setLoading(false);
     }
@@ -158,6 +166,7 @@ export default function RecurringBillsPage() {
 
   useEffect(() => {
     fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleOpenCreate = (type: 'EXPENSE' | 'INCOME' = 'EXPENSE') => {
@@ -249,9 +258,9 @@ export default function RecurringBillsPage() {
   };
 
   const handleEditPurchase = (p: InstallmentPurchase) => {
-    // A edição recria as parcelas do zero (as já pagas são reembolsadas antes),
-    // então o padrão é retomar exatamente de onde está: a próxima parcela em
-    // aberto. Se não sobrou nenhuma em aberto, não tem o que editar.
+    // A edição só muda as parcelas em aberto (as já pagas ficam como estão),
+    // então o padrão é começar da próxima em aberto. Se não sobrou nenhuma, não
+    // tem o que editar.
     const nextOpen = p.items.find((i) => !i.paid);
     if (!nextOpen) {
       notifyAlert('Este parcelamento já está totalmente quitado, não há parcelas em aberto pra editar.');
@@ -337,6 +346,10 @@ export default function RecurringBillsPage() {
         </button>
       </div>
 
+      {failed ? (
+        <ErrorState what="suas contas fixas" onRetry={fetchData} />
+      ) : (
+      <>
       <RecurringOverview bills={bills} purchases={purchases} loading={loading} onAddIncome={() => handleOpenCreate('INCOME')} />
 
       <h2 className="font-display mb-3 text-xl font-bold tracking-tight">Gerenciar</h2>
@@ -577,6 +590,8 @@ export default function RecurringBillsPage() {
           </>
         )}
       </div>
+      </>
+      )}
 
       {isModalOpen && (
         <Modal onClose={() => setIsModalOpen(false)} className="max-w-md p-6">
@@ -786,7 +801,7 @@ export default function RecurringBillsPage() {
                   />
                   <p className="text-xs text-foreground mt-1">
                     {editingGroupId
-                      ? 'Preenchido com a próxima parcela em aberto. Ajuste se precisar.'
+                      ? 'É a próxima em aberto. As que você já pagou não mudam.'
                       : 'Já está pagando? Coloque o nº da parcela atual (ex: 5)'}
                   </p>
                 </div>

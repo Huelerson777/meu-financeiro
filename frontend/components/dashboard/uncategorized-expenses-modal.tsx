@@ -8,6 +8,9 @@ import { api } from '@/services/api';
 import { useUncategorizedExpenses } from '@/hooks/use-dashboard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatCurrency } from '@/utils/currency';
+import { parseDay } from '@/utils/date';
+import { ErrorState } from '@/components/ui/error-state';
+import { failedToLoad } from '@/utils/query-state';
 
 
 interface CategoryOption {
@@ -32,7 +35,8 @@ interface Props {
 /** Lista os pagamentos do mês sem categoria e deixa vincular uma categoria a cada um. */
 export function UncategorizedExpensesModal({ month, year, onClose }: Props) {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useUncategorizedExpenses({ month, year });
+  const expensesQuery = useUncategorizedExpenses({ month, year });
+  const { data, isLoading } = expensesQuery;
   const [savingId, setSavingId] = useState<string | null>(null);
 
   const { data: categories = [] } = useQuery({
@@ -68,7 +72,9 @@ export function UncategorizedExpensesModal({ month, year, onClose }: Props) {
             <p className="mt-1 text-sm text-muted-foreground">
               {isLoading
                 ? 'Buscando despesas do mês…'
-                : items.length === 0
+                : failedToLoad(expensesQuery)
+                  ? 'Sem as despesas do mês'
+                  : items.length === 0
                   ? 'Tudo categorizado neste mês.'
                   : `${items.length} ${items.length === 1 ? 'pagamento' : 'pagamentos'} · ${formatCurrency(data?.total ?? 0)} fora do gráfico`}
             </p>
@@ -79,6 +85,8 @@ export function UncategorizedExpensesModal({ month, year, onClose }: Props) {
         <div className="overflow-y-auto p-5">
           {isLoading ? (
             <Skeleton className="h-40 rounded-xl" />
+          ) : failedToLoad(expensesQuery) ? (
+            <ErrorState compact what="as despesas do mês" onRetry={() => expensesQuery.refetch()} />
           ) : items.length === 0 ? (
             <div className="py-10 text-center text-sm text-muted-foreground">Nenhum pagamento sem categoria neste mês.</div>
           ) : (
@@ -88,7 +96,7 @@ export function UncategorizedExpensesModal({ month, year, onClose }: Props) {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{item.description}</p>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(item.date).toLocaleDateString('pt-BR')} · {item.source}
+                      {parseDay(item.date).toLocaleDateString('pt-BR')} · {item.source}
                       {item.kind === 'installment' && ' · parcela de cartão'}
                     </p>
                   </div>

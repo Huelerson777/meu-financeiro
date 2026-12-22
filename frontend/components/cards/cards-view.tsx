@@ -17,6 +17,7 @@ import { PurchaseModal } from '@/components/cards/purchase-modal';
 import { RecurringPurchaseModal } from '@/components/cards/recurring-purchase-modal';
 import { InvoiceModal } from '@/components/cards/invoice-modal';
 import { Modal, ModalCloseButton } from '@/components/ui/modal';
+import { ErrorState } from '@/components/ui/error-state';
 
 interface Card {
   id: string;
@@ -63,6 +64,9 @@ export function CardsView() {
   const [paymentAccountId, setPaymentAccountId] = useState<string>('');
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
 
+  const [loaded, setLoaded] = useState(false);
+  const failed = !loading && !loaded;
+
   const extractList = (raw: any): Card[] => {
     if (Array.isArray(raw)) return raw;
     if (Array.isArray(raw?.data)) return raw.data;
@@ -73,8 +77,10 @@ export function CardsView() {
     try {
       const res = await api.get('/cards');
       setCards(extractList(res.data));
-    } catch {
-      setCards([]);
+      setLoaded(true);
+    } catch (err) {
+      // Com a lista na tela, ela fica; só avisa que não atualizou.
+      if (loaded) notifyError(err, 'atualizar seus cartões');
     } finally {
       setLoading(false);
     }
@@ -171,7 +177,7 @@ export function CardsView() {
         <div className="max-w-3xl">
           {loading ? (
             <Skeleton className="h-9 w-[28rem] max-w-full rounded-lg" />
-          ) : cards.length === 0 ? (
+          ) : failed ? null : cards.length === 0 ? (
             <Story>
               Controle limites, fechamento e compras parceladas. <Dim>Cadastre seu primeiro cartão.</Dim>
             </Story>
@@ -196,6 +202,8 @@ export function CardsView() {
           <Skeleton className="h-40 rounded-xl" />
           <Skeleton className="h-40 rounded-xl" />
         </div>
+      ) : failed ? (
+        <ErrorState what="seus cartões" onRetry={() => { setLoading(true); fetchCards(); }} />
       ) : cards.length === 0 ? (
         <div className="rounded-[1.75rem] bg-foreground/[0.03] p-10 flex flex-col items-center text-center gap-3">
           <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
@@ -418,8 +426,9 @@ export function CardsView() {
       {/* Modal Fatura por Mês */}
       {invoiceCard && (
         <InvoiceModal
-          card={invoiceCard}
+          card={cards.find((c) => c.id === invoiceCard.id) ?? invoiceCard}
           onClose={() => setInvoiceCard(null)}
+          onRefresh={fetchCards}
         />
       )}
     </div>

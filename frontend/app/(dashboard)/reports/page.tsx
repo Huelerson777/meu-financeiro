@@ -17,10 +17,12 @@ import { SummaryCard } from '@/components/dashboard/summary-card';
 import { useCashFlowReport, useCategoryReport, useAccountStatement } from '@/hooks/use-reports';
 import { reportsService } from '@/services/reports.service';
 import { formatCurrency } from '@/utils/currency';
-import { toLocalISODate } from '@/utils/date';
+import { parseDay, toLocalISODate } from '@/utils/date';
 import { api } from '@/services/api';
 
 import { PageTitle3D } from '@/components/three/page-title';
+import { ErrorState } from '@/components/ui/error-state';
+import { failedToLoad } from '@/utils/query-state';
 interface AccountOption {
   id: string;
   name: string;
@@ -86,20 +88,27 @@ export default function ReportsPage() {
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
 
-  useEffect(() => {
+  const [accountsFailed, setAccountsFailed] = useState(false);
+
+  const loadAccounts = () => {
+    setAccountsFailed(false);
     api.get('/accounts').then((res) => {
       const raw = res.data;
       const list: AccountOption[] = Array.isArray(raw) ? raw : Array.isArray(raw?.data?.items) ? raw.data.items : [];
       setAccounts(list);
       if (list.length > 0) setSelectedAccountId((prev) => prev ?? list[0].id);
-    }).catch(() => setAccounts([]));
-  }, []);
+    }).catch(() => setAccountsFailed(true));
+  };
+  useEffect(loadAccounts, []);
 
-  const { data: cashFlow, isLoading: cashFlowLoading } = useCashFlowReport(range);
+  const cashFlowQuery = useCashFlowReport(range);
+  const { data: cashFlow, isLoading: cashFlowLoading } = cashFlowQuery;
   const { data: prevCashFlow } = useCashFlowReport(previousRange(range));
   const { data: expenseReport } = useCategoryReport({ ...range, type: 'EXPENSE' });
-  const { data: categoryReport, isLoading: categoryLoading } = useCategoryReport({ ...range, type: categoryType });
-  const { data: statement, isLoading: statementLoading } = useAccountStatement(selectedAccountId, range);
+  const categoryQuery = useCategoryReport({ ...range, type: categoryType });
+  const { data: categoryReport, isLoading: categoryLoading } = categoryQuery;
+  const statementQuery = useAccountStatement(selectedAccountId, range);
+  const { data: statement, isLoading: statementLoading } = statementQuery;
 
   const handleExport = async () => {
     setIsExporting(true);
@@ -171,6 +180,8 @@ export default function ReportsPage() {
         <CardContent className="h-72 pt-4">
           {cashFlowLoading ? (
             <SkeletonBlock label="Carregando fluxo de caixa" className="h-full w-full" />
+          ) : failedToLoad(cashFlowQuery) ? (
+            <ErrorState compact what="o fluxo de caixa" onRetry={() => cashFlowQuery.refetch()} />
           ) : !cashFlow || cashFlow.series.length === 0 ? (
             <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
               Nenhuma movimentação paga neste período.
@@ -208,6 +219,8 @@ export default function ReportsPage() {
         <CardContent>
           {cashFlowLoading ? (
             <SkeletonBlock label="Carregando gastos" className="h-48 w-full" />
+          ) : failedToLoad(cashFlowQuery) ? (
+            <ErrorState compact what="seus gastos" onRetry={() => cashFlowQuery.refetch()} />
           ) : !cashFlow || (cashFlow.totalIncome <= 0 && cashFlow.totalExpense <= 0) ? (
             <div className="h-48 flex items-center justify-center text-muted-foreground text-sm">
               Nenhuma movimentação paga neste período.
@@ -243,6 +256,8 @@ export default function ReportsPage() {
         <CardContent>
           {categoryLoading ? (
             <SkeletonBlock label="Carregando categorias" className="h-48 w-full" />
+          ) : failedToLoad(categoryQuery) ? (
+            <ErrorState compact what="as categorias" onRetry={() => categoryQuery.refetch()} />
           ) : !categoryReport || categoryReport.items.length === 0 ? (
             <div className="h-48 flex items-center justify-center text-muted-foreground text-sm">
               Nenhum lançamento com categoria neste período.
@@ -298,12 +313,14 @@ export default function ReportsPage() {
           </select>
         </CardHeader>
         <CardContent>
-          {!selectedAccountId ? (
+          {accountsFailed ? (
+            <ErrorState compact what="suas contas" onRetry={loadAccounts} />
+          ) : !selectedAccountId ? (
             <p className="text-sm text-muted-foreground text-center py-6">Nenhuma conta cadastrada.</p>
           ) : statementLoading ? (
             <SkeletonRows rows={4} label="Carregando extrato" />
           ) : !statement ? (
-            <p className="text-sm text-muted-foreground text-center py-6">Não foi possível carregar o extrato.</p>
+            <ErrorState compact what="o extrato" onRetry={() => statementQuery.refetch()} />
           ) : (
             <>
               <div className="flex justify-between items-center text-sm mb-3 px-1">
@@ -326,7 +343,7 @@ export default function ReportsPage() {
                     <tbody>
                       {statement.lines.map((line, idx) => (
                         <tr key={idx} className="border-b border-border/50 last:border-0">
-                          <td className="py-2 pr-3 whitespace-nowrap text-muted-foreground">{new Date(line.date).toLocaleDateString('pt-BR')}</td>
+                          <td className="py-2 pr-3 whitespace-nowrap text-muted-foreground">{parseDay(line.date).toLocaleDateString('pt-BR')}</td>
                           <td className="py-2 pr-3">
                             {line.description}
                             <span className="ml-2 text-xs text-muted-foreground">{line.kind}</span>

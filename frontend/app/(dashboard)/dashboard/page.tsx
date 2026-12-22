@@ -51,6 +51,8 @@ import { formatCurrency } from '@/utils/currency';
 import { api } from '@/services/api';
 import { fetchAllTransactions } from '@/services/transactions.service';
 import { useAuthStore } from '@/stores/auth-store';
+import { ErrorState } from '@/components/ui/error-state';
+import { failedToLoad } from '@/utils/query-state';
 
 // Saudação de acordo com o horário local do usuário
 function getGreeting() {
@@ -75,26 +77,36 @@ export default function DashboardPage() {
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
 
   // ITEM 4 — passa month/year para que o hook realmente filtre no backend
-  const { data, isLoading, refetch: refetchSummary } = useDashboardSummary({
-    month: selectedMonth,
-    year: selectedYear,
-  });
-  const { data: categoryData, isLoading: catLoading } = useDashboardExpensesByCategory({
-    month: selectedMonth,
-    year: selectedYear,
-  });
-  const {
-    data: paymentsStatus,
-    isLoading: paymentsLoading,
-    refetch: refetchPaymentsStatus,
-  } = useDashboardPaymentsStatus({ month: selectedMonth, year: selectedYear });
+  const summaryQuery = useDashboardSummary({ month: selectedMonth, year: selectedYear });
+  const { data, isLoading, refetch: refetchSummary } = summaryQuery;
+  const categoryQuery = useDashboardExpensesByCategory({ month: selectedMonth, year: selectedYear });
+  const { data: categoryData, isLoading: catLoading } = categoryQuery;
+  const paymentsQuery = useDashboardPaymentsStatus({ month: selectedMonth, year: selectedYear });
+  const { data: paymentsStatus, isLoading: paymentsLoading, refetch: refetchPaymentsStatus } = paymentsQuery;
   const prevDate = new Date(selectedYear, selectedMonth - 2, 1);
   const prevParams = { month: prevDate.getMonth() + 1, year: prevDate.getFullYear() };
   const { data: prevData } = useDashboardSummary(prevParams);
   const { data: prevCategoryData } = useDashboardExpensesByCategory(prevParams);
-  const { data: goalsSummary, isLoading: goalsLoading } = useGoalsSummary();
-  const { data: netWorthData, isLoading: netWorthLoading } = useNetWorthTrend(12);
-  const { data: accountsData, isLoading: accountsLoading } = useAccounts();
+  const goalsQuery = useGoalsSummary();
+  const { data: goalsSummary, isLoading: goalsLoading } = goalsQuery;
+  const netWorthQuery = useNetWorthTrend(12);
+  const { data: netWorthData, isLoading: netWorthLoading } = netWorthQuery;
+  const accountsQuery = useAccounts();
+  const { data: accountsData, isLoading: accountsLoading } = accountsQuery;
+
+  // Sem os números, dizer "nada lançado" ou "tudo em dia" seria mentira.
+  const retryFailed = () =>
+    [summaryQuery, categoryQuery, paymentsQuery, goalsQuery, netWorthQuery, accountsQuery]
+      .filter(failedToLoad)
+      .forEach((q) => q.refetch());
+  const orError = (query: { data: unknown; isLoading: boolean }, what: string, content: ReactNode) =>
+    failedToLoad(query) ? (
+      <Card>
+        <ErrorState compact what={what} onRetry={retryFailed} />
+      </Card>
+    ) : (
+      content
+    );
   const { hiddenIds: hiddenAccountIds, setHiddenIds: setHiddenAccountIds } = useHiddenAccountIds();
   const { limit: monthlyLimit, setLimit: setMonthlyLimit } = useMonthlyLimit();
   const { data: budgetList } = useBudgets(selectedMonth, selectedYear);
@@ -181,8 +193,10 @@ export default function DashboardPage() {
       // Dashboard; o filtro de status abaixo é só uma rede de segurança.
       const list = await fetchAllTransactions({ type, status: 'PAID', startDate, endDate });
       setAllTransactions(list.filter((t: any) => t.status === 'PAID'));
-    } catch {
+    } catch (err) {
       setAllTransactions([]);
+      setDetailModal(null);
+      notifyError(err, 'carregar os lançamentos');
     } finally {
       setTransactionsLoading(false);
     }
@@ -285,6 +299,9 @@ export default function DashboardPage() {
         />
       )}
 
+      {!isLoading && !paymentsLoading && (failedToLoad(summaryQuery) || failedToLoad(paymentsQuery)) ? (
+        <ErrorState what="o seu mês" onRetry={retryFailed} />
+      ) : (
       <InsightsHero
         isLoading={isLoading || paymentsLoading}
         month={selectedMonth}
@@ -311,6 +328,7 @@ export default function DashboardPage() {
         limit={monthlyLimit}
         onChangeLimit={setMonthlyLimit}
       />
+      )}
 
       {/* Cada widget abaixo pode ser ocultado em "Personalizar" e reordenado
           arrastando pelo ícone que aparece no canto ao passar o mouse. */}
@@ -355,10 +373,14 @@ export default function DashboardPage() {
               compareLabel="vs. mês anterior"
             />
           ),
-          paymentsStatus: <PaymentsStatusCard status={paymentsStatus} isLoading={paymentsLoading} onPay={setPayingItem} onSkip={handleSkipRecurring} />,
-          netWorth: <NetWorthCard points={netWorthData} isLoading={netWorthLoading} />,
-          goalsSummary: <GoalsSummaryCard summary={goalsSummary} isLoading={goalsLoading} />,
-          balanceChart: (
+          paymentsStatus: orError(
+            paymentsQuery,
+            'suas contas em aberto',
+            <PaymentsStatusCard status={paymentsStatus} isLoading={paymentsLoading} onPay={setPayingItem} onSkip={handleSkipRecurring} />,
+          ),
+          netWorth: orError(netWorthQuery, 'seu patrimônio', <NetWorthCard points={netWorthData} isLoading={netWorthLoading} />),
+          goalsSummary: orError(goalsQuery, 'suas metas', <GoalsSummaryCard summary={goalsSummary} isLoading={goalsLoading} />),
+          balanceChart: orError(summaryQuery, 'o resultado do mês', (
             <ResultCard
               income={data?.totalIncome ?? 0}
               expense={data?.totalExpense ?? 0}
@@ -367,10 +389,10 @@ export default function DashboardPage() {
               previousResult={prevData ? prevData.totalIncome - prevData.totalExpense : undefined}
               isLoading={isLoading}
             />
-          ),
-          yearlyChart: <YearlyChartCard year={selectedYear} data={monthlyFlow} />,
-          view3d: <View3DCard categories={categoryData} months={monthlyFlow} isLoading={isLoading || catLoading} />,
-          categoryChart: (
+          )),
+          yearlyChart: orError(summaryQuery, 'o gráfico do ano', <YearlyChartCard year={selectedYear} data={monthlyFlow} />),
+          view3d: orError(summaryQuery, 'a visão 3D', <View3DCard categories={categoryData} months={monthlyFlow} isLoading={isLoading || catLoading} />),
+          categoryChart: orError(categoryQuery, 'seus gastos por categoria', (
             <CategoryDonutCard
               data={categoryData}
               previous={prevCategoryData}
@@ -380,9 +402,9 @@ export default function DashboardPage() {
               year={selectedYear}
               onSelect={goToCategoryTransactions}
             />
-          ),
+          )),
           recentTransactions: <RecentTransactionsCard />,
-          accountBalances: (
+          accountBalances: orError(accountsQuery, 'suas contas', (
             <AccountBalancesCard
               allAccounts={accountsData?.items ?? []}
               accounts={sortedAccountBalances}
@@ -390,7 +412,7 @@ export default function DashboardPage() {
               onHide={hideAccountFromChart}
               onOpen={() => router.push('/accounts')}
             />
-          ),
+          )),
         };
 
         const visibleOrder = order.filter((key) => widgetContent[key] && key !== 'aiQuickAdd');

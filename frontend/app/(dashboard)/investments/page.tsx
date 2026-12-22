@@ -13,6 +13,10 @@ import { EditPositionModal } from '@/components/investments/edit-position-modal'
 import { Button } from '@/components/ui/button';
 
 import { PageTitle3D } from '@/components/three/page-title';
+import { parseDay } from '@/utils/date';
+import { ErrorState } from '@/components/ui/error-state';
+import { failedToLoad } from '@/utils/query-state';
+import { notifyError } from '@/utils/error-message';
 const CATEGORY_LABELS: Record<string, string> = {
   FIXED_INCOME: 'Renda fixa',
   STOCK: 'Ação',
@@ -64,14 +68,17 @@ function formatMonth(key: string) {
 export default function InvestmentsPage() {
   const [data, setData] = useState<ContributionsResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [isInvestModalOpen, setIsInvestModalOpen] = useState(false);
   const [editingPosition, setEditingPosition] = useState<InvestmentPosition | null>(null);
-  const { data: positions, isLoading: positionsLoading, refetch: refetchPositions } = useInvestmentPositions();
+  const positionsQuery = useInvestmentPositions();
+  const { data: positions, isLoading: positionsLoading, refetch: refetchPositions } = positionsQuery;
 
   const fetchContributions = () => {
     setLoading(true);
+    setFailed(false);
     const params: Record<string, string> = {};
     if (startDate) params.startDate = startDate;
     if (endDate) params.endDate = endDate;
@@ -79,13 +86,22 @@ export default function InvestmentsPage() {
     return api
       .get('/investments/contributions', { params })
       .then((res) => setData(res.data?.data ?? res.data))
-      .catch(() => setData(null))
+      .catch(() => {
+        // Outro período: o valor antigo não vale para o filtro novo.
+        setData(null);
+        setFailed(true);
+      })
       .finally(() => setLoading(false));
   };
 
   const handleDeletePosition = async (id: string, name: string) => {
     if (!(await confirmDialog(`Excluir "${name}"? Isso também remove o aporte associado.`))) return;
-    await investmentsService.deletePosition(id);
+    try {
+      await investmentsService.deletePosition(id);
+    } catch (err) {
+      notifyError(err, 'excluir o investimento');
+      return;
+    }
     // Excluir a posição também exclui o aporte (Transfer) vinculado — precisa
     // atualizar os dois, não só a lista de posições.
     refetchPositions();
@@ -146,6 +162,8 @@ export default function InvestmentsPage() {
 
       {loading ? (
         <SkeletonRows rows={3} label="Carregando investimentos" className="py-4" />
+      ) : failed ? (
+        <ErrorState what="seus investimentos" onRetry={() => { fetchContributions(); refetchPositions(); }} />
       ) : !hasInvestmentAccount ? (
         <div className="rounded-[1.75rem] bg-foreground/[0.03] p-10 flex flex-col items-center text-center gap-3">
           <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
@@ -183,6 +201,8 @@ export default function InvestmentsPage() {
             </div>
             {positionsLoading ? (
               <SkeletonRows rows={3} label="Carregando posições" className="px-6 pb-4" />
+            ) : failedToLoad(positionsQuery) ? (
+              <ErrorState compact what="suas posições" onRetry={() => refetchPositions()} />
             ) : !positions || positions.length === 0 ? (
               <p className="text-sm text-foreground p-6 pt-0">
                 Nenhuma posição registrada ainda. Clique em &ldquo;Novo aporte&rdquo; e escolha &ldquo;Registrar ativo&rdquo;.
@@ -312,7 +332,7 @@ export default function InvestmentsPage() {
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold">{c.description || 'Aporte de Investimento'}</p>
                         <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                          {new Date(c.date).toLocaleDateString('pt-BR')} · {c.toAccountName}
+                          {parseDay(c.date).toLocaleDateString('pt-BR')} · {c.toAccountName}
                         </p>
                       </div>
                       <p className="font-num shrink-0 text-base font-bold text-primary">{formatCurrency(c.amount)}</p>
@@ -332,7 +352,7 @@ export default function InvestmentsPage() {
                     {data!.contributions.map((c) => (
                       <tr key={c.id} className="border-b border-border">
                         <td className="px-6 py-3 text-foreground">
-                          {new Date(c.date).toLocaleDateString('pt-BR')}
+                          {parseDay(c.date).toLocaleDateString('pt-BR')}
                         </td>
                         <td className="px-6 py-3">
                           {c.description || 'Aporte de Investimento'}

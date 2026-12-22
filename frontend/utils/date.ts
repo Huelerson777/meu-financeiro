@@ -17,3 +17,16 @@ export function toLocalISODate(date: Date): string {
 export function todayLocalISO(now: Date = new Date()): string {
   return toLocalISODate(now);
 }
+
+/**
+ * O dia de uma data da API, como meia-noite no fuso do navegador.
+ *
+ * Vencimentos e lançamentos não têm hora: a API os manda como meia-noite UTC.
+ * `new Date(iso)` lê isso como 21h do dia anterior no Brasil e a tela mostra
+ * um dia a menos. Para momentos de verdade (última sincronização, criação),
+ * continue usando `new Date`.
+ */
+export function parseDay(iso: string): Date {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : new Date(iso);
+}

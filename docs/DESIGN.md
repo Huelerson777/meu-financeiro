@@ -139,6 +139,7 @@ Use estes antes de escrever markup novo.
 | `Modal` | todo diálogo | Ver abaixo. **Não crie overlays à mão.** |
 | `Story` + `Dim` + `Money` | frase do topo | `Dim` apaga o texto de ligação; `Money` anima o número. |
 | `EmptyState` | lista vazia | ícone + título + uma frase do que fazer + ação. |
+| `ErrorState` | a busca falhou e não há nada para mostrar | nunca use o vazio nesse caso. `what` completa "Não deu para carregar …"; `compact` dentro de card. Se já havia dados na tela, mantenha e avise com `notifyError`. |
 | `Skeleton`, `SkeletonRows`, `SkeletonBlock` | carregando | Formato do conteúdo real, com `label` para leitor de tela. Nunca "Carregando...". |
 | `MonthSwitcher` | navegar meses | setas + mês clicável. |
 | `Ring` | progresso (meta, orçamento) | `warnAt`/`dangerAt` mudam a cor. |

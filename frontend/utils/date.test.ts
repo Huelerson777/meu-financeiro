@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { todayLocalISO, toLocalISODate } from './date';
+import { parseDay, todayLocalISO, toLocalISODate } from './date';
 
 // O vitest.config.ts fixa o fuso em America/Sao_Paulo, então estes testes pegam
 // a volta do toISOString() também no CI, que roda em UTC.
@@ -24,5 +24,16 @@ describe('todayLocalISO', () => {
 
   it('completa mês e dia com zero', () => {
     expect(todayLocalISO(new Date(2026, 0, 5, 8, 0))).toBe('2026-01-05');
+  });
+});
+
+describe('parseDay', () => {
+  it('o vencimento dia 1º continua dia 1º no Brasil', () => {
+    expect(toLocalISODate(parseDay('2026-12-01T00:00:00.000Z'))).toBe('2026-12-01');
+  });
+
+  it('serve para as datas gravadas ao meio-dia e para a data pura', () => {
+    expect(toLocalISODate(parseDay('2026-12-01T12:00:00.000Z'))).toBe('2026-12-01');
+    expect(toLocalISODate(parseDay('2026-12-01'))).toBe('2026-12-01');
   });
 });

@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { toDateOnly } from '../common/utils/date-only';
 import { CreateInstallmentPurchaseDto } from './dto/create-installment-purchase.dto';
 
 /**
@@ -29,11 +30,10 @@ export class InstallmentPurchasesService {
   }
 
   /**
-   * Edita um parcelamento inteiro: devolve o valor das parcelas já pagas
-   * pra conta de onde saiu, apaga tudo e recria do zero com os novos dados
-   * (mesma estratégia mais simples e segura já usada em
-   * CardsService.updatePurchase, em vez de tentar ajustar parcela por
-   * parcela quando o total ou a parcela inicial podem mudar).
+   * Edita um parcelamento. As parcelas já pagas continuam pagas, com o mesmo
+   * valor, vencimento e conta (só acompanham descrição, categoria e o "de N").
+   * As em aberto são recriadas a partir da parcela inicial informada, com o
+   * valor e o vencimento novos.
    */
   async update(installmentGroupId: string, userId: string, dto: CreateInstallmentPurchaseDto) {
     this.assertStartInstallment(dto);
@@ -47,27 +47,70 @@ export class InstallmentPurchasesService {
     if (dto.categoryId) await this.ensureCategoryOwnership(dto.categoryId, userId);
     if (dto.accountId) await this.ensureAccountOwnership(dto.accountId, userId);
 
-    const refunds = new Map<string, number>();
-    existing.forEach((t) => {
-      const installment = t.installments[0];
-      if (installment?.paid && installment.paidFromAccountId) {
-        refunds.set(
-          installment.paidFromAccountId,
-          (refunds.get(installment.paidFromAccountId) ?? 0) + Number(installment.amount),
-        );
-      }
-    });
+    const paid = existing.filter((t) => t.installments[0]?.paid);
+    const open = existing.filter((t) => !t.installments[0]?.paid);
+    const paidNumbers = new Set(paid.map((t) => t.installments[0].number));
+    const lastPaid = Math.max(0, ...paidNumbers);
+    if (lastPaid > dto.totalInstallments) {
+      throw new BadRequestException(
+        `A parcela ${lastPaid} já está paga, então o parcelamento precisa ter pelo menos ${lastPaid} parcelas.`,
+      );
+    }
 
-    const newGroupId = randomUUID();
-    return this.prisma.$transaction(async (tx) => {
-      for (const [accountId, amount] of refunds) {
-        await tx.account.update({ where: { id: accountId }, data: { currentBalance: { increment: amount } } });
-      }
-      await tx.transaction.deleteMany({ where: { installmentGroupId, userId } });
+    // Se o vencimento não mudou, cada parcela em aberto mantém o seu: recalcular
+    // a partir de 28/fev faria um parcelamento do dia 31 passar a vencer no 28.
+    const startNumber = dto.startInstallment ?? 1;
+    const first = open.find((t) => t.installments[0]?.number === startNumber);
+    const sameSchedule = first != null && toDateOnly(first.date) === dto.firstDueDate.slice(0, 10);
+    const currentDueDates = new Map(
+      sameSchedule ? open.map((t) => [t.installments[0]?.number, t.date] as const) : [],
+    );
+    const rows = this.buildSchedule(dto)
+      .filter((r) => !paidNumbers.has(r.number))
+      .map((r) => ({ ...r, dueDate: currentDueDates.get(r.number) ?? r.dueDate }));
 
-      const transactions = await this.createInstallments(tx, userId, dto, newGroupId);
-      return { installmentGroupId: newGroupId, transactions };
-    });
+    return this.prisma.$transaction(
+      async (tx) => {
+        // Uma parcela paga em outra aba no meio da edição não pode ser apagada:
+        // a contagem não fecha e nada é gravado.
+        const removed = await tx.transaction.deleteMany({
+          where: { id: { in: open.map((t) => t.id) }, userId, installments: { none: { paid: true } } },
+        });
+        if (removed.count !== open.length) {
+          throw new BadRequestException('Este parcelamento acabou de ser alterado. Atualize a tela e confira.');
+        }
+
+        for (const t of paid) {
+          await tx.transaction.update({
+            where: { id: t.id },
+            data: {
+              description: `${dto.description} (${t.installments[0].number}/${dto.totalInstallments})`,
+              categoryId: dto.categoryId ?? null,
+            },
+          });
+        }
+        await tx.installment.updateMany({
+          where: { transactionId: { in: paid.map((t) => t.id) } },
+          data: { totalCount: dto.totalInstallments },
+        });
+
+        const transactions = await this.createInstallments(tx, userId, dto, installmentGroupId, rows);
+        return { installmentGroupId, transactions };
+      },
+      { timeout: 30_000 },
+    );
+  }
+
+  /** Número e vencimento de cada parcela, da inicial até a última. */
+  private buildSchedule(dto: CreateInstallmentPurchaseDto) {
+    const startInstallment = dto.startInstallment ?? 1;
+    const firstDueDate = this.parseDateOnly(dto.firstDueDate);
+
+    const rows: { id: string; number: number; dueDate: Date }[] = [];
+    for (let number = startInstallment; number <= dto.totalInstallments; number++) {
+      rows.push({ id: randomUUID(), number, dueDate: this.addMonths(firstDueDate, number - startInstallment) });
+    }
+    return rows;
   }
 
   private assertStartInstallment(dto: CreateInstallmentPurchaseDto) {
@@ -92,16 +135,8 @@ export class InstallmentPurchasesService {
     userId: string,
     dto: CreateInstallmentPurchaseDto,
     installmentGroupId: string,
+    rows = this.buildSchedule(dto),
   ) {
-    const startInstallment = dto.startInstallment ?? 1;
-    const firstDueDate = this.parseDateOnly(dto.firstDueDate);
-
-    const rows = [];
-    for (let number = startInstallment; number <= dto.totalInstallments; number++) {
-      const offset = number - startInstallment;
-      rows.push({ id: randomUUID(), number, dueDate: this.addMonths(firstDueDate, offset) });
-    }
-
     await tx.transaction.createMany({
       data: rows.map((r) => ({
         id: r.id,
@@ -179,12 +214,10 @@ export class InstallmentPurchasesService {
     });
 
     return Array.from(groups.values()).map((g) => {
-      // A parcela inicial pode ser > 1 (ex: começou a acompanhar na 5ª,
-      // porque as 4 anteriores já tinham sido pagas fora do sistema) — essas
-      // contam como pagas no progresso, mesmo sem ter uma Installment aqui.
-      const firstNumber = g.items.length > 0 ? Math.min(...g.items.map((i: any) => i.number ?? 1)) : 1;
-      const paidBeforeTracking = firstNumber - 1;
-      const paidCount = paidBeforeTracking + g.items.filter((i: any) => i.paid).length;
+      // Parcela sem registro aqui foi paga fora do sistema (ex: começou a
+      // acompanhar na 5ª): conta como paga. Por isso o progresso sai do que
+      // ainda está em aberto.
+      const paidCount = g.totalCount - g.items.filter((i: any) => !i.paid).length;
       const nextOpen = g.items.find((i: any) => !i.paid) ?? null;
       return {
         ...g,
