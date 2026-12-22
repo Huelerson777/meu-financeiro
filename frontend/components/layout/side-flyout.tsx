@@ -32,7 +32,10 @@ export function SideFlyout({ renderTrigger, children, width = 300 }: Props) {
   const [mounted, setMounted] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const timer = useRef<number>();
+  const timer = useRef<number | undefined>(undefined);
+  // Abriu só de passar o mouse: o clique que vem logo depois mantém aberto, em
+  // vez de fechar o que a pessoa acabou de pedir. O clique seguinte fecha.
+  const byHover = useRef(false);
   const id = useId();
 
   useEffect(() => setMounted(true), []);
@@ -95,15 +98,26 @@ export function SideFlyout({ renderTrigger, children, width = 300 }: Props) {
 
   const close = () => setOpen(false);
 
+  const hoverShow = () => {
+    if (!open) byHover.current = true;
+    show();
+  };
+  const toggle = () => {
+    const keep = byHover.current;
+    byHover.current = false;
+    if (open && !keep) setOpen(false);
+    else show();
+  };
+
   return (
-    <div onPointerEnter={mouse(show)} onPointerLeave={mouse(() => hide(180))}>
+    <div onPointerEnter={mouse(hoverShow)} onPointerLeave={mouse(() => hide(180))}>
       {renderTrigger(
         {
           ref: trigger,
           'aria-expanded': open,
           'aria-haspopup': 'menu',
           'aria-controls': id,
-          onClick: () => (open ? setOpen(false) : show()),
+          onClick: toggle,
           onKeyDown: (e) => {
             if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
               e.preventDefault();

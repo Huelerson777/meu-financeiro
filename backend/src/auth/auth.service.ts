@@ -9,7 +9,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
 import { PrismaService } from '../common/prisma/prisma.service';
@@ -23,7 +23,7 @@ import { AttemptLimiter } from '../common/utils/attempt-limiter';
 import { escapeHtml } from '../common/utils/escape-html';
 import { normalizeEmail } from '../common/utils/normalize-email';
 
-const ACCESS_EXPIRES_IN = process.env.JWT_EXPIRES_IN ?? '15m';
+const ACCESS_EXPIRES_IN = (process.env.JWT_EXPIRES_IN ?? '15m') as JwtSignOptions['expiresIn'];
 const REFRESH_EXPIRES_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 

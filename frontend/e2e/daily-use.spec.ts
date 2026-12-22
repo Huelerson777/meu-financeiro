@@ -127,6 +127,19 @@ test('voltar a uma tela mostra na hora o que já tinha carregado', async ({ page
   release();
 });
 
+test('submenu lateral aberto pelo mouse continua aberto no primeiro clique', async ({ page }) => {
+  await page.goto('/dashboard');
+  const trigger = page.getByRole('button', { name: /Planejar/ });
+  const item = page.getByRole('menuitem', { name: /^Metas/ });
+  await trigger.hover();
+  await expect(item).toBeVisible();
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await expect(item).toBeVisible();
+  await trigger.click();
+  await expect(item).toBeHidden();
+});
+
 test('Início avisa das contas atrasadas no topo', async ({ page }) => {
   await page.goto('/dashboard');
   await page.getByRole('link', { name: /contas? atrasadas?.*Ver e pagar/ }).click();

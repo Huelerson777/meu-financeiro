@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { LandingPage } from '@/components/landing/landing-page';
 
-// Quem já tem sessão nem chega aqui: o middleware manda "/" direto pro painel.
+// Quem já tem sessão nem chega aqui: o proxy.ts manda "/" direto pro painel.
 export const metadata: Metadata = {
   title: 'PouPay · Conte o que gastou, o PouPay organiza o resto',
   description:

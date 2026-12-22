@@ -14,7 +14,7 @@ import { useReducedMotion } from '@/stores/motion-store';
 // Regra única de movimento (preferência do app + sistema) — ver stores/motion-store.ts
 export { useReducedMotion };
 
-export function useInView(ref: RefObject<Element>, rootMargin = '120px') {
+export function useInView(ref: RefObject<Element | null>, rootMargin = '120px') {
   const [inView, setInView] = useState(false);
   useEffect(() => {
     const el = ref.current;
@@ -119,7 +119,7 @@ export function SceneCanvas({ className, alwaysOn, children, ...props }: SceneCa
   // (pulo + moedas) ou arrastar (girar) não mostrava nada. Uma ação do próprio
   // usuário liga os quadros enquanto ele interage e mais 2,5 s depois.
   const [interacting, setInteracting] = useState(false);
-  const idle = useRef<ReturnType<typeof setTimeout>>();
+  const idle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(idle.current), []);
   const wake = () => {
     if (!reduced) return;

@@ -14,7 +14,7 @@ const apiAdapter: AxiosAdapter = (config) =>
   respond(config, config.headers.Authorization === 'Bearer novo' ? 200 : 401, { ok: true });
 
 const logout = vi.fn();
-const refresh = vi.fn<Parameters<AxiosAdapter>, ReturnType<AxiosAdapter>>();
+const refresh = vi.fn<AxiosAdapter>();
 
 beforeEach(() => {
   logout.mockReset();

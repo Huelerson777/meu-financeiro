@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
-import type { GroupProps } from '@react-three/fiber';
+import type { ThreeElements } from '@react-three/fiber';
 import { Box3, Mesh, Vector3, type Object3D } from 'three';
 
 /*
@@ -18,7 +18,7 @@ export type ModelName = 'coin' | 'piggy' | 'wallet' | 'safe' | 'goldbars' | 'jar
 
 const url = (name: ModelName) => `/models/${name}.glb`;
 
-export function Model({ name, size = 2, ...props }: GroupProps & { name: ModelName; size?: number }) {
+export function Model({ name, size = 2, ...props }: ThreeElements['group'] & { name: ModelName; size?: number }) {
   // sem Draco/Meshopt: nada de decodificador baixado de CDN ou WebAssembly
   const { scene } = useGLTF(url(name), false, false);
   const object = useMemo(() => {

@@ -45,7 +45,7 @@ gestao-financeira-saas/
 │   │   ├── (auth)/         # login, registro, esqueci/redefinir senha
 │   │   └── (dashboard)/    # dashboard, contas, transações, cartões,
 │   │                       # investimentos, metas, contas fixas, relatórios, config
-│   ├── middleware.ts       # roteamento de sessão no edge (ver docs/ARCHITECTURE.md)
+│   ├── proxy.ts            # roteamento de sessão no servidor (ver docs/ARCHITECTURE.md)
 │   ├── components/{ui,layout,dashboard,cards}
 │   ├── hooks/  services/  stores/  types/  utils/
 └── docs/              # Documentação detalhada

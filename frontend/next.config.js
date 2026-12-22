@@ -42,6 +42,9 @@ const proxyTarget = (process.env.API_PROXY_TARGET ?? '').replace(/\/+$/, '');
 
 const nextConfig = {
   poweredByHeader: false,
+  // Sem o AGENTS.md que o `next dev` cria sozinho: as instruções ficam no CLAUDE.md.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   async rewrites() {
     if (!proxyTarget) return [];
     return [{ source: '/api-proxy/:path*', destination: `${proxyTarget}/api/:path*` }];

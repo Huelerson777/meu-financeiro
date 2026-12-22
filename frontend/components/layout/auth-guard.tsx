@@ -25,7 +25,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     if (hasHydrated && !accessToken) {
       // Sem token mas com o cookie de sessão ainda presente (ex: localStorage
       // foi limpo, ou a chave usada pra persistir o Zustand mudou) o
-      // middleware manda de volta pra /dashboard achando que há sessão,
+      // proxy.ts manda de volta pra /dashboard achando que há sessão,
       // criando um loop de redirecionamento — precisa limpar aqui, não só
       // redirecionar.
       clearSessionCookie();

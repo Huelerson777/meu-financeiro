@@ -62,9 +62,9 @@ export const useAuthStore = create<AuthState>()(
     {
       name: 'poupay-auth',
       onRehydrateStorage: () => (state) => {
-        // Resincroniza o cookie do middleware com o que veio do localStorage
+        // Resincroniza o cookie do proxy.ts com o que veio do localStorage
         // — cobre o caso raro de alguém limpar só os cookies do navegador e
-        // manter o localStorage intacto (sem isso, o middleware acharia que
+        // manter o localStorage intacto (sem isso, o proxy.ts acharia que
         // não há sessão e prenderia o usuário em /login mesmo autenticado).
         if (state?.accessToken) setSessionCookie(state.rememberMe);
         state?.setHasHydrated(true);
