@@ -213,6 +213,8 @@ export class DashboardService {
           userId,
           status: 'PAID',
           cardId: null,
+          // Parcela paga (inclusive fora do cartão) já entra pela consulta de installments abaixo.
+          isInstallment: false,
           type: { in: ['INCOME', 'EXPENSE'] },
           accountId: { in: cashAccountIds },
           date: { gte: cutoff },
@@ -676,6 +678,8 @@ export class DashboardService {
               status: 'PAID',
               type: { in: ['INCOME', 'EXPENSE'] },
               accountId: { in: accountIds },
+              // Parcela paga já entra pela consulta de installments abaixo.
+              isInstallment: false,
               date: { gte: rangeStart },
             },
             select: { amount: true, type: true, date: true },

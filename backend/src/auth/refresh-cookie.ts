@@ -40,7 +40,11 @@ export function clearRefreshCookie(res: Response) {
   res.clearCookie(REFRESH_COOKIE_NAME, { path: cookiePath() });
 }
 
-/** Grava o cookie e, no modo cookie, tira o refreshToken do corpo. */
+/**
+ * Grava o cookie e, no modo cookie, tira o refreshToken do corpo. Sessão que
+ * chegou pelo cookie httpOnly também nunca volta no corpo, mesmo sem o header:
+ * senão bastaria um script na página omitir o header para ler o token.
+ */
 export function deliverTokens<T extends { refreshToken: string }>(
   req: Request,
   res: Response,
@@ -48,7 +52,7 @@ export function deliverTokens<T extends { refreshToken: string }>(
   days = 7,
 ): T | Omit<T, 'refreshToken'> {
   setRefreshCookie(res, tokens.refreshToken, days);
-  if (!usesCookieTransport(req)) return tokens;
+  if (!usesCookieTransport(req) && !readRefreshCookie(req)) return tokens;
   const { refreshToken: _omit, ...rest } = tokens;
   return rest;
 }

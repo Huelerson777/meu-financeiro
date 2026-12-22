@@ -132,7 +132,8 @@ export class ReportsService {
     // saldo inicial revertendo o efeito líquido a partir do saldo atual.
     const [ownTx, incomingTransfers, cardPayments] = await Promise.all([
       this.prisma.transaction.findMany({
-        where: { userId, accountId, status: 'PAID', type: { in: ['INCOME', 'EXPENSE', 'TRANSFER'] }, date: { gte: start } },
+        // isInstallment: false — a parcela paga entra pela consulta de installments, na data do pagamento.
+        where: { userId, accountId, status: 'PAID', isInstallment: false, type: { in: ['INCOME', 'EXPENSE', 'TRANSFER'] }, date: { gte: start } },
         select: { description: true, amount: true, type: true, date: true },
       }),
       this.prisma.transfer.findMany({
@@ -141,7 +142,7 @@ export class ReportsService {
       }),
       this.prisma.installment.findMany({
         where: { paidFromAccountId: accountId, paidAt: { gte: start } },
-        include: { transaction: { select: { description: true } } },
+        include: { transaction: { select: { description: true, cardId: true } } },
       }),
     ]);
 
@@ -160,9 +161,9 @@ export class ReportsService {
       })),
       ...cardPayments.map((i) => ({
         date: i.paidAt!,
-        description: `Pagamento fatura: ${i.transaction.description}`,
+        description: i.transaction.cardId ? `Pagamento fatura: ${i.transaction.description}` : i.transaction.description,
         amount: -Number(i.amount),
-        kind: 'Pagamento de fatura',
+        kind: i.transaction.cardId ? 'Pagamento de fatura' : 'Parcela',
       })),
     ];
 

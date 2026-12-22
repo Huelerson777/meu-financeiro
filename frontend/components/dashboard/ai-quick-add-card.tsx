@@ -118,6 +118,7 @@ export function AiQuickAddCard({ onSuccess, variant = 'card' }: { onSuccess?: ()
           toAccountId: draft.toAccountId,
           amount: draft.amount,
           description: draft.description || (draft.type === 'INVESTMENT' ? 'Aporte de Investimento' : 'Transferência entre contas'),
+          date: `${draft.date}T12:00:00.000Z`,
         });
       } else if (target === 'card') {
         if (!draft.cardId) throw new Error('Selecione um cartão.');

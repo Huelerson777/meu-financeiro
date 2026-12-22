@@ -303,7 +303,14 @@ function TransactionsPageContent() {
     return rawResponse?.data?.meta ?? rawResponse?.meta ?? null;
   };
 
+  // Só a busca mais recente vale: a resposta atrasada de uma busca com filtros
+  // antigos não pode trocar a lista que já está na tela.
+  const lastFetchRef = useRef(0);
+  const editingIdRef = useRef(editingId);
+  editingIdRef.current = editingId;
+
   const fetchData = async () => {
+    const fetchId = ++lastFetchRef.current;
     try {
       setLoading(true);
 
@@ -322,6 +329,8 @@ function TransactionsPageContent() {
         api.get('/cards').catch(() => ({ data: [] })),
       ]);
 
+      if (fetchId !== lastFetchRef.current) return;
+
       const transList = extractList(transRes.data);
       const accList = extractList(accRes.data);
       const catList = extractList(catRes.data);
@@ -334,15 +343,21 @@ function TransactionsPageContent() {
       setTotalPages(transMeta?.totalPages ?? 1);
       setTotal(transMeta?.total ?? transList.length);
 
-      if (accList.length > 0 && !accountId && !editingId) {
-        setAccountId(defaultAccount<AccountOption>(accList).id);
+      // Conta padrão só se nada foi escolhido ATÉ AGORA (a pessoa pode ter
+      // aberto o formulário enquanto a busca estava no ar).
+      if (accList.length > 0 && !editingIdRef.current) {
+        setAccountId((current) => current || defaultAccount<AccountOption>(accList).id);
       }
     } catch (err) {
       console.error('Erro geral ao carregar dados:', err);
     } finally {
-      setLoading(false);
+      if (fetchId === lastFetchRef.current) setLoading(false);
     }
   };
+  // Para quem chama depois de uma espera (sync): usa os filtros atuais, não os
+  // do momento em que a espera começou.
+  const fetchDataRef = useRef(fetchData);
+  fetchDataRef.current = fetchData;
 
   useEffect(() => {
     fetchData();
@@ -352,11 +367,22 @@ function TransactionsPageContent() {
   // Gera (de forma idempotente) o lançamento pendente do mês corrente pra
   // cada conta fixa ativa, assim que a tela é aberta.
   useEffect(() => {
-    api.post('/recurring-bills/sync').then(() => fetchData()).catch(() => {});
+    api.post('/recurring-bills/sync').then(() => fetchDataRef.current()).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // O que estava digitado quando o formulário abriu, para saber se fechar
+  // descartaria alguma coisa.
+  const openedWithRef = useRef({ description: '', amount: '', date: '' });
+  const confirmDiscard = () => {
+    const opened = openedWithRef.current;
+    if (description === opened.description && amount === opened.amount && date === opened.date) return true;
+    return confirmDialog(editingId ? 'Descartar as alterações deste lançamento?' : 'Descartar este lançamento?', true);
+  };
+
   const handleOpenCreate = () => {
+    const today = todayLocalISO();
+    openedWithRef.current = { description: '', amount: '', date: today };
     setEditingId(null);
     setEditingTransferId(null);
     setDescription('');
@@ -368,7 +394,7 @@ function TransactionsPageContent() {
     setDestinationAccountId('');
     setCardId('');
     setInstallmentsCount(1);
-    setDate(todayLocalISO());
+    setDate(today);
     if (accounts.length > 0) setAccountId(defaultAccount(accounts).id);
     setIsModalOpen(true);
   };
@@ -383,6 +409,11 @@ function TransactionsPageContent() {
   }, [searchParams]);
 
   const handleEdit = (t: Transaction) => {
+    openedWithRef.current = {
+      description: t.description,
+      amount: t.amount.toString(),
+      date: new Date(t.date).toISOString().split('T')[0],
+    };
     if (t.type === 'TRANSFER') {
       if (!t.transfer?.id) {
         notifyAlert(
@@ -420,7 +451,11 @@ function TransactionsPageContent() {
   };
 
   const handleDelete = async (t: Transaction): Promise<boolean> => {
-    if (!(await confirmDialog(`Tem certeza que deseja excluir a transação "${t.description}"?`))) return false;
+    const isContribution = t.type === 'TRANSFER' && t.transfer?.toAccount?.type === 'INVESTMENT';
+    const question = isContribution
+      ? `Excluir o aporte "${t.description}"? O valor volta para a conta de origem e, se este aporte criou um ativo em Investimentos, o ativo sai junto.`
+      : `Tem certeza que deseja excluir a transação "${t.description}"?`;
+    if (!(await confirmDialog(question))) return false;
     try {
       if (t.type === 'TRANSFER') {
         if (!t.transfer?.id) {
@@ -500,10 +535,11 @@ function TransactionsPageContent() {
           toAccountId: destinationAccountId,
           amount: parsedAmount,
           description: description || (uiType === 'INVESTMENT' ? 'Aporte de Investimento' : 'Transferência entre contas'),
+          date: isoDate,
         };
 
         if (editingTransferId) {
-          await api.patch(`/accounts/transfer/${editingTransferId}`, { ...transferPayload, date: isoDate });
+          await api.patch(`/accounts/transfer/${editingTransferId}`, transferPayload);
         } else {
           await api.post('/accounts/transfer', transferPayload);
         }
@@ -873,7 +909,7 @@ function TransactionsPageContent() {
       {isModalOpen && (
         <Modal
           onClose={() => setIsModalOpen(false)}
-          closeOnBackdrop
+          confirmClose={confirmDiscard}
           className="flex max-h-[94dvh] max-w-lg flex-col overflow-hidden"
         >
             <div className="flex items-center justify-between gap-4 px-5 pt-4">

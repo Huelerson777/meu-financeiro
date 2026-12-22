@@ -522,7 +522,9 @@ export class TransactionsService {
    * Quem marcou a conta fixa como paga à mão ANTES de a sincronização do banco trazer o mesmo pagamento
    * fica com o gasto duas vezes (e o saldo da conta errado). Aqui funde cada par: mantém o lançamento do
    * banco (valor real), herda a conta fixa e a categoria do manual, e apaga o manual devolvendo o saldo.
-   * Só funde com valor praticamente igual (±R$ 1) e na mesma conta; `apply: false` só lista.
+   * Só funde com valor praticamente igual (±R$ 1), na mesma conta e com até 15 dias entre as datas: conta
+   * de valor fixo se repete todo mês, e sem esse limite o pagamento de um mês apagava o de outro.
+   * `apply: false` só lista.
    */
   async mergeManualRecurringWithBank(userId: string, opts: { accountId?: string; apply?: boolean } = {}) {
     const apply = opts.apply ?? true;
@@ -536,12 +538,17 @@ export class TransactionsService {
     const merged: { bank: string; manual: string; description: string; amount: number }[] = [];
     for (const b of bank) {
       const candidates = manual
-        .filter((m) => m.accountId === b.accountId && !taken.has(m.id) && Math.abs(Number(m.amount) - Number(b.amount)) <= 1)
+        .filter(
+          (m) =>
+            m.accountId === b.accountId &&
+            !taken.has(m.id) &&
+            Math.abs(Number(m.amount) - Number(b.amount)) <= 1 &&
+            Math.abs(m.date.getTime() - b.date.getTime()) <= 15 * 86400000,
+        )
         .map((m) => ({ ...m, amount: Number(m.amount) }));
       const match = pickRecurringMatch(
         { description: b.description, amount: Number(b.amount), type: b.type, date: b.date },
-        // pickRecurringMatch olha o lançamento pendente à frente da data do banco; aqui o manual pode estar dos dois lados.
-        candidates.map((c) => ({ ...c, date: new Date(Math.min(c.date.getTime(), b.date.getTime() + 15 * 86400000)) })),
+        candidates,
       );
       if (!match) continue;
       taken.add(match.id);
@@ -562,8 +569,10 @@ export class TransactionsService {
   }
 
   /**
-   * Descarta saídas do banco que são o pagamento de parcelas de cartão já baixadas no app: o valor bate
-   * com a soma das parcelas de um mesmo cartão pagas a partir desta conta, com até 3 dias de diferença.
+   * Descarta saídas do banco que são o pagamento de parcelas já baixadas no app, com até 3 dias de
+   * diferença. Cartão: o valor bate com a soma das parcelas do mesmo cartão pagas no mesmo dia (a fatura
+   * sai num débito só). Parcelamento fora do cartão (carro, consórcio): cada parcela é um débito próprio.
+   * Cada baixa descarta uma única saída: um segundo gasto de mesmo valor continua sendo importado.
    */
   private async withoutCardPaymentsAlreadyBooked<T extends { date: Date; amount: number }>(
     userId: string,
@@ -581,7 +590,7 @@ export class TransactionsService {
         paidAt: { gte: new Date(Math.min(...times) - 4 * DAY), lte: new Date(Math.max(...times) + 4 * DAY) },
         transaction: { userId },
       },
-      select: { amount: true, paidAt: true, transaction: { select: { cardId: true } } },
+      select: { id: true, amount: true, paidAt: true, transaction: { select: { cardId: true } } },
     });
     if (paid.length === 0) return rows;
 
@@ -589,7 +598,7 @@ export class TransactionsService {
     for (const i of paid) {
       if (!i.paidAt) continue;
       const day = i.paidAt.toISOString().slice(0, 10);
-      const key = `${i.transaction.cardId}|${day}`;
+      const key = i.transaction.cardId ? `${i.transaction.cardId}|${day}` : `parcela:${i.id}`;
       const g = groups.get(key) ?? { cents: 0, at: i.paidAt.getTime() };
       g.cents += Math.round(Number(i.amount) * 100);
       groups.set(key, g);
@@ -598,7 +607,13 @@ export class TransactionsService {
     return rows.filter((r) => {
       if (r.amount >= 0) return true;
       const cents = Math.round(Math.abs(r.amount) * 100);
-      return !booked.some((g) => g.cents === cents && Math.abs(g.at - r.date.getTime()) <= 3 * DAY);
+      const distance = (g: { at: number }) => Math.abs(g.at - r.date.getTime());
+      const [match] = booked
+        .filter((g) => g.cents === cents && distance(g) <= 3 * DAY)
+        .sort((a, b) => distance(a) - distance(b));
+      if (!match) return true;
+      booked.splice(booked.indexOf(match), 1);
+      return false;
     });
   }
 

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { CreateAccountDto } from './dto/create-account.dto';
@@ -186,14 +186,24 @@ export class AccountsRepository {
   /**
    * Exclui uma transferência: reverte o saldo nas duas contas e apaga o
    * registro (a transação visual vinculada é apagada em cascata).
+   *
+   * Se for um aporte que criou um ativo, o ativo sai junto: sozinho ele
+   * viraria um ativo "já possuía" (transferId nulo) e, ao ser excluído
+   * depois, descontaria o mesmo valor da conta pela segunda vez.
    */
   deleteTransfer(params: { id: string; fromId: string; toId: string; amount: number }) {
     const { id, fromId, toId, amount } = params;
 
     return this.prisma.$transaction(async (tx) => {
+      await tx.investment.deleteMany({ where: { transferId: id } });
+
+      // Apaga antes de mexer no saldo: num toque duplo, a segunda requisição
+      // não encontra mais a transferência e não devolve o valor de novo.
+      const deleted = await tx.transfer.deleteMany({ where: { id } });
+      if (deleted.count === 0) throw new NotFoundException('Transferência não encontrada');
+
       await tx.account.update({ where: { id: fromId }, data: { currentBalance: { increment: amount } } });
       await tx.account.update({ where: { id: toId }, data: { currentBalance: { decrement: amount } } });
-      await tx.transfer.delete({ where: { id } });
     });
   }
 

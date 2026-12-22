@@ -348,15 +348,20 @@ export class InvestmentsService {
     const position = await this.assertOwnership(id, userId);
 
     if (position.transferId) {
+      // Excluir a transferência já leva o ativo junto (ver deleteTransfer).
       await this.accountsService.removeTransfer(position.transferId, userId);
     } else {
       const invested = Number(position.quantity) * Number(position.averagePrice);
-      await this.prisma.account.update({
-        where: { id: position.accountId },
-        data: { currentBalance: { decrement: invested } },
+      await this.prisma.$transaction(async (tx) => {
+        // Só desconta se foi esta requisição que apagou (toque duplo).
+        const deleted = await tx.investment.deleteMany({ where: { id } });
+        if (deleted.count === 0) throw new NotFoundException('Posição não encontrada');
+        await tx.account.update({
+          where: { id: position.accountId },
+          data: { currentBalance: { decrement: invested } },
+        });
       });
     }
-    await this.prisma.investment.delete({ where: { id } });
 
     return { deleted: true };
   }

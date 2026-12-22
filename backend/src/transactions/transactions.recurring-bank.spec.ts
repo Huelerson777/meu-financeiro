@@ -110,4 +110,45 @@ describe('contas fixas x banco', () => {
     expect((await service.mergeManualRecurringWithBank('u')).merged).toBe(0);
     expect(tx.transaction.delete).not.toHaveBeenCalled();
   });
+
+  it('não funde pagamentos de meses diferentes, mesmo com o mesmo valor', async () => {
+    const { prisma, tx, service } = setup();
+    const bank = { id: 'b1', accountId: 'acc', type: 'EXPENSE', amount: 99.9, date: d('2026-08-10'), description: 'MHNET TELECOM', categoryId: null, recurringBillId: null };
+    const manual = { id: 'm1', accountId: 'acc', type: 'EXPENSE', amount: 99.9, date: d('2026-12-10'), description: 'Internet', categoryId: 'casa', recurringBillId: 'r1' };
+    for (const date of [d('2026-12-10'), d('2026-07-10')]) {
+      prisma.transaction.findMany.mockResolvedValueOnce([bank]).mockResolvedValueOnce([{ ...manual, date }]);
+      expect((await service.mergeManualRecurringWithBank('u')).merged).toBe(0);
+    }
+    expect(tx.transaction.delete).not.toHaveBeenCalled();
+    expect(tx.account.update).not.toHaveBeenCalled();
+  });
+
+  it('parcelas fora do cartão pagas no mesmo dia: cada débito do banco casa com a sua', async () => {
+    const { prisma, tx, service } = setup();
+    prisma.transaction.findMany.mockResolvedValue([]);
+    prisma.installment.findMany.mockResolvedValue([
+      { id: 'carro', amount: 900, paidAt: d('2026-12-10'), transaction: { cardId: null } },
+      { id: 'consorcio', amount: 400, paidAt: d('2026-12-10'), transaction: { cardId: null } },
+    ]);
+    const r = await service.importFromBank('u', 'acc', [
+      { externalId: 'pluggy:a', date: d('2026-12-10'), description: 'BOLETO BANCO X', amount: -900 },
+      { externalId: 'pluggy:b', date: d('2026-12-10'), description: 'BOLETO CONSORCIO', amount: -400 },
+    ]);
+    expect(r.created).toBe(0);
+    expect(tx.account.update).not.toHaveBeenCalled();
+  });
+
+  it('uma baixa descarta um débito só: outro gasto de mesmo valor é importado', async () => {
+    const { prisma, tx, service } = setup();
+    prisma.transaction.findMany.mockResolvedValue([]);
+    prisma.installment.findMany.mockResolvedValue([
+      { id: 'p', amount: 100, paidAt: d('2026-12-10'), transaction: { cardId: null } },
+    ]);
+    const r = await service.importFromBank('u', 'acc', [
+      { externalId: 'pluggy:pago', date: d('2026-12-10'), description: 'BOLETO', amount: -100 },
+      { externalId: 'pluggy:outro', date: d('2026-12-12'), description: 'MERCADO', amount: -100 },
+    ]);
+    expect(r.created).toBe(1);
+    expect(tx.transaction.create).toHaveBeenCalledWith({ data: expect.objectContaining({ externalId: 'pluggy:outro' }) });
+  });
 });
