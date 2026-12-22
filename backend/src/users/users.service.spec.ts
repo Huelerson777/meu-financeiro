@@ -17,7 +17,6 @@ describe('UsersService', () => {
     const repository: any = {
       findById: jest.fn().mockResolvedValue(user),
       findByEmail: jest.fn().mockResolvedValue(user),
-      findByWhatsappNumber: jest.fn().mockResolvedValue(null),
       update: jest.fn().mockImplementation((_id: string, data: object) => Promise.resolve({ ...user, ...data })),
       deleteWithAllData: jest.fn().mockResolvedValue([]),
     };
@@ -42,7 +41,11 @@ describe('UsersService', () => {
 
       const result = await service.updateProfile(userId, { email: 'novo@x.com', currentPassword: 'senha-atual' });
 
-      expect(repository.update).toHaveBeenCalledWith(userId, { email: 'novo@x.com', emailVerifiedAt: null });
+      expect(repository.update).toHaveBeenCalledWith(userId, {
+        email: 'novo@x.com',
+        emailVerifiedAt: null,
+        emailVerificationRequired: false,
+      });
       expect(result).not.toHaveProperty('passwordHash');
     });
 
@@ -53,6 +56,12 @@ describe('UsersService', () => {
 
       expect(repository.update).toHaveBeenCalledWith(userId, { name: 'Maria Silva', email: 'maria@x.com' });
     });
+  });
+
+  it('número de WhatsApp digitado no perfil é ignorado: só entra com prova de posse', async () => {
+    const { service, repository } = await build();
+    await service.updateProfile(userId, { name: 'Maria', whatsappNumber: '5511999990000' });
+    expect(repository.update).toHaveBeenCalledWith(userId, { name: 'Maria' });
   });
 
   describe('deleteAccount', () => {

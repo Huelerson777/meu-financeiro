@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { User, Lock, Palette, AlertTriangle, Tag, Plug } from 'lucide-react';
 import { api } from '@/services/api';
+import { WhatsappLink } from '@/components/settings/whatsapp-link';
 import { useAuthStore } from '@/stores/auth-store';
 import { Modal, ModalCloseButton } from '@/components/ui/modal';
 
@@ -43,7 +44,7 @@ export default function SettingsPage() {
   // Perfil
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [whatsappNumber, setWhatsappNumber] = useState('');
+  const [whatsappNumber, setWhatsappNumber] = useState<string | null>(null);
   const [profileSaving, setProfileSaving] = useState(false);
   // Trocar o e-mail exige a senha atual (o backend recusa sem ela).
   const [originalEmail, setOriginalEmail] = useState('');
@@ -110,7 +111,7 @@ export default function SettingsPage() {
       setName(user.name ?? '');
       setEmail(user.email ?? '');
       setOriginalEmail(user.email ?? '');
-      setWhatsappNumber(user.whatsappNumber ?? '');
+      setWhatsappNumber(user.whatsappNumber ?? null);
     }).catch(() => {});
 
     api.get('/settings').then((res) => {
@@ -173,7 +174,6 @@ export default function SettingsPage() {
       await api.patch('/users/me', {
         name,
         email,
-        whatsappNumber: whatsappNumber || undefined,
         ...(emailChanged ? { currentPassword: profilePassword } : {}),
       });
       setOriginalEmail(email.trim().toLowerCase());
@@ -269,16 +269,6 @@ export default function SettingsPage() {
                 </p>
               </div>
             )}
-            <div>
-              <label className="block text-sm font-medium mb-1">
-                WhatsApp <span className="text-xs font-normal text-foreground">(pra lançar transações por mensagem)</span>
-              </label>
-              <input
-                type="tel" placeholder="Ex: 5548999999999 (DDI+DDD+número, só dígitos)"
-                value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value.replace(/\D/g, ''))}
-                className="w-full h-11 px-3 border border-input rounded-md bg-transparent focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
-              />
-            </div>
             <div className="flex justify-end">
               <button
                 type="submit" disabled={profileSaving}
@@ -289,6 +279,8 @@ export default function SettingsPage() {
             </div>
           </form>
         </div>
+
+        <WhatsappLink number={whatsappNumber} onChange={setWhatsappNumber} />
 
         {/* Trocar Senha */}
         <div className="rounded-[1.75rem] bg-foreground/[0.03] p-6">

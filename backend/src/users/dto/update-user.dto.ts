@@ -1,6 +1,6 @@
 import { NormalizeEmail } from '../../common/utils/normalize-email';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsOptional, IsString, IsUrl, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsOptional, IsString, IsUrl, MaxLength, MinLength } from 'class-validator';
 
 export class UpdateUserDto {
   @ApiPropertyOptional()
@@ -27,8 +27,8 @@ export class UpdateUserDto {
   @IsUrl()
   avatarUrl?: string;
 
-  @ApiPropertyOptional({ description: 'Número do WhatsApp em formato internacional, só dígitos (ex: 5548999999999)' })
+  @ApiPropertyOptional({ deprecated: true, description: 'Ignorado. Vincule pelo código em POST /users/me/whatsapp' })
   @IsOptional()
-  @Matches(/^\d{10,15}$/, { message: 'whatsappNumber deve conter só dígitos com DDI e DDD, ex: 5548999999999' })
+  @IsString()
   whatsappNumber?: string;
 }

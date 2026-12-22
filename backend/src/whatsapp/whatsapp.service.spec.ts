@@ -82,12 +82,15 @@ function setup(options: { lastTx?: typeof LAST_TX | null } = {}) {
     }),
   };
 
+  const link = { redeem: jest.fn().mockResolvedValue(null), unlink: jest.fn().mockResolvedValue({}) };
+
   const service = new WhatsappService(
     prisma as any,
     transactions as any,
     categories as any,
     dashboard as any,
     reports as any,
+    link as any,
   );
   const create = jest.fn();
   (service as any).anthropic = { messages: { create } };
@@ -95,7 +98,7 @@ function setup(options: { lastTx?: typeof LAST_TX | null } = {}) {
   const send = (body: string) =>
     service.handleTwilioPayload({ From: 'whatsapp:+5549988048805', Body: body, NumMedia: '0' });
 
-  return { service, prisma, transactions, dashboard, reports, create, send };
+  return { service, prisma, transactions, dashboard, reports, link, create, send };
 }
 
 describe('WhatsappService — recibo com corrigir/desfazer', () => {
@@ -465,5 +468,29 @@ describe('WhatsappService — envio proativo', () => {
     const { service } = setup();
 
     expect(await service.sendProactiveMessage('5549988048805', 'resumo')).toBe(false);
+  });
+});
+
+describe('WhatsappService — vincular e desvincular', () => {
+  it('código de vínculo é respondido antes de tudo, mesmo de número desconhecido e sem chamar a IA', async () => {
+    const { send, prisma, link, create } = setup();
+    prisma.user.findFirst.mockResolvedValue(null);
+    link.redeem.mockResolvedValue('Pronto.');
+
+    await expect(send('POUPAY-ABCD-2345')).resolves.toEqual(['Pronto.']);
+    expect(link.redeem).toHaveBeenCalledWith('5549988048805', 'POUPAY-ABCD-2345');
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('"desvincular" solta o número sem chamar a IA; dentro de uma frase é mensagem comum', async () => {
+    const { send, link, create } = setup();
+    create.mockResolvedValue(textOnly('Ok'));
+
+    await expect(send(' Desvincular ')).resolves.toEqual([expect.stringContaining('não está mais vinculado')]);
+    expect(link.unlink).toHaveBeenCalledWith(USER.id);
+    expect(create).not.toHaveBeenCalled();
+
+    await send('desvincular o cartão');
+    expect(link.unlink).toHaveBeenCalledTimes(1);
   });
 });

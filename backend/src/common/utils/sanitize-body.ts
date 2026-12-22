@@ -5,6 +5,7 @@ const SENSITIVE_BODY_KEYS = new Set(
     'password',
     'currentPassword',
     'newPassword',
+    'signupToken',
     'confirmPassword',
     'token',
     'refreshToken',

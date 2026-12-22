@@ -15,6 +15,7 @@ import {
   todayInBrazil,
 } from './query-tools';
 import { isTranscriptionConfigured, transcribeAudio } from './transcription';
+import { WhatsappLinkService } from './whatsapp-link.service';
 import { digitsOnly, isValidTwilioSignature, phoneVariants } from './whatsapp-utils';
 import {
   RECEIPT_FOOTER,
@@ -74,6 +75,7 @@ export class WhatsappService {
     private categoriesService: CategoriesService,
     private dashboardService: DashboardService,
     private reportsService: ReportsService,
+    private linkService: WhatsappLinkService,
   ) {}
 
   /**
@@ -187,6 +189,12 @@ export class WhatsappService {
   private async handleIncomingMessage(message: IncomingMessage, reply: Reply) {
     const from = message.from;
 
+    const linkReply = message.type === 'text' ? await this.linkService.redeem(from, message.text) : null;
+    if (linkReply) {
+      await reply(from, linkReply);
+      return;
+    }
+
     // isActive: conta excluída/desativada não lança nem consulta nada pelo WhatsApp.
     const user = await this.prisma.user.findFirst({
       where: { whatsappNumber: { in: phoneVariants(from) }, isActive: true },
@@ -194,8 +202,14 @@ export class WhatsappService {
     if (!user) {
       await reply(
         from,
-        'Esse número não está vinculado a nenhuma conta PouPay. Cadastre-o em Configurações → Perfil no app.',
+        'Esse número não está vinculado a nenhuma conta PouPay. Vincule em Configurações → WhatsApp no app.',
       );
+      return;
+    }
+
+    if (/^\s*desvincular\s*$/i.test(message.text ?? '')) {
+      await this.linkService.unlink(user.id);
+      await reply(from, 'Pronto. Este número não está mais vinculado a nenhuma conta PouPay.');
       return;
     }
 
