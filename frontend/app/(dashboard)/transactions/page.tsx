@@ -7,12 +7,19 @@ import { effectiveDate, isEffectivelyPaid } from '@/utils/transaction-status';
 import { notifyAlert, confirmDialog } from '@/utils/notify';
 import React, { ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   X, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, CalendarRange, ChevronLeft, ChevronRight, ExternalLink,
   CreditCard, Plus, Search, SlidersHorizontal, Trash2, TrendingUp, Upload,
 } from 'lucide-react';
 import { api } from '@/services/api';
 import { parseDay, todayLocalISO } from '@/utils/date';
+import { useAccounts } from '@/hooks/use-accounts';
+import { useCategoryList, useList, useRefreshAll, useRefreshWarning, useSyncOnOpen } from '@/hooks/use-list';
+import { listOf } from '@/utils/api-list';
+import { failedToLoad } from '@/utils/query-state';
+import { QuickAccount } from '@/components/accounts/quick-account';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Chip } from '@/components/ui/chip';
@@ -197,11 +204,6 @@ function TransactionsPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [accounts, setAccounts] = useState<AccountOption[]>([]);
-  const [categories, setCategories] = useState<CategoryOption[]>([]);
-  const [loading, setLoading] = useState(true);
-
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -240,19 +242,16 @@ function TransactionsPageContent() {
 
   // Paginação
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
   const pageSize = 20;
 
   // Form State
   const [uiType, setUiType] = useState<'INCOME' | 'EXPENSE' | 'TRANSFER' | 'INVESTMENT'>('EXPENSE');
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
-  const [accountId, setAccountId] = useState('');
+  const [chosenAccountId, setAccountId] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [destinationAccountId, setDestinationAccountId] = useState('');
   // Compra no cartão direto pelo lançamento (antes só dava pela tela do cartão)
-  const [cards, setCards] = useState<CardOption[]>([]);
   const [cardId, setCardId] = useState('');
   const [installmentsCount, setInstallmentsCount] = useState(1);
   const [status, setStatus] = useState<'PAID' | 'PENDING'>('PAID');
@@ -288,103 +287,51 @@ function TransactionsPageContent() {
     setCategoryAutoSuggested(false);
   };
 
-  const extractList = (rawResponse: any) => {
-    if (!rawResponse) return [];
-    if (Array.isArray(rawResponse)) return rawResponse;
-    if (Array.isArray(rawResponse.data)) return rawResponse.data;
-    if (Array.isArray(rawResponse.items)) return rawResponse.items;
-    if (Array.isArray(rawResponse.accounts)) return rawResponse.accounts;
-    if (Array.isArray(rawResponse.data?.accounts)) return rawResponse.data.accounts;
-    if (Array.isArray(rawResponse.data?.items)) return rawResponse.data.items;
-    if (Array.isArray(rawResponse.data?.data)) return rawResponse.data.data;
-    return [];
+  // Cada combinação de filtros guarda a própria resposta: a de uma busca antiga
+  // que chega atrasada não troca a lista da busca atual. Enquanto a nova não
+  // chega, a anterior fica na tela, esmaecida.
+  const filters: Record<string, string | number> = {
+    page,
+    limit: pageSize,
+    ...(startDate ? { startDate } : {}),
+    ...(endDate ? { endDate } : {}),
+    ...(categoryFilter ? { categoryId: categoryFilter } : {}),
+    ...(typeFilters.length > 0 ? { type: typeFilters.join(',') } : {}),
+    ...(descriptionFilter ? { search: descriptionFilter } : {}),
+    ...(amountFilter ? { amount: amountFilter } : {}),
   };
+  const listQuery = useQuery({
+    queryKey: ['transactions', filters],
+    queryFn: () =>
+      api.get('/transactions', { params: filters }).then((r) => ({
+        items: listOf<Transaction>(r.data),
+        meta: r.data?.data?.meta ?? r.data?.meta ?? null,
+      })),
+    placeholderData: keepPreviousData,
+    refetchOnMount: 'always',
+  });
+  const transactions = listQuery.data?.items ?? [];
+  const totalPages = listQuery.data?.meta?.totalPages ?? 1;
+  const total = listQuery.data?.meta?.total ?? transactions.length;
+  const loading = listQuery.isLoading || listQuery.isPlaceholderData;
+  const failed = failedToLoad(listQuery);
+  useRefreshWarning(listQuery, 'atualizar seus lançamentos');
 
-  const extractMeta = (rawResponse: any) => {
-    return rawResponse?.data?.meta ?? rawResponse?.meta ?? null;
-  };
+  // Só alimentam o formulário: se falharem, a lista aparece mesmo assim.
+  const accountsQuery = useAccounts();
+  const accounts: AccountOption[] = accountsQuery.data?.items ?? [];
+  const categoriesQuery = useCategoryList<CategoryOption>();
+  const categories = categoriesQuery.data ?? [];
+  const cards = useList<CardOption>(['cards', 'summary'], '/cards').data ?? [];
+  const refreshAll = useRefreshAll();
 
-  // Só a busca mais recente vale: a resposta atrasada de uma busca com filtros
-  // antigos não pode trocar a lista que já está na tela.
-  const lastFetchRef = useRef(0);
-  const editingIdRef = useRef(editingId);
-  editingIdRef.current = editingId;
-
-  // Filtros da lista que está na tela, e se a busca atual falhou.
-  const loadedKeyRef = useRef<string | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [formDataFailed, setFormDataFailed] = useState(false);
-
-  const fetchData = async () => {
-    const fetchId = ++lastFetchRef.current;
-    const filtersKey = JSON.stringify([startDate, endDate, categoryFilter, typeFilters, descriptionFilter, amountFilter, page]);
-    try {
-      setLoading(true);
-      setFailed(false);
-
-      const transactionsParams: Record<string, string | number> = { page, limit: pageSize };
-      if (startDate) transactionsParams.startDate = startDate;
-      if (endDate) transactionsParams.endDate = endDate;
-      if (categoryFilter) transactionsParams.categoryId = categoryFilter;
-      if (typeFilters.length > 0) transactionsParams.type = typeFilters.join(',');
-      if (descriptionFilter) transactionsParams.search = descriptionFilter;
-      if (amountFilter) transactionsParams.amount = amountFilter;
-
-      const [transRes, accRes, catRes, cardRes] = await Promise.all([
-        api.get('/transactions', { params: transactionsParams }),
-        // Só alimentam o formulário: se falharem, a lista aparece mesmo assim e
-        // o que já estava carregado continua valendo.
-        api.get('/accounts').catch(() => null),
-        api.get('/categories').catch(() => null),
-        api.get('/cards').catch(() => null),
-      ]);
-
-      if (fetchId !== lastFetchRef.current) return;
-
-      const transList = extractList(transRes.data);
-      const transMeta = extractMeta(transRes.data);
-
-      setTransactions(transList);
-      loadedKeyRef.current = filtersKey;
-      const accList = accRes ? extractList(accRes.data) : [];
-      if (accRes) setAccounts(accList);
-      if (catRes) setCategories(extractList(catRes.data));
-      setFormDataFailed(!accRes || !catRes);
-      if (cardRes) setCards(extractList(cardRes.data));
-      setTotalPages(transMeta?.totalPages ?? 1);
-      setTotal(transMeta?.total ?? transList.length);
-
-      // Conta padrão só se nada foi escolhido ATÉ AGORA (a pessoa pode ter
-      // aberto o formulário enquanto a busca estava no ar).
-      if (accList.length > 0 && !editingIdRef.current) {
-        setAccountId((current) => current || defaultAccount<AccountOption>(accList).id);
-      }
-    } catch (err) {
-      if (fetchId !== lastFetchRef.current) return;
-      // Mesmos filtros: a lista na tela ainda vale, só avisa que não atualizou.
-      // Filtros novos: mostrar a lista antiga seria responder outra pergunta.
-      if (loadedKeyRef.current === filtersKey) notifyError(err, 'atualizar seus lançamentos');
-      else setFailed(true);
-    } finally {
-      if (fetchId === lastFetchRef.current) setLoading(false);
-    }
-  };
-  // Para quem chama depois de uma espera (sync): usa os filtros atuais, não os
-  // do momento em que a espera começou.
-  const fetchDataRef = useRef(fetchData);
-  fetchDataRef.current = fetchData;
-
-  useEffect(() => {
-    fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startDate, endDate, categoryFilter, typeFilters, descriptionFilter, amountFilter, page]);
+  // Conta padrão só enquanto nada foi escolhido (as contas podem chegar depois
+  // de o formulário abrir).
+  const accountId = chosenAccountId || (!editingId && accounts.length > 0 ? defaultAccount(accounts).id : '');
 
   // Gera (de forma idempotente) o lançamento pendente do mês corrente pra
   // cada conta fixa ativa, assim que a tela é aberta.
-  useEffect(() => {
-    api.post('/recurring-bills/sync').then(() => fetchDataRef.current()).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useSyncOnOpen('/recurring-bills/sync');
 
   // O que estava digitado quando o formulário abriu, para saber se fechar
   // descartaria alguma coisa.
@@ -410,7 +357,7 @@ function TransactionsPageContent() {
     setCardId('');
     setInstallmentsCount(1);
     setDate(today);
-    if (accounts.length > 0) setAccountId(defaultAccount(accounts).id);
+    setAccountId('');
     setIsModalOpen(true);
   };
 
@@ -484,7 +431,7 @@ function TransactionsPageContent() {
       } else {
         await api.delete(`/transactions/${t.id}`);
       }
-      fetchData();
+      refreshAll();
       return true;
     } catch (err: any) {
       // O backend explica quando a exclusão precisa ser feita em outro lugar (ex: compra no cartão).
@@ -514,7 +461,8 @@ function TransactionsPageContent() {
           categoryId: categoryId || undefined,
         });
         setIsModalOpen(false);
-        fetchData();
+        toast.success('Compra lançada no cartão.');
+        refreshAll();
       } catch (err: any) {
         notifyError(err, 'lançar a compra no cartão');
       } finally {
@@ -523,8 +471,9 @@ function TransactionsPageContent() {
       return;
     }
 
-    if (!accountId) {
-      notifyAlert('Selecione a conta de origem.');
+    // Num lançamento novo, a conta precisa ser uma das que aparecem para escolher.
+    if (!accountId || (!editingId && !sourceOptions.some((a) => a.id === accountId))) {
+      notifyAlert(isTransferForm ? 'Selecione a conta de origem.' : 'Escolha a conta deste lançamento.');
       return;
     }
 
@@ -564,7 +513,8 @@ function TransactionsPageContent() {
           amount: parsedAmount,
           type: uiType,
           accountId,
-          categoryId: categoryId || undefined,
+          // Na edição, null tira a categoria; sem o campo, a antiga ficaria.
+          categoryId: categoryId || (editingId ? null : undefined),
           status,
           date: isoDate,
         };
@@ -579,9 +529,11 @@ function TransactionsPageContent() {
       setIsModalOpen(false);
       setEditingId(null);
       setEditingTransferId(null);
-      fetchData();
+      toast.success(
+        editingId ? 'Alterações salvas.' : isTransferForm ? 'Transferência registrada.' : 'Lançamento salvo.',
+      );
+      refreshAll();
     } catch (err: any) {
-      
       notifyError(err, 'salvar o lançamento');
     } finally {
       setIsSubmitting(false);
@@ -646,10 +598,7 @@ function TransactionsPageContent() {
           </Link>
           <Button
             className="hidden lg:inline-flex"
-            onClick={() => {
-              fetchData();
-              handleOpenCreate();
-            }}
+            onClick={handleOpenCreate}
           >
             <Plus className="h-4 w-4" strokeWidth={2.2} />
             Novo lançamento
@@ -781,7 +730,7 @@ function TransactionsPageContent() {
           ))}
         </div>
       ) : failed ? (
-        <ErrorState what="seus lançamentos" onRetry={fetchData} />
+        <ErrorState what="seus lançamentos" onRetry={() => listQuery.refetch()} />
       ) : transactions.length === 0 ? (
         <EmptyState
           icon={ArrowLeftRight}
@@ -1002,8 +951,24 @@ function TransactionsPageContent() {
                         : undefined
                   }
                 >
-                  {accounts.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Cadastre uma conta em Contas para lançar.</p>
+                  {failedToLoad(accountsQuery) ? (
+                    <p className="text-sm text-warning">
+                      Não deu para carregar suas contas.{' '}
+                      <button type="button" onClick={() => accountsQuery.refetch()} className="tap-target font-semibold underline">
+                        Tentar de novo
+                      </button>
+                    </p>
+                  ) : accountsQuery.isLoading ? (
+                    <Skeleton className="h-9 w-40 rounded-full" />
+                  ) : sourceOptions.length === 0 ? (
+                    <QuickAccount
+                      reason={
+                        uiType === 'INCOME'
+                          ? 'Diga em qual conta o dinheiro entra. Você cria a conta aqui e continua o lançamento.'
+                          : 'Diga de qual conta o dinheiro sai. Você cria a conta aqui e continua o lançamento.'
+                      }
+                      onCreated={(id) => { setAccountId(id); setCardId(''); }}
+                    />
                   ) : (
                     sourceOptions.map((acc) => (
                       <Chip
@@ -1056,9 +1021,13 @@ function TransactionsPageContent() {
                 {isTransferForm && (
                   <FormRow label="Vai para">
                     {destinationOptions.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        {uiType === 'INVESTMENT' ? 'Crie uma conta de Investimento para receber o aporte.' : 'Você precisa de outra conta para transferir.'}
-                      </p>
+                      uiType === 'INVESTMENT' || accounts.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                          {uiType === 'INVESTMENT' ? 'Crie uma conta de Investimento para receber o aporte.' : 'Crie primeiro a conta de onde o dinheiro sai.'}
+                        </p>
+                      ) : (
+                        <QuickAccount reason="Para transferir, você precisa de outra conta. Crie aqui e continue." onCreated={setDestinationAccountId} />
+                      )
                     ) : (
                       destinationOptions.map((acc) => (
                         <Chip key={acc.id} active={destinationAccountId === acc.id} onClick={() => setDestinationAccountId(acc.id)} className="pl-1.5">
@@ -1078,7 +1047,7 @@ function TransactionsPageContent() {
                   >
                     {categories.length === 0 ? (
                       <p className="text-xs text-warning">
-                        {formDataFailed
+                        {failedToLoad(categoriesQuery)
                           ? 'Não deu para carregar suas categorias. Você pode lançar sem categoria e escolher depois.'
                           : 'Nenhuma categoria cadastrada. Você pode criar em Configurações.'}
                       </p>

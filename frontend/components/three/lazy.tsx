@@ -14,19 +14,29 @@ export const ExplorerScene = dynamic(() => import('./explorer-scene'), { ssr: fa
 export const DataScene = dynamic(() => import('./data-scene'), { ssr: false });
 export const YearlyRibbons = dynamic(() => import('./yearly-ribbons'), { ssr: false });
 export const PageScene = dynamic(() => import('./page-scene'), { ssr: false });
-export const ImmersiveBackground = dynamic(() => import('./immersive-bg'), { ssr: false });
 
 const AuthSceneInner = dynamic(() => import('./auth-scene'), { ssr: false });
+const ImmersiveBackgroundInner = dynamic(() => import('./immersive-bg'), { ssr: false });
 
-/** O painel verde do login só existe em telas grandes: no celular nem baixa o 3D. */
-export function AuthScene({ className }: { className?: string }) {
-  const [large, setLarge] = useState(false);
+/** Só vira true no navegador, depois de medir a tela: antes disso nada de 3D é pedido. */
+function useMinWidth(px: number) {
+  const [matches, setMatches] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const update = () => setLarge(mq.matches);
+    const mq = window.matchMedia(`(min-width: ${px}px)`);
+    const update = () => setMatches(mq.matches);
     update();
     mq.addEventListener('change', update);
     return () => mq.removeEventListener('change', update);
-  }, []);
-  return large ? <AuthSceneInner className={className} /> : null;
+  }, [px]);
+  return matches;
+}
+
+/** Fundo vivo das telas internas: no celular fica desligado, para poupar bateria. */
+export function ImmersiveBackground() {
+  return useMinWidth(768) ? <ImmersiveBackgroundInner /> : null;
+}
+
+/** O painel verde do login só existe em telas grandes: no celular nem baixa o 3D. */
+export function AuthScene({ className }: { className?: string }) {
+  return useMinWidth(1024) ? <AuthSceneInner className={className} /> : null;
 }

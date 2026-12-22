@@ -6,9 +6,10 @@ export class CreateTransactionDto {
   @IsString()
   accountId: string;
 
+  // Na edição, null limpa o campo (undefined deixa como está).
   @IsOptional()
   @IsString()
-  categoryId?: string;
+  categoryId?: string | null;
 
   // TRANSFER fica de fora de propósito: transferência nasce em POST
   // /accounts/transfer (que cria o Transfer e move o saldo das duas contas).

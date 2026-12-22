@@ -9,22 +9,30 @@ export class CreateRecurringBillDto {
   @MaxLength(200)
   description: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Na edição, null tira a categoria' })
   @IsOptional()
   @IsString()
-  categoryId?: string;
+  categoryId?: string | null;
 
-  @ApiPropertyOptional({ description: 'Conta padrão sugerida ao pagar (pode ser trocada na hora do pagamento)' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Conta padrão sugerida ao pagar (pode ser trocada na hora do pagamento). Na edição, null tira a conta',
+  })
   @IsOptional()
   @IsString()
-  accountId?: string;
+  accountId?: string | null;
 
-  @ApiPropertyOptional({ description: 'Valor padrão sugerido todo mês. Se vazio, usa o valor do último pagamento.' })
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description: 'Valor padrão sugerido todo mês. Se vazio (ou null na edição), usa o valor do último pagamento.',
+  })
   @IsOptional()
   @IsNumber()
   @Min(0)
   @Max(MAX_MONEY_AMOUNT)
-  defaultAmount?: number;
+  defaultAmount?: number | null;
 
   @ApiProperty({ description: 'Dia do vencimento (1-31)', example: 10 })
   @IsInt()

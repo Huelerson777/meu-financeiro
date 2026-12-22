@@ -18,10 +18,10 @@ export class CreateRecurringPurchaseDto {
   @Max(31)
   chargeDay!: number;
 
-  @ApiPropertyOptional({ description: 'Categoria da despesa' })
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Categoria da despesa. Na edição, null tira a categoria' })
   @IsOptional()
   @IsUUID()
-  categoryId?: string;
+  categoryId?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()

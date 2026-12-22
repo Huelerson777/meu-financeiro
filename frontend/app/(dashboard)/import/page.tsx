@@ -52,7 +52,7 @@ export default function ImportPage() {
 
   const { data: categories = [] } = useQuery({
     queryKey: ['categories'],
-    queryFn: () => api.get('/categories').then((r) => listOf(r.data) as CategoryItem[]).catch(() => [] as CategoryItem[]),
+    queryFn: () => api.get('/categories').then((r) => listOf(r.data) as CategoryItem[]),
   });
 
   const [accountId, setAccountId] = useState('');

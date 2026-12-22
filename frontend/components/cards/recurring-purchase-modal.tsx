@@ -55,7 +55,8 @@ export function RecurringPurchaseModal({ card, onClose, onSuccess, editingRecurr
         description,
         amount: parseFloat(amount || '0'),
         chargeDay: parseInt(chargeDay, 10),
-        categoryId: categoryId || undefined,
+        // null na edição tira a categoria; sem o campo, a antiga ficaria.
+        categoryId: categoryId || (editingRecurring ? null : undefined),
       };
 
       if (editingRecurring) {

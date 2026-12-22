@@ -39,7 +39,8 @@ export class GoalsService {
       where: { id },
       data: {
         ...dto,
-        deadline: dto.deadline ? new Date(dto.deadline) : undefined,
+        // null tira o prazo; sem o campo, o prazo fica como está.
+        deadline: dto.deadline ? new Date(dto.deadline) : dto.deadline === null ? null : undefined,
       },
     });
   }

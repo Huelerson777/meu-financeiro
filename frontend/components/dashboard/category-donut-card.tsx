@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { ArrowDownRight, ArrowUpRight, Tags } from 'lucide-react';
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip as RechartsTooltip } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { SingleValueTooltip } from '@/components/dashboard/chart-tooltips';
+import { CategoryPieChart } from '@/components/charts/lazy';
 import { UncategorizedExpensesModal } from '@/components/dashboard/uncategorized-expenses-modal';
 import { useUncategorizedExpenses } from '@/hooks/use-dashboard';
 import { formatCurrency } from '@/utils/currency';
@@ -63,16 +62,7 @@ export function CategoryDonutCard({ data, previous, budgets, isLoading, month, y
         ) : (
           <div className="grid items-center gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
             <div className="relative mx-auto h-52 w-52">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={slices} dataKey="value" nameKey="name" innerRadius={66} outerRadius={96} paddingAngle={2} cornerRadius={5} stroke="none">
-                    {slices.map((s, i) => (
-                      <Cell key={i} fill={s.color} />
-                    ))}
-                  </Pie>
-                  <RechartsTooltip content={<SingleValueTooltip />} />
-                </PieChart>
-              </ResponsiveContainer>
+              <CategoryPieChart slices={slices} />
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-xs text-muted-foreground">Gasto total</span>
                 <span className="font-num text-xl font-bold">{formatCurrency(total)}</span>

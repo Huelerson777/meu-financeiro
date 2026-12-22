@@ -76,7 +76,8 @@ test.describe('lançamentos', () => {
     const held = new Promise<void>((resolve) => (release = resolve));
     await page.route('**/recurring-bills/sync', async (route) => {
       await held;
-      await route.continue();
+      // A tela só busca de novo quando a sincronização gerou alguma coisa.
+      await route.fulfill({ json: { data: { generated: 1 } } });
     });
     await page.goto('/transactions');
     await page.getByRole('button', { name: 'Novo lançamento' }).first().click();

@@ -53,6 +53,16 @@ describe('GoalsService', () => {
     expect(prisma.goal.delete).not.toHaveBeenCalled();
   });
 
+  it('update: null tira o prazo e a falta do campo não mexe nele', async () => {
+    prisma.goal.findUnique.mockResolvedValue({ id: 'g1', userId });
+    prisma.goal.update.mockResolvedValue({});
+    await service.update('g1', userId, { deadline: null });
+    await service.update('g1', userId, { name: 'Viagem' });
+    await service.update('g1', userId, { deadline: '2026-12-31' });
+    const sent = prisma.goal.update.mock.calls.map((c: any) => c[0].data.deadline);
+    expect(sent).toEqual([null, undefined, new Date('2026-12-31')]);
+  });
+
   it('meta inexistente vira NotFound', async () => {
     prisma.goal.findUnique.mockResolvedValue(null);
     await expect(service.remove('g1', userId)).rejects.toThrow(NotFoundException);

@@ -5,6 +5,8 @@ import { notifyError } from '@/utils/error-message';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTheme } from 'next-themes';
+import { Segmented } from '@/components/ui/segmented';
 import { User, Lock, Palette, AlertTriangle, Tag, Plug } from 'lucide-react';
 import { api } from '@/services/api';
 import { WhatsappLink } from '@/components/settings/whatsapp-link';
@@ -57,9 +59,10 @@ export default function SettingsPage() {
   const [passwordSaving, setPasswordSaving] = useState(false);
 
   // Preferências
-  const [theme, setTheme] = useState('system');
-  const [currency, setCurrency] = useState('BRL');
-  const [prefsSaving, setPrefsSaving] = useState(false);
+  const { theme, setTheme } = useTheme();
+  // O tema só é conhecido no navegador; antes disso nada fica marcado.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   // Excluir conta
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -112,12 +115,6 @@ export default function SettingsPage() {
       setEmail(user.email ?? '');
       setOriginalEmail(user.email ?? '');
       setWhatsappNumber(user.whatsappNumber ?? null);
-    }).catch(() => {});
-
-    api.get('/settings').then((res) => {
-      const settings = res.data?.data ?? res.data;
-      setTheme(settings.theme ?? 'system');
-      setCurrency(settings.currency ?? 'BRL');
     }).catch(() => {});
 
     fetchCategories();
@@ -199,19 +196,6 @@ export default function SettingsPage() {
       notifyError(err, 'trocar a senha');
     } finally {
       setPasswordSaving(false);
-    }
-  };
-
-  const handleSavePreferences = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPrefsSaving(true);
-    try {
-      await api.patch('/settings', { theme, currency });
-      notifyAlert('Preferências salvas!');
-    } catch (err: any) {
-      notifyError(err, 'salvar as preferências');
-    } finally {
-      setPrefsSaving(false);
     }
   };
 
@@ -320,38 +304,21 @@ export default function SettingsPage() {
             <Palette className="w-5 h-5 text-primary" />
             <h2 className="text-lg font-semibold">Preferências</h2>
           </div>
-          <form onSubmit={handleSavePreferences} className="space-y-4">
-            <div>
-              <label htmlFor="settings-f5" className="block text-sm font-medium mb-1">Tema</label>
-              <select id="settings-f5"
-                value={theme} onChange={(e) => setTheme(e.target.value)}
-                className="w-full h-11 px-3 border border-input rounded-md bg-card focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
-              >
-                <option value="system">Automático (segue o sistema)</option>
-                <option value="light">Claro</option>
-                <option value="dark">Escuro</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="settings-f6" className="block text-sm font-medium mb-1">Moeda</label>
-              <select id="settings-f6"
-                value={currency} onChange={(e) => setCurrency(e.target.value)}
-                className="w-full h-11 px-3 border border-input rounded-md bg-card focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
-              >
-                <option value="BRL">Real (R$)</option>
-                <option value="USD">Dólar (US$)</option>
-                <option value="EUR">Euro (€)</option>
-              </select>
-            </div>
-            <div className="flex justify-end">
-              <button
-                type="submit" disabled={prefsSaving}
-                className="bg-primary hover:brightness-110 hover:-translate-y-px active:scale-[0.97] btn-sheen text-primary-foreground px-5 py-2 rounded-md text-sm font-medium transition disabled:opacity-50"
-              >
-                {prefsSaving ? 'Salvando...' : 'Salvar Preferências'}
-              </button>
-            </div>
-          </form>
+          <p className="mb-2 text-sm font-medium">Tema</p>
+          <Segmented
+            aria-label="Tema"
+            className="w-full sm:w-auto"
+            value={mounted ? theme ?? 'system' : ''}
+            onChange={setTheme}
+            options={[
+              { value: 'system', label: 'Automático' },
+              { value: 'light', label: 'Claro' },
+              { value: 'dark', label: 'Escuro' },
+            ]}
+          />
+          <p className="mt-2 text-xs text-muted-foreground">
+            Automático segue o tema do aparelho. A escolha vale só neste navegador.
+          </p>
         </div>
 
         {/* Categorias */}
