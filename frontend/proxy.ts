@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 // Mesmo nome do cookie criado em utils/session-cookie.ts — mantido como
-// string literal aqui (em vez de importado) porque middleware roda no
-// Edge Runtime e esse arquivo não precisa de mais nada de lá.
+// string literal aqui (em vez de importado) porque este arquivo roda no
+// servidor, antes da página, e não precisa de mais nada de lá.
 //
 // Isso NÃO é o mecanismo de autenticação real: é só um sinal de "este
-// navegador tem uma sessão" pra decidir rotas no edge, sem esperar o
+// navegador tem uma sessão" pra decidir rotas no servidor, sem esperar o
 // client hidratar o Zustand. Quem autentica de fato as chamadas de API é
 // o JWT validado pelo backend a cada request; o AuthGuard client-side
 // continua sendo a checagem definitiva (e desloga/limpa esse cookie se o
@@ -20,7 +20,7 @@ const PUBLIC_PATHS = ['/login', '/register', '/forgot-password', '/reset-passwor
 // "esconde de quem já tem sessão" usada pelas rotas de auth abaixo.
 const NEUTRAL_PATHS = ['/mcp/authorize'];
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (NEUTRAL_PATHS.some((p) => pathname.startsWith(p))) {

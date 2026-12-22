@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 /** Cada tela principal abre sem erro de JavaScript e mostra o título. */
 const PAGES: [string, RegExp][] = [
-  ['/dashboard', /Bom (dia|tarde|noite|madrugada)/],
+  ['/dashboard', /Bom dia|Boa (tarde|noite|madrugada)/],
   ['/transactions', /Transações/],
   ['/accounts', /Contas/],
   ['/cards', /Cartões/],

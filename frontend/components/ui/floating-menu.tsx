@@ -37,7 +37,10 @@ export function FloatingMenu({ renderTrigger, children, align = 'start', openOnH
   const wrap = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const closeTimer = useRef<number>();
+  const closeTimer = useRef<number | undefined>(undefined);
+  // Abriu só de passar o mouse: o clique que vem logo depois mantém aberto, em
+  // vez de fechar o que a pessoa acabou de pedir. O clique seguinte fecha.
+  const byHover = useRef(false);
   const id = useId();
 
   const close = useCallback(() => setOpen(false), []);
@@ -67,11 +70,18 @@ export function FloatingMenu({ renderTrigger, children, align = 'start', openOnH
   const hoverOpen = (e: React.PointerEvent) => {
     if (!openOnHover || e.pointerType !== 'mouse') return;
     window.clearTimeout(closeTimer.current);
+    if (!open) byHover.current = true;
     setOpen(true);
   };
   const hoverClose = (e: React.PointerEvent) => {
     if (!openOnHover || e.pointerType !== 'mouse') return;
     closeTimer.current = window.setTimeout(() => setOpen(false), 160);
+  };
+
+  const toggle = () => {
+    const keep = byHover.current;
+    byHover.current = false;
+    setOpen(!open || keep);
   };
 
   const moveFocus = (dir: 1 | -1) => {
@@ -108,7 +118,7 @@ export function FloatingMenu({ renderTrigger, children, align = 'start', openOnH
           'aria-expanded': open,
           'aria-haspopup': 'menu',
           'aria-controls': id,
-          onClick: () => setOpen((v) => !v),
+          onClick: toggle,
           onKeyDown: onTriggerKey,
           ref: trigger,
         },

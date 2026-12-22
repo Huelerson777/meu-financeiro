@@ -31,7 +31,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
+    <html data-scroll-behavior="smooth" lang="pt-BR" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
       <head>
         {/* aplica "animações pausadas" antes do primeiro desenho (ver motion-boot.ts) */}
         <script dangerouslySetInnerHTML={{ __html: motionBootScript }} />

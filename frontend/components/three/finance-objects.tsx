@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useRef } from 'react';
-import { useFrame, type GroupProps } from '@react-three/fiber';
+import { useFrame, type ThreeElements } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import { MathUtils, type Group, type Mesh } from 'three';
 import { chartShades, palette } from './palette';
@@ -16,6 +16,7 @@ import { useCardBackTexture, useCardFrontTexture, useCoinFaceTexture } from './t
  * destaque (moeda cai no cofrinho, cartão vira, barras crescem...).
  */
 
+type GroupProps = ThreeElements['group'];
 type ObjectProps = GroupProps & { active?: boolean; still?: boolean };
 
 const { damp } = MathUtils;
@@ -211,7 +212,7 @@ export function PiggyBank({ active, still, ...props }: ObjectProps) {
 
 const barHeights = [0.55, 0.85, 0.65, 1.1, 1.45];
 
-function Bar({ x, height, color, grow }: { x: number; height: number; color: string; grow: React.MutableRefObject<number> }) {
+function Bar({ x, height, color, grow }: { x: number; height: number; color: string; grow: React.RefObject<number> }) {
   const ref = useRef<Mesh>(null);
   useFrame(() => {
     if (!ref.current) return;

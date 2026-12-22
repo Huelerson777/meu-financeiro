@@ -67,9 +67,9 @@ O padrão de paginação/pesquisa/ordenação já está pronto e reutilizável e
 5. Se o refresh também falhar (refresh token revogado/expirado), o usuário é deslogado (`useAuthStore.logout()`), enviando-o de volta ao login.
 6. Um logoff automático por inatividade (`hooks/use-idle-logout.ts`) desloga depois de 15 min sem interação — e essa checagem sobrevive a fechar a aba, já que a última atividade fica marcada em `stores/last-activity-store.ts` e é conferida de novo ao reabrir o app.
 
-### Roteamento de sessão no edge (`frontend/middleware.ts`)
+### Roteamento de sessão no servidor (`frontend/proxy.ts`)
 
-Junto com os tokens, `useAuthStore.setTokens()` seta um cookie leve (`ff_session`, só um marcador — nunca o token) via `utils/session-cookie.ts`, com validade igual à do refresh token real (7 dias, ou 28 se "lembrar de mim"). O `middleware.ts` lê só a presença desse cookie, sem chamar o backend, pra decidir no edge, antes de qualquer render:
+Junto com os tokens, `useAuthStore.setTokens()` seta um cookie leve (`ff_session`, só um marcador — nunca o token) via `utils/session-cookie.ts`, com validade igual à do refresh token real (7 dias, ou 28 se "lembrar de mim"). O `proxy.ts` lê só a presença desse cookie, sem chamar o backend, pra decidir no servidor, antes de qualquer render:
 
 - `/` → manda pra `/dashboard` (com cookie) ou `/login` (sem).
 - Qualquer rota fora de `/login`, `/register`, `/forgot-password`, `/reset-password` → exige o cookie, senão redireciona pra `/login`.

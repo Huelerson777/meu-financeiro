@@ -5,6 +5,6 @@ import path from 'path';
 process.env.TZ = 'America/Sao_Paulo';
 
 export default defineConfig({
-  resolve: { alias: { '@': path.resolve(__dirname) } },
+  resolve: { alias: { '@': path.resolve(import.meta.dirname) } },
   test: { environment: 'node', include: ['**/*.test.ts'], exclude: ['node_modules', '.next'] },
 });
