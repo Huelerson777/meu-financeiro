@@ -23,6 +23,7 @@ import { api } from '@/services/api';
 import { PageTitle3D } from '@/components/three/page-title';
 import { ErrorState } from '@/components/ui/error-state';
 import { failedToLoad } from '@/utils/query-state';
+import { changePct } from '@/utils/percent';
 interface AccountOption {
   id: string;
   name: string;
@@ -50,11 +51,6 @@ function previousRange(range: { startDate: string; endDate: string }) {
   const prevStart = new Date(prevEnd);
   prevStart.setDate(prevStart.getDate() - (days - 1));
   return { startDate: toLocalISODate(prevStart), endDate: toLocalISODate(prevEnd) };
-}
-
-function changePct(current: number, previous: number | undefined) {
-  if (previous == null || previous === 0) return null;
-  return Math.round(((current - previous) / Math.abs(previous)) * 100);
 }
 
 function formatSeriesLabel(key: string) {

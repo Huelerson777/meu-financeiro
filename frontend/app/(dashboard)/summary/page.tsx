@@ -17,6 +17,7 @@ import { PageTitle3D } from '@/components/three/page-title';
 import { parseDay } from '@/utils/date';
 import { ErrorState } from '@/components/ui/error-state';
 import { failedToLoad } from '@/utils/query-state';
+import { changePct } from '@/utils/percent';
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
 interface Tx {
@@ -25,11 +26,6 @@ interface Tx {
   amount: number | string;
   date: string;
   category?: { name: string; color: string } | null;
-}
-
-function pctChange(current: number, previous: number | undefined) {
-  if (previous == null || previous === 0) return null;
-  return Math.round(((current - previous) / Math.abs(previous)) * 100);
 }
 
 function Change({ pct, goodWhenUp = true }: { pct: number | null; goodWhenUp?: boolean }) {
@@ -96,7 +92,7 @@ export default function SummaryPage() {
   if (income > 0 && savingRate != null) {
     highlights.push(savingRate >= 0 ? `Você guardou ${savingRate}% da renda do mês (${formatCurrency(result)}).` : `Os gastos passaram da renda em ${formatCurrency(-result)}.`);
   }
-  const expChange = pctChange(expense, prevSummary?.totalExpense);
+  const expChange = changePct(expense, prevSummary?.totalExpense);
   if (expChange != null && Math.abs(expChange) >= 5) highlights.push(`As despesas ${expChange > 0 ? 'subiram' : 'caíram'} ${Math.abs(expChange)}% em relação ao mês anterior.`);
   if (sortedCategories[0] && expense > 0) highlights.push(`${sortedCategories[0].name} foi a categoria mais pesada: ${Math.round((sortedCategories[0].total / expense) * 100)}% dos gastos.`);
   if (overBudget.length > 0) highlights.push(`${overBudget.length === 1 ? 'Uma categoria passou' : `${overBudget.length} categorias passaram`} do orçamento: ${overBudget.map((c) => c.name).join(', ')}.`);
@@ -140,9 +136,9 @@ export default function SummaryPage() {
       <>
       <div className="grid gap-4 sm:grid-cols-3">
         {[
-          { label: 'Receitas', value: income, prev: pctChange(income, prevSummary?.totalIncome), good: true, tone: 'text-success' },
+          { label: 'Receitas', value: income, prev: changePct(income, prevSummary?.totalIncome), good: true, tone: 'text-success' },
           { label: 'Despesas', value: expense, prev: expChange, good: false, tone: 'text-danger' },
-          { label: 'Resultado', value: result, prev: pctChange(result, prevResult), good: true, tone: result < 0 ? 'text-danger' : '' },
+          { label: 'Resultado', value: result, prev: changePct(result, prevResult), good: true, tone: result < 0 ? 'text-danger' : '' },
         ].map((k) => (
           <Card key={k.label} className="print:shadow-none">
             <CardContent className="p-5">
@@ -178,7 +174,7 @@ export default function SummaryPage() {
                 {sortedCategories.slice(0, 8).map((c) => {
                   const budget = c.categoryId ? (budgetMap.get(c.categoryId) as number | undefined) : undefined;
                   const before = prevMap.get(c.categoryId ?? c.name);
-                  const delta = before ? pctChange(c.total, before) : null;
+                  const delta = before ? changePct(c.total, before) : null;
                   return (
                     <li key={c.categoryId ?? c.name}>
                       <div className="flex items-center justify-between gap-3 text-sm">

@@ -77,8 +77,8 @@ interface Marker {
   title: string;
   value: string;
   tone: 'in' | 'out' | 'due' | 'end';
-  /** Rótulo aparece só em telas maiores (evita amontoar no celular). */
-  secondary?: boolean;
+  /** A partir de que tela o rótulo aparece (evita amontoar no celular). Sem valor: sempre. */
+  labelFrom?: 'sm' | 'lg';
 }
 
 const short = (s: string, n = 22) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
@@ -154,7 +154,7 @@ export function MonthRiver({ month, year, series, openItems }: MonthRiverProps) 
   const topOut = top(expense);
   if (topIn) markers.push({ day: topIn[0], title: `dia ${topIn[0]}`, value: `+ ${formatCurrencyRound(topIn[1])}`, tone: 'in' });
   if (topOut && topOut[0] !== topIn?.[0]) {
-    markers.push({ day: topOut[0], title: `dia ${topOut[0]}`, value: `− ${formatCurrencyRound(topOut[1])}`, tone: 'out', secondary: true });
+    markers.push({ day: topOut[0], title: `dia ${topOut[0]}`, value: `− ${formatCurrencyRound(topOut[1])}`, tone: 'out', labelFrom: 'sm' });
   }
   if (lastDay < days) {
     const usedDays = new Set<number>();
@@ -164,7 +164,9 @@ export function MonthRiver({ month, year, series, openItems }: MonthRiverProps) 
         const d = dueDay(i);
         if (usedDays.size >= 2 || usedDays.has(d) || d >= days - 1) return;
         usedDays.add(d);
-        markers.push({ day: d, title: short(i.description), value: `− ${formatCurrencyRound(i.amount)}`, tone: 'due', secondary: usedDays.size > 1 });
+        // O rótulo do fim do mês ocupa o canto direito: perto dele, este só cabe em tela larga.
+        const labelFrom = isCurrent && X(d) > 70 ? 'lg' : usedDays.size > 1 || (isCurrent && X(d) > 50) ? 'sm' : undefined;
+        markers.push({ day: d, title: short(i.description), value: `− ${formatCurrencyRound(i.amount)}`, tone: 'due', labelFrom });
       });
     if (isCurrent) {
       markers.push({ day: days, title: `dia ${days} · previsto`, value: formatCurrencyRound(points[days - 1].v), tone: 'end' });
@@ -229,7 +231,8 @@ export function MonthRiver({ month, year, series, openItems }: MonthRiverProps) 
       {isCurrent && (
         <div className="pointer-events-none absolute inset-y-0" style={{ left: `${X(lastDay)}%` }}>
           <div className="h-full border-l border-dashed border-foreground/20" />
-          <span className={cn('absolute top-0 text-xs font-semibold text-muted-foreground', X(lastDay) > 88 ? 'right-1.5' : 'left-1.5')}>hoje</span>
+          {/* No pé: os rótulos dos marcos nunca descem até aqui */}
+          <span className={cn('absolute bottom-0 whitespace-nowrap text-xs font-semibold text-muted-foreground', X(lastDay) > 88 ? 'right-1.5' : 'left-1.5')}>hoje</span>
           <span
             className="absolute left-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-4 ring-background"
             style={{ top: `${Y(valueAt(lastDay))}%` }}
@@ -249,7 +252,8 @@ export function MonthRiver({ month, year, series, openItems }: MonthRiverProps) 
                 'absolute whitespace-nowrap text-xs leading-tight',
                 above ? 'bottom-3' : 'top-3',
                 x < 12 ? 'left-0' : x > 82 ? 'right-0 text-right' : 'left-0 -translate-x-1/2 text-center',
-                m.secondary && 'hidden sm:block',
+                m.labelFrom === 'sm' && 'hidden sm:block',
+                m.labelFrom === 'lg' && 'hidden lg:block',
               )}
             >
               <span className="block text-muted-foreground">{m.title}</span>
@@ -300,7 +304,8 @@ interface MonthDialProps {
   caption: string;
   value: number;
   negative?: boolean;
-  footnote?: string;
+  /** Uma informação por linha: lado a lado, o texto passava por cima do anel de dentro. */
+  footnote?: string[];
 }
 
 const R_OUT = 84;
@@ -374,7 +379,13 @@ export function MonthDial({ segments, elapsed, caption, value, negative, footnot
           ) : (
             <Money value={Math.abs(value)} className={cn('mt-0.5 text-[1.6rem] font-bold leading-none', negative && 'text-danger')} />
           )}
-          {footnote && !focus && <span className="mt-1.5 text-xs leading-tight text-muted-foreground">{footnote}</span>}
+          {footnote && !focus && (
+            <span className="mt-1.5 text-xs leading-tight text-muted-foreground">
+              {footnote.map((line) => (
+                <span key={line} className="block">{line}</span>
+              ))}
+            </span>
+          )}
         </div>
       </div>
       <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">

@@ -2,6 +2,7 @@ import { ArrowDownRight, ArrowUpRight, PiggyBank, TrendingDown, TrendingUp } fro
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatCurrency } from '@/utils/currency';
+import { changePct } from '@/utils/percent';
 import { cn } from '@/utils/cn';
 
 interface ResultCardProps {
@@ -33,7 +34,7 @@ function Line({ icon: Icon, label, value, tone, share }: { icon: typeof Trending
 /** "Resultado" do mês: saldo em destaque, variação vs. mês anterior e quanto da receita foi para gastos e investimentos. */
 export function ResultCard({ income, expense, invested, result, previousResult, isLoading }: ResultCardProps) {
   const hasPrev = previousResult != null && previousResult !== 0;
-  const pct = hasPrev ? Math.round(((result - previousResult!) / Math.abs(previousResult!)) * 100) : null;
+  const pct = changePct(result, previousResult);
   const up = pct != null && pct >= 0;
   const base = Math.max(income, expense + invested, 1);
 
