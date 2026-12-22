@@ -44,6 +44,19 @@ describe('CardsService — regras puras', () => {
     });
   });
 
+  describe('splitCredit', () => {
+    it('reparte na proporção, soma exata e nunca passa do valor da parcela', () => {
+      const parts = (credit: number, amounts: number[]) => service.splitCredit(credit, amounts.map((amount) => ({ amount })));
+      expect(parts(100, [100, 200])).toEqual([3333, 6667]);
+      expect(parts(0.02, [10, 10, 10]).reduce((a: number, b: number) => a + b, 0)).toBe(2);
+      expect(parts(30.01, [10, 20.01])).toEqual([1000, 2001]);
+      const amounts = [0.01, 33.33, 7.77, 129.9];
+      const shares = parts(170.99, amounts);
+      expect(shares.reduce((a: number, b: number) => a + b, 0)).toBe(17099);
+      shares.forEach((s: number, i: number) => expect(s).toBeLessThanOrEqual(Math.round(amounts[i] * 100)));
+    });
+  });
+
   describe('computeRecurringDueDate', () => {
     it('limita o dia de cobrança ao último dia do mês', () => {
       const due = service.computeRecurringDueDate({ closingDay: 25, dueDay: 28 }, 31, new Date(2026, 1, 10));
@@ -208,6 +221,7 @@ describe('CardsService — pagamento de parcela (duplo clique / duas abas)', () 
         findMany: jest.fn().mockImplementation(async () => [
           { id: 'i1', transactionId: 't1', amount: 100, paid: state.paid, transaction: { userId: 'u1', cardId } },
         ]),
+        aggregate: jest.fn().mockResolvedValue({ _sum: { creditApplied: null } }),
       },
       account: { findFirst: jest.fn().mockResolvedValue({ id: 'acc-1', userId: 'u1' }) },
       card: { findUnique: jest.fn().mockResolvedValue({ id: 'c1', userId: 'u1' }) },
@@ -230,6 +244,7 @@ describe('CardsService — pagamento de parcela (duplo clique / duas abas)', () 
               undo.push(() => { state.used -= delta; });
             }),
           },
+          $executeRaw: jest.fn(),
           transaction: { update: jest.fn(), updateMany: jest.fn() },
           installment: {
             updateMany: jest.fn(async ({ where, data }: any) => {
@@ -436,5 +451,126 @@ describe('CardsService — editar e excluir compra com parcelas pagas', () => {
     await service.deletePurchase('g1', 'u1');
     expect(tx.account.update).toHaveBeenCalledWith({ where: { id: 'a1' }, data: { currentBalance: { increment: 100 } } });
     expect(tx.card.update).toHaveBeenCalledWith({ where: { id: 'c1' }, data: { usedLimit: { increment: -200 } } });
+  });
+});
+
+describe('CardsService — fatura com estorno', () => {
+  // Compras de 100 e 200 com estorno de 100: o banco cobra 200.
+  function build() {
+    const range = (d: Date, r?: any) => !r || (d >= r.gte && d < r.lt);
+    const due = new Date(2026, 10, 10);
+    const state = {
+      balance: 1000,
+      used: 200,
+      credit: true,
+      rows: [
+        { id: 'i1', transactionId: 't1', amount: 100, dueDate: due, paid: false, paidFromAccountId: null as string | null, creditApplied: 0 },
+        { id: 'i2', transactionId: 't2', amount: 200, dueDate: due, paid: false, paidFromAccountId: null as string | null, creditApplied: 0 },
+      ],
+    };
+    const purchase = (id: string) => ({ id, userId: 'u1', cardId: 'c1', description: id });
+    const credit = { id: 'cr', userId: 'u1', cardId: 'c1', amount: -100, date: due, isInstallment: false };
+    const match = (where: any) =>
+      state.rows.filter(
+        (r) =>
+          (where.paid === undefined || r.paid === where.paid) &&
+          (typeof where.id !== 'string' || r.id === where.id) &&
+          (!where.id?.in || where.id.in.includes(r.id)) &&
+          range(r.dueDate, where.dueDate),
+      );
+    const prisma: any = {
+      card: {
+        findUnique: jest.fn(async () => ({ id: 'c1', userId: 'u1' })),
+        update: jest.fn(async ({ data }: any) => { state.used += data.usedLimit.increment; }),
+      },
+      account: {
+        findFirst: jest.fn(async () => ({ id: 'a1' })),
+        update: jest.fn(async ({ data }: any) => {
+          state.balance += Number(data.currentBalance.increment ?? 0) - Number(data.currentBalance.decrement ?? 0);
+        }),
+      },
+      transaction: {
+        findMany: jest.fn(async ({ where }: any) => {
+          if (where.isInstallment === false) return state.credit && range(due, where.date) ? [credit] : [];
+          if (where.installmentGroupId) return [];
+          return state.rows
+            .filter((r) => r.transactionId === where.id)
+            .map((r) => ({ ...purchase(r.transactionId), amount: r.amount, installments: [r] }));
+        }),
+        findUnique: jest.fn(async () => credit),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+        delete: jest.fn(async () => { state.credit = false; }),
+        deleteMany: jest.fn(async ({ where }: any) => { state.rows = state.rows.filter((r) => !where.id.in.includes(r.transactionId)); }),
+      },
+      installment: {
+        findMany: jest.fn(async ({ where }: any) => match(where).map((r) => ({ ...r }))),
+        findUnique: jest.fn(async ({ where }: any) => {
+          const row = match(where)[0];
+          return row && { ...row, transaction: purchase(row.transactionId) };
+        }),
+        findUniqueOrThrow: jest.fn(async () => ({})),
+        aggregate: jest.fn(async ({ where }: any) => ({ _sum: { creditApplied: match(where).reduce((a, r) => a + r.creditApplied, 0) } })),
+        updateMany: jest.fn(async ({ where, data }: any) => {
+          const hit = match(where);
+          hit.forEach((r) => Object.assign(r, data));
+          return { count: hit.length };
+        }),
+      },
+      $executeRaw: jest.fn(async (_sql: unknown, ids: string[], cents: number[]) => {
+        ids.forEach((id, i) => { state.rows.find((r) => r.id === id)!.creditApplied = cents[i] / 100; });
+      }),
+      $transaction: jest.fn(async (cb: any) => cb(prisma)),
+    };
+    const service = new CardsService(prisma);
+    const pay = () => service.payInvoice('c1', 'u1', { accountId: 'a1', month: '2026-11' } as any);
+    // O limite usado é sempre o que está em aberto menos o estorno que ainda não abateu nada.
+    const expectLimit = () => {
+      const open = state.rows.filter((r) => !r.paid).reduce((a, r) => a + r.amount, 0);
+      const free = (state.credit ? 100 : 0) - state.rows.reduce((a, r) => a + r.creditApplied, 0);
+      expect(state.used).toBeCloseTo(open - free, 2);
+    };
+    return { service, state, pay, expectLimit };
+  }
+
+  it('desfazer a fatura inteira devolve só o que saiu da conta', async () => {
+    const { service, state, pay, expectLimit } = build();
+    await pay();
+    expect(state.balance).toBe(800);
+    expectLimit();
+    await service.unpayInstallment('i1', 'u1');
+    await service.unpayInstallment('i2', 'u1');
+    expect(state.balance).toBeCloseTo(1000, 2);
+    expect(state.used).toBeCloseTo(200, 2);
+  });
+
+  it('desfazer uma parcela e pagar de novo não ganha nem perde dinheiro', async () => {
+    const { service, state, pay, expectLimit } = build();
+    await pay();
+    await service.unpayInstallment('i1', 'u1');
+    expect(state.balance).toBeCloseTo(866.67, 2); // 100 menos a parte dela no estorno (33,33)
+    expectLimit();
+    await pay(); // antes o estorno inteiro abatia de novo e a parcela saía de graça
+    expect(state.balance).toBeCloseTo(800, 2);
+    expectLimit();
+  });
+
+  it('excluir uma compra paga devolve o que ela custou e solta a parte dela no estorno', async () => {
+    const { service, state, pay, expectLimit } = build();
+    await pay();
+    await service.deletePurchase('t2', 'u1');
+    expect(state.balance).toBeCloseTo(933.33, 2);
+    expectLimit();
+  });
+
+  it('não deixa excluir o estorno que já abateu um pagamento, até desfazer', async () => {
+    const { service, state, pay, expectLimit } = build();
+    await pay();
+    await expect(service.deleteCredit('cr', 'u1')).rejects.toThrow('já abateu uma fatura paga');
+    expect(state.credit).toBe(true);
+    await service.unpayInstallment('i1', 'u1');
+    await service.unpayInstallment('i2', 'u1');
+    await service.deleteCredit('cr', 'u1');
+    expectLimit();
   });
 });

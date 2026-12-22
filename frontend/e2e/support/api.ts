@@ -24,7 +24,7 @@ async function request(method: string, url: string, body?: unknown, token?: stri
   return { status: res.status, ok: res.ok, data: (json.data ?? json) as Json };
 }
 
-async function call(method: string, url: string, body: unknown, token: string) {
+export async function call(method: string, url: string, body: unknown, token: string) {
   const r = await request(method, url, body, token);
   if (!r.ok) throw new Error(`${method} ${url} → ${r.status}: ${JSON.stringify(r.data).slice(0, 300)}`);
   return r.data;

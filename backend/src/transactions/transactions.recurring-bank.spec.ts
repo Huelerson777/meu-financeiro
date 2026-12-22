@@ -67,6 +67,21 @@ describe('contas fixas x banco', () => {
     expect(tx.account.update).not.toHaveBeenCalled();
   });
 
+  it('reconhece no banco a fatura paga com estorno pelo valor que saiu da conta', async () => {
+    const { prisma, tx, service } = setup();
+    prisma.transaction.findMany.mockResolvedValue([]);
+    const paidAt = new Date('2026-11-06T00:00:00Z');
+    prisma.installment.findMany.mockResolvedValue([
+      { amount: 200, creditApplied: 66.67, paidAt, transaction: { cardId: 'card' } },
+      { amount: 100, creditApplied: 33.33, paidAt, transaction: { cardId: 'card' } },
+    ]);
+    const r = await service.importFromBank('u', 'acc', [
+      { externalId: 'pluggy:fat', date: d('2026-11-06'), description: 'Pagamento de fatura', amount: -200 },
+    ]);
+    expect(r.created).toBe(0);
+    expect(tx.account.update).not.toHaveBeenCalled();
+  });
+
   it('gasto comum continua virando lançamento novo', async () => {
     const { prisma, tx, service } = setup();
     prisma.transaction.findMany.mockResolvedValue([]);
@@ -90,6 +105,17 @@ describe('contas fixas x banco', () => {
     expect(tx.account.update).not.toHaveBeenCalled();
   });
 
+  it('excluir o pendente adiado pula o mês da conta, não o da data nova', async () => {
+    const { tx, service } = setup();
+    tx.transaction.findFirst.mockResolvedValue({
+      id: 't', type: 'EXPENSE', status: 'PENDING', accountId: 'acc', amount: 80, recurringBillId: 'r1', recurringMonth: '2026-11', date: new Date('2026-12-02T00:00:00Z'),
+    });
+    await service.remove('t', 'u');
+    expect(tx.recurringBillSkip.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ create: { recurringBillId: 'r1', month: '2026-11' } }),
+    );
+  });
+
   it('funde conta fixa marcada à mão com o mesmo pagamento do banco e devolve o saldo duplicado', async () => {
     const { prisma, tx, service } = setup();
     const bank = { id: 'b1', accountId: 'acc', type: 'EXPENSE', amount: 245.65, date: d('2026-11-06'), description: 'Pagamento para CELESC DISTRIBUICAO S.A', categoryId: 'x', recurringBillId: null };
@@ -98,7 +124,7 @@ describe('contas fixas x banco', () => {
     const r = await service.mergeManualRecurringWithBank('u');
     expect(r.merged).toBe(1);
     expect(tx.transaction.delete).toHaveBeenCalledWith({ where: { id: 'm1' } });
-    expect(tx.transaction.update).toHaveBeenCalledWith({ where: { id: 'b1' }, data: { recurringBillId: 'r1', categoryId: 'casa' } });
+    expect(tx.transaction.update).toHaveBeenCalledWith({ where: { id: 'b1' }, data: { recurringBillId: 'r1', recurringMonth: '2026-11', categoryId: 'casa' } });
     expect(tx.account.update).toHaveBeenCalledWith({ where: { id: 'acc' }, data: { currentBalance: { decrement: -245.65 } } });
   });
 
