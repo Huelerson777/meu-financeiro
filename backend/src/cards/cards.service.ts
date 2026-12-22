@@ -13,6 +13,7 @@ import { CreateRecurringPurchaseDto } from './dto/create-recurring-purchase.dto'
 import { UpdateRecurringPurchaseDto } from './dto/update-recurring-purchase.dto';
 import { KeyedSingleFlight } from '../common/utils/single-flight';
 import { todayInBrazil } from '../common/utils/brazil-date';
+import { paidAmount } from '../common/utils/paid-amount';
 import { parseDateOnly, toDateOnly } from '../common/utils/date-only';
 
 @Injectable()
@@ -49,9 +50,15 @@ export class CardsService {
       select: { amount: true, date: true, cardId: true },
     });
 
+    // A parte dos créditos que já abateu parcelas pagas não abate de novo.
+    const consumed = await this.prisma.installment.findMany({
+      where: { paid: true, creditApplied: { gt: 0 }, transaction: { userId, cardId: { in: cards.map((c) => c.id) } } },
+      select: { creditApplied: true, dueDate: true, transaction: { select: { cardId: true } } },
+    });
+
     // Por cartão, soma o saldo em aberto agrupado por mês de vencimento
     const byCard = new Map<string, Map<string, number>>();
-    openInstallments.forEach((i) => {
+    [...openInstallments, ...consumed.map((i) => ({ ...i, amount: i.creditApplied }))].forEach((i) => {
       const cardId = i.transaction.cardId!;
       const monthKey = `${i.dueDate.getFullYear()}-${String(i.dueDate.getMonth() + 1).padStart(2, '0')}`;
       const monthMap = byCard.get(cardId) ?? new Map<string, number>();
@@ -73,12 +80,12 @@ export class CardsService {
       // aberto pra "absorver" — não é uma fatura a pagar, é sobra a favor).
       const earliestOpenMonth = monthMap
         ? Array.from(monthMap.entries())
-            .filter(([, total]) => total > 0)
+            .filter(([, total]) => total >= 0.005)
             .sort(([a], [b]) => (a < b ? -1 : 1))[0]
         : undefined;
       return {
         ...c,
-        currentInvoiceOpenTotal: earliestOpenMonth ? earliestOpenMonth[1] : 0,
+        currentInvoiceOpenTotal: earliestOpenMonth ? Math.round(earliestOpenMonth[1] * 100) / 100 : 0,
       };
     });
   }
@@ -338,6 +345,13 @@ export class CardsService {
     if (transaction.isInstallment || Number(transaction.amount) >= 0 || !transaction.cardId) {
       throw new BadRequestException('Esta transação não é um crédito de fatura');
     }
+    // Se ele já abateu um pagamento, apagar deixaria a fatura paga por menos do que vale.
+    const available = await this.availableCredit(transaction.cardId, userId, this.monthRange(transaction.date));
+    if (available < Math.abs(Number(transaction.amount)) - 0.005) {
+      throw new BadRequestException(
+        'Este crédito já abateu uma fatura paga. Desfaça o pagamento da fatura antes de excluir o crédito.',
+      );
+    }
 
     await this.prisma.$transaction(async (tx) => {
       await tx.transaction.delete({ where: { id: transactionId } });
@@ -362,7 +376,7 @@ export class CardsService {
       include: {
         category: { select: { name: true, color: true } },
         installments: {
-          select: { id: true, paid: true, dueDate: true, paidAt: true, paidFromAccount: { select: { name: true } } },
+          select: { id: true, paid: true, dueDate: true, paidAt: true, creditApplied: true, paidFromAccount: { select: { name: true } } },
         },
       },
       orderBy: [{ date: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
@@ -380,7 +394,8 @@ export class CardsService {
       const paid = installment?.paid ?? false;
       const amount = Number(t.amount);
       invoice.total += amount;
-      if (!paid) invoice.openTotal += amount;
+      // O crédito entra negativo; a parte dele que já abateu parcelas pagas não abate de novo.
+      invoice.openTotal += paid ? Number(installment?.creditApplied ?? 0) : amount;
       invoice.items.push({
         id: t.id,
         description: t.description,
@@ -401,6 +416,9 @@ export class CardsService {
     });
 
     const invoices = Array.from(invoicesMap.values());
+    invoices.forEach((invoice) => {
+      invoice.openTotal = Math.round(invoice.openTotal * 100) / 100;
+    });
 
     // Dentro de cada fatura, ordena pela data real da compra (não pelo
     // vencimento, que é igual pra toda a fatura, nem pela ordem de
@@ -726,8 +744,9 @@ export class CardsService {
   }
 
   /**
-   * Desfaz o pagamento de uma parcela: devolve o valor pra conta de onde
-   * saiu e volta o status pra "em aberto".
+   * Desfaz o pagamento de uma parcela: devolve pra conta o que de fato saiu
+   * dela (sem a parte que um estorno abateu, que volta a ficar disponível na
+   * fatura) e volta o status pra "em aberto".
    */
   async unpayInstallment(installmentId: string, userId: string) {
     const installment = await this.prisma.installment.findUnique({
@@ -739,12 +758,13 @@ export class CardsService {
       throw new ForbiddenException('Esta parcela não pertence a você');
     }
     if (!installment.paid) throw new BadRequestException('Esta parcela ainda não está paga');
+    const refund = paidAmount(installment);
 
     return this.prisma.$transaction(async (tx) => {
       if (installment.paidFromAccountId) {
         await tx.account.update({
           where: { id: installment.paidFromAccountId },
-          data: { currentBalance: { increment: installment.amount } },
+          data: { currentBalance: { increment: refund } },
         });
       }
 
@@ -756,12 +776,12 @@ export class CardsService {
       // Mesmo cuidado do pagamento: desfazer duas vezes devolveria o valor em dobro.
       const claimed = await tx.installment.updateMany({
         where: { id: installmentId, paid: true },
-        data: { paid: false, paidFromAccountId: null, paidAt: null },
+        data: { paid: false, paidFromAccountId: null, paidAt: null, creditApplied: 0 },
       });
       if (claimed.count === 0) throw new BadRequestException('Esta parcela ainda não está paga');
 
       if (installment.transaction.cardId) {
-        await this.changeUsedLimit(tx, installment.transaction.cardId, Number(installment.amount));
+        await this.changeUsedLimit(tx, installment.transaction.cardId, refund);
       }
 
       return tx.installment.findUniqueOrThrow({ where: { id: installmentId } });
@@ -844,26 +864,22 @@ export class CardsService {
     if (!account) throw new NotFoundException('Conta não encontrada');
 
     const [year, month] = dto.month.split('-').map(Number);
-    const startDate = new Date(year, month - 1, 1);
-    const endDate = new Date(year, month, 1);
+    const range = this.monthRange(new Date(year, month - 1, 1));
 
     const openInstallments = await this.prisma.installment.findMany({
-      where: { paid: false, dueDate: { gte: startDate, lt: endDate }, transaction: { cardId, userId } },
+      where: { paid: false, dueDate: range, transaction: { cardId, userId } },
     });
 
     if (openInstallments.length === 0) {
       throw new BadRequestException('Não há parcelas em aberto nessa fatura');
     }
 
-    const credits = await this.prisma.transaction.findMany({
-      where: { userId, cardId, isInstallment: false, amount: { lt: 0 }, date: { gte: startDate, lt: endDate } },
-    });
-
-    const installmentsTotal = openInstallments.reduce((acc, i) => acc + Number(i.amount), 0);
-    const creditsTotal = credits.reduce((acc, c) => acc + Number(c.amount), 0);
+    const installmentsTotal = this.sumAmounts(openInstallments);
     // Se o crédito for maior que as parcelas em aberto do mês, não há valor a
     // pagar (a sobra vira saldo credor pro próximo mês, não dinheiro de volta).
-    const total = Math.max(0, installmentsTotal + creditsTotal);
+    const credit = Math.min(installmentsTotal, Math.max(0, await this.availableCredit(cardId, userId, range)));
+    const total = Math.round((installmentsTotal - credit) * 100) / 100;
+    const creditShares = this.splitCredit(credit, openInstallments);
     const paidAt = this.paymentDate(dto.date);
 
     await this.prisma.$transaction(async (tx) => {
@@ -887,12 +903,62 @@ export class CardsService {
         throw new BadRequestException('Esta fatura acabou de ser paga ou alterada. Atualize a tela e confira.');
       }
 
+      // Cada parcela guarda a sua parte do crédito, para desfazer devolver só o que saiu da conta.
+      if (credit > 0) {
+        await tx.$executeRaw`
+          UPDATE installments SET credit_applied = share.cents / 100.0
+          FROM unnest(${openInstallments.map((i) => i.id)}::text[], ${creditShares}::int[]) AS share(id, cents)
+          WHERE installments.id = share.id
+        `;
+      }
+
       // Libera o valor líquido: os créditos do mês já tinham liberado a parte
       // deles quando foram lançados (ver createCredit).
       await this.changeUsedLimit(tx, cardId, -total);
     });
 
     return { paidCount: openInstallments.length, totalPaid: total };
+  }
+
+  private monthRange(date: Date) {
+    return {
+      gte: new Date(date.getFullYear(), date.getMonth(), 1),
+      lt: new Date(date.getFullYear(), date.getMonth() + 1, 1),
+    };
+  }
+
+  /** Quanto dos créditos da fatura já abateu parcelas pagas. */
+  private async consumedCredit(cardId: string, userId: string, range: { gte: Date; lt: Date }): Promise<number> {
+    const { _sum } = await this.prisma.installment.aggregate({
+      where: { paid: true, dueDate: range, transaction: { cardId, userId } },
+      _sum: { creditApplied: true },
+    });
+    return Number(_sum.creditApplied ?? 0);
+  }
+
+  /** Créditos/estornos da fatura que ainda não abateram nenhum pagamento. */
+  private async availableCredit(cardId: string, userId: string, range: { gte: Date; lt: Date }): Promise<number> {
+    const credits = await this.prisma.transaction.findMany({
+      where: { userId, cardId, isInstallment: false, amount: { lt: 0 }, date: range },
+    });
+    const consumed = await this.consumedCredit(cardId, userId, range);
+    return Math.round((-this.sumAmounts(credits) - consumed) * 100) / 100;
+  }
+
+  /**
+   * Reparte o crédito entre as parcelas, na proporção do valor de cada uma.
+   * Em centavos, sem passar do valor da parcela e somando exatamente o crédito.
+   */
+  private splitCredit(credit: number, installments: { amount: unknown }[]): number[] {
+    const cents = installments.map((i) => Math.round(Number(i.amount) * 100));
+    let openLeft = cents.reduce((acc, c) => acc + c, 0);
+    let creditLeft = Math.round(credit * 100);
+    return cents.map((c) => {
+      const share = openLeft > 0 ? Math.round((creditLeft * c) / openLeft) : 0;
+      openLeft -= c;
+      creditLeft -= share;
+      return share;
+    });
   }
 
   /** Soma `delta` ao limite usado do cartão (negativo libera limite). */
@@ -927,7 +993,8 @@ export class CardsService {
   /**
    * Exclui TODAS as parcelas de uma compra (mesmo installmentGroupId),
    * de uma vez só, e devolve ao limite a parte ainda em aberto (a paga já
-   * tinha sido liberada no pagamento).
+   * tinha sido liberada no pagamento). O estorno que abatia uma parcela paga
+   * volta a ficar disponível na fatura, então também libera limite.
    */
   async deletePurchase(installmentGroupId: string, userId: string) {
     const transactions = await this.findPurchaseTransactions(installmentGroupId, userId);
@@ -936,6 +1003,7 @@ export class CardsService {
     const cardId = transactions[0].cardId!;
     const openAmount = this.sumAmounts(transactions.filter((t) => !t.installments[0]?.paid));
     const refunds = this.collectPaidRefunds(transactions);
+    const freedCredit = transactions.reduce((acc, t) => acc + Number(t.installments[0]?.creditApplied ?? 0), 0);
 
     await this.prisma.$transaction(async (tx) => {
       // Parcelas já pagas: devolve o valor pra conta de onde saiu antes de excluir
@@ -944,7 +1012,7 @@ export class CardsService {
       }
 
       await tx.transaction.deleteMany({ where: { id: { in: transactions.map((t) => t.id) }, userId } });
-      await this.changeUsedLimit(tx, cardId, -openAmount);
+      await this.changeUsedLimit(tx, cardId, -openAmount - freedCredit);
     });
 
     return { deleted: transactions.length };
@@ -955,7 +1023,7 @@ export class CardsService {
    * pagas de um conjunto de transações que estão prestes a ser apagadas.
    */
   private collectPaidRefunds(
-    transactions: { installments: { paid: boolean; paidFromAccountId: string | null; amount: any }[] }[],
+    transactions: { installments: { paid: boolean; paidFromAccountId: string | null; amount: any; creditApplied?: any }[] }[],
   ) {
     const refunds = new Map<string, number>();
     for (const t of transactions) {
@@ -963,7 +1031,7 @@ export class CardsService {
       if (installment?.paid && installment.paidFromAccountId) {
         refunds.set(
           installment.paidFromAccountId,
-          (refunds.get(installment.paidFromAccountId) ?? 0) + Number(installment.amount),
+          (refunds.get(installment.paidFromAccountId) ?? 0) + paidAmount(installment),
         );
       }
     }

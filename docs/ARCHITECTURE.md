@@ -95,6 +95,11 @@ O envio usa o `MailService` (SMTP — ver `docs/ENVIRONMENT.md`).
 
 O número nunca é digitado. `POST /api/users/me/whatsapp` gera um código `POUPAY-XXXX-XXXX` (15 min, uso único, guardado como HMAC em `whatsapp_link_codes`), a pessoa o envia do próprio WhatsApp e o webhook assinado vincula o remetente. Um número só pertence a uma conta: quem prova a posse o tira da anterior. Desvincula por `DELETE /api/users/me/whatsapp` ou respondendo "desvincular".
 
+### Pagamentos: valores e meses que não podem ser deduzidos depois
+
+- `installments.credit_applied`: parte da parcela que um crédito/estorno abateu ao pagar a fatura. O que saiu da conta é `amount - credit_applied` (`common/utils/paid-amount.ts`); use sempre isso para saldo, extrato e gasto pago, nunca só `amount`. Desfazer zera o campo e o crédito volta a valer na fatura. Um crédito que já abateu pagamento não pode ser excluído.
+- `transactions.recurring_month` (`YYYY-MM`): mês da conta fixa a que o lançamento pertence. `date` vira a data do pagamento, que pode cair em outro mês; para saber se o mês já foi gerado ou pulado, vale o `recurring_month`.
+
 ## MCP — lançamentos via Claude (`backend/src/mcp/`)
 
 Servidor MCP remoto que permite lançar dados no PouPay direto de uma conversa com o Claude (colando/anexando planilha, extrato bancário ou nota da B3) — a interpretação do arquivo acontece na própria conversa; o backend só expõe operações estruturadas de leitura/escrita que reaproveitam os Services de domínio já existentes **em processo** (sem HTTP interno), na mesma linha das integrações `whatsapp/` e `transactions/transaction-parser.service.ts` (que fazem o caminho inverso: o backend chama a Anthropic API).

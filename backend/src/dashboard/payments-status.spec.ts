@@ -9,7 +9,7 @@ describe('DashboardService — contas em aberto de meses anteriores', () => {
     transaction: { description: id, cardId, card: cardId ? { name: 'Cartão', color: null, paymentAccountId: null } : null, category: null },
   });
 
-  function build({ bills = [] as any[], installments = [] as any[], credits = [] as any[] }) {
+  function build({ bills = [] as any[], installments = [] as any[], credits = [] as any[], consumed = [] as any[] }) {
     const inRange = (d: Date, r: any) => (!r.gte || d >= r.gte) && d < r.lt;
     const prisma: any = {
       transaction: {
@@ -19,7 +19,7 @@ describe('DashboardService — contas em aberto de meses anteriores', () => {
       },
       installment: {
         aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
-        findMany: jest.fn(async ({ where }: any) => installments.filter((i) => inRange(i.dueDate, where.dueDate))),
+        findMany: jest.fn(async ({ where }: any) => (where.paid ? consumed : installments).filter((i) => inRange(i.dueDate, where.dueDate))),
       },
     };
     return new DashboardService(prisma);
@@ -53,6 +53,15 @@ describe('DashboardService — contas em aberto de meses anteriores', () => {
       credits: [{ cardId: 'c1', date: new Date(2026, 10, 10), amount: -80 }],
     }).getPaymentsStatus('u1', 12, 2026);
     expect(r.previousOpenItems.map((i) => i.id)).toEqual(['devendo']);
+  });
+
+  it('estorno que já abateu parcelas pagas não esconde o que voltou a ficar em aberto', async () => {
+    const r = await build({
+      installments: [installment('desfeita', new Date(2026, 10, 10), 80, 'c1')],
+      credits: [{ cardId: 'c1', date: new Date(2026, 10, 10), amount: -80 }],
+      consumed: [{ creditApplied: 50, dueDate: new Date(2026, 10, 10), transaction: { cardId: 'c1' } }],
+    }).getPaymentsStatus('u1', 12, 2026);
+    expect(r.previousOpenItems.map((i) => i.id)).toEqual(['desfeita']);
   });
 
   it('às 22h do último dia em Brasília ainda é o mesmo mês e nada de hoje está atrasado', async () => {

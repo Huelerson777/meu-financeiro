@@ -408,6 +408,9 @@ model Transaction {
   transferId String? @unique @map("transfer_id")
 
   recurringBillId String? @map("recurring_bill_id")
+  // Mês ("YYYY-MM") da conta fixa a que este lançamento pertence. Não muda quando o pagamento
+  // cai em outro mês, que é só o que `date` passa a dizer.
+  recurringMonth  String? @map("recurring_month")
 
   cardRecurringPurchaseId String? @map("card_recurring_purchase_id")
 
@@ -490,6 +493,9 @@ model Installment {
   paid              Boolean   @default(false)
   paidFromAccountId String?   @map("paid_from_account_id")
   paidAt            DateTime? @map("paid_at")
+  // Quanto dos créditos/estornos da fatura abateu esta parcela no pagamento.
+  // Saiu da conta: amount - creditApplied.
+  creditApplied     Decimal   @default(0) @map("credit_applied") @db.Decimal(14, 2)
 
   transaction     Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
   paidFromAccount Account?    @relation(fields: [paidFromAccountId], references: [id], onDelete: SetNull)

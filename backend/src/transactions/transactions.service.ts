@@ -3,6 +3,7 @@ import { monthKey, pickRecurringMatch } from '../recurring-bills/recurring-match
 import { Prisma, TransactionStatus, TransactionType } from '@prisma/client';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { UpdateTransactionDto } from './dto/update-transaction.dto';
+import { paidAmount } from '../common/utils/paid-amount';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { CATEGORY_KEYWORDS, meaningfulWords, normalize } from './category-keywords';
 import { ImportPreviewDto, ImportTransactionsDto } from './dto/import-transactions.dto';
@@ -261,7 +262,7 @@ export class TransactionsService {
       // Excluir o lançamento do mês de uma conta fixa significa "esse mês não tem": registra o mês
       // pulado, senão o sync de contas fixas recriaria o lançamento na próxima abertura do app.
       if (existing.recurringBillId && existing.status !== 'PAID') {
-        const month = monthKey(existing.date);
+        const month = existing.recurringMonth ?? monthKey(existing.date);
         await tx.recurringBillSkip.upsert({
           where: { recurringBillId_month: { recurringBillId: existing.recurringBillId, month } },
           update: {},
@@ -561,7 +562,11 @@ export class TransactionsService {
         await tx.transaction.delete({ where: { id: m.id } });
         await tx.transaction.update({
           where: { id: b.id },
-          data: { recurringBillId: m.recurringBillId, categoryId: m.categoryId ?? b.categoryId },
+          data: {
+            recurringBillId: m.recurringBillId,
+            recurringMonth: m.recurringMonth ?? monthKey(m.date),
+            categoryId: m.categoryId ?? b.categoryId,
+          },
         });
       });
     }
@@ -590,7 +595,7 @@ export class TransactionsService {
         paidAt: { gte: new Date(Math.min(...times) - 4 * DAY), lte: new Date(Math.max(...times) + 4 * DAY) },
         transaction: { userId },
       },
-      select: { id: true, amount: true, paidAt: true, transaction: { select: { cardId: true } } },
+      select: { id: true, amount: true, creditApplied: true, paidAt: true, transaction: { select: { cardId: true } } },
     });
     if (paid.length === 0) return rows;
 
@@ -600,7 +605,7 @@ export class TransactionsService {
       const day = i.paidAt.toISOString().slice(0, 10);
       const key = i.transaction.cardId ? `${i.transaction.cardId}|${day}` : `parcela:${i.id}`;
       const g = groups.get(key) ?? { cents: 0, at: i.paidAt.getTime() };
-      g.cents += Math.round(Number(i.amount) * 100);
+      g.cents += Math.round(paidAmount(i) * 100);
       groups.set(key, g);
     }
     const booked = [...groups.values()];

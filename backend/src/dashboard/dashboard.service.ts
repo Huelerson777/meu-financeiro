@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { paidAmount } from '../common/utils/paid-amount';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { todayInBrazil } from '../common/utils/brazil-date';
 import { parseDateOnly } from '../common/utils/date-only';
@@ -102,7 +103,7 @@ export class DashboardService {
     // efetivamente pagas (paidAt), não pelo mês de vencimento na fatura.
     const yearCardInstallments = await this.prisma.installment.findMany({
       where: { paid: true, paidAt: { gte: yearStart, lt: yearEnd }, transaction: { userId, cardId: { not: null } } },
-      select: { amount: true, paidAt: true },
+      select: { amount: true, creditApplied: true, paidAt: true },
     });
 
     const monthlyFlow = Array.from({ length: 12 }, (_, i) => ({
@@ -120,7 +121,7 @@ export class DashboardService {
     });
 
     yearCardInstallments.forEach((i) => {
-      monthlyFlow[i.paidAt!.getMonth()].despesas += Number(i.amount);
+      monthlyFlow[i.paidAt!.getMonth()].despesas += paidAmount(i);
     });
 
     // Linha de Investido — aportes (Transfer) recebidos por contas INVESTMENT no
@@ -227,7 +228,7 @@ export class DashboardService {
       // do saldo dela, mesmo a compra em si não tendo accountId.
       this.prisma.installment.findMany({
         where: { paid: true, paidFromAccountId: { in: cashAccountIds }, paidAt: { gte: cutoff } },
-        select: { amount: true },
+        select: { amount: true, creditApplied: true },
       }),
       // Transferências que cruzam a fronteira do conjunto de contas de caixa
       // (pra dentro soma, pra fora subtrai; entre duas contas de caixa se
@@ -246,7 +247,7 @@ export class DashboardService {
       (acc, t) => acc + (t.type === 'INCOME' ? Number(t.amount) : -Number(t.amount)),
       0,
     );
-    effectAfter -= installmentsAfter.reduce((acc, i) => acc + Number(i.amount), 0);
+    effectAfter -= installmentsAfter.reduce((acc, i) => acc + paidAmount(i), 0);
     transfersAfter.forEach((t) => {
       const amount = Number(t.amount);
       if (cashSet.has(t.toId)) effectAfter += amount;
@@ -296,13 +297,13 @@ export class DashboardService {
       }),
       this.prisma.installment.aggregate({
         where: { paid: true, paidAt: dateFilter, transaction: { userId, cardId: { not: null } } },
-        _sum: { amount: true },
+        _sum: { amount: true, creditApplied: true },
       }),
     ]);
 
     return {
       totalIncome: Number(incomeAgg._sum.amount ?? 0),
-      totalExpense: Number(nonCardExpenseAgg._sum.amount ?? 0) + Number(cardExpenseAgg._sum.amount ?? 0),
+      totalExpense: Number(nonCardExpenseAgg._sum.amount ?? 0) + paidAmount(cardExpenseAgg._sum),
     };
   }
 
@@ -334,7 +335,7 @@ export class DashboardService {
     // efetivamente pagas (paidAt), não pelo mês de vencimento na fatura.
     const cardInstallments = await this.prisma.installment.findMany({
       where: { paid: true, paidAt: { gte: yearStart, lt: yearEnd }, transaction: { userId, cardId: { not: null } } },
-      select: { amount: true, paidAt: true },
+      select: { amount: true, creditApplied: true, paidAt: true },
     });
 
     const monthlyFlow = Array.from({ length: 12 }, (_, i) => ({
@@ -352,7 +353,7 @@ export class DashboardService {
     });
 
     cardInstallments.forEach((i) => {
-      monthlyFlow[i.paidAt!.getMonth()].despesas += Number(i.amount);
+      monthlyFlow[i.paidAt!.getMonth()].despesas += paidAmount(i);
     });
 
     if (investmentAccountIds.length > 0) {
@@ -406,7 +407,7 @@ export class DashboardService {
           paidAt: { gte: startDate, lt: endDate },
           transaction: { userId, cardId: { not: null }, categoryId: { not: null } },
         },
-        select: { amount: true, transaction: { select: { categoryId: true } } },
+        select: { amount: true, creditApplied: true, transaction: { select: { categoryId: true } } },
       }),
     ]);
 
@@ -414,7 +415,7 @@ export class DashboardService {
     grouped.forEach((g) => totals.set(g.categoryId!, (totals.get(g.categoryId!) ?? 0) + Number(g._sum.amount ?? 0)));
     cardInstallments.forEach((i) => {
       const categoryId = i.transaction.categoryId!;
-      totals.set(categoryId, (totals.get(categoryId) ?? 0) + Number(i.amount));
+      totals.set(categoryId, (totals.get(categoryId) ?? 0) + paidAmount(i));
     });
 
     if (totals.size === 0) return [];
@@ -487,6 +488,7 @@ export class DashboardService {
         select: {
           id: true,
           amount: true,
+          creditApplied: true,
           paidAt: true,
           number: true,
           transaction: { select: { id: true, description: true, card: { select: { name: true } } } },
@@ -509,7 +511,7 @@ export class DashboardService {
         transactionId: i.transaction.id,
         kind: 'installment' as const,
         description: i.transaction.description,
-        amount: Number(i.amount),
+        amount: paidAmount(i),
         date: i.paidAt!,
         source: i.transaction.card?.name ?? 'Cartão',
       })),
@@ -571,7 +573,7 @@ export class DashboardService {
       // (paidAt) — uma parcela pode ser paga antes da fatura fechar.
       this.prisma.installment.aggregate({
         where: { paid: true, paidAt: { gte: startDate, lt: endDate }, transaction: { userId, cardId: { not: null } } },
-        _sum: { amount: true },
+        _sum: { amount: true, creditApplied: true },
       }),
       // isInstallment: false aqui pra não duplicar: compras parceladas
       // pendentes (de cartão ou fora dele) já vêm com todos os detalhes
@@ -609,7 +611,7 @@ export class DashboardService {
     ]);
 
     const paidExpenseTotal =
-      Number(paidAgg.find((g) => g.type === 'EXPENSE')?._sum.amount ?? 0) + Number(paidCardAgg._sum.amount ?? 0);
+      Number(paidAgg.find((g) => g.type === 'EXPENSE')?._sum.amount ?? 0) + paidAmount(paidCardAgg._sum);
     const paidIncomeTotal = Number(paidAgg.find((g) => g.type === 'INCOME')?._sum.amount ?? 0);
 
     const pendingItems = pendingTransactions.map((t) => ({
@@ -674,21 +676,24 @@ export class DashboardService {
     const previous = openInstallments.filter((i) => i.transaction.cardId && i.dueDate < before);
     if (previous.length === 0) return new Set();
 
-    const credits = await this.prisma.transaction.findMany({
-      where: {
-        userId,
-        cardId: { in: [...new Set(previous.map((i) => i.transaction.cardId!))] },
-        isInstallment: false,
-        amount: { lt: 0 },
-        date: { lt: before },
-      },
-      select: { cardId: true, date: true, amount: true },
-    });
+    const cardId = { in: [...new Set(previous.map((i) => i.transaction.cardId!))] };
+    const [credits, consumed] = await Promise.all([
+      this.prisma.transaction.findMany({
+        where: { userId, cardId, isInstallment: false, amount: { lt: 0 }, date: { lt: before } },
+        select: { cardId: true, date: true, amount: true },
+      }),
+      // O que já abateu parcelas pagas não cobre mais nada.
+      this.prisma.installment.findMany({
+        where: { paid: true, creditApplied: { gt: 0 }, dueDate: { lt: before }, transaction: { userId, cardId } },
+        select: { creditApplied: true, dueDate: true, transaction: { select: { cardId: true } } },
+      }),
+    ]);
     const invoiceKey = (cardId: string, date: Date) => `${cardId}:${date.getFullYear()}-${date.getMonth()}`;
     const balance = new Map<string, number>();
     const add = (key: string, amount: number) => balance.set(key, (balance.get(key) ?? 0) + amount);
     previous.forEach((i) => add(invoiceKey(i.transaction.cardId!, i.dueDate), Number(i.amount)));
     credits.forEach((t) => add(invoiceKey(t.cardId!, t.date), Number(t.amount)));
+    consumed.forEach((i) => add(invoiceKey(i.transaction.cardId!, i.dueDate), Number(i.creditApplied)));
 
     return new Set(
       previous
@@ -733,7 +738,7 @@ export class DashboardService {
           }),
           this.prisma.installment.findMany({
             where: { paidFromAccountId: { in: accountIds }, paidAt: { gte: rangeStart } },
-            select: { amount: true, paidAt: true },
+            select: { amount: true, creditApplied: true, paidAt: true },
           }),
         ]);
 
@@ -746,7 +751,7 @@ export class DashboardService {
         incomeExpense
           .filter((t) => t.date > monthEnd)
           .reduce((acc, t) => acc + (t.type === 'INCOME' ? Number(t.amount) : -Number(t.amount)), 0) +
-        cardPayments.filter((p) => p.paidAt! > monthEnd).reduce((acc, p) => acc - Number(p.amount), 0);
+        cardPayments.filter((p) => p.paidAt! > monthEnd).reduce((acc, p) => acc - paidAmount(p), 0);
 
       return {
         key: `${monthDate.getFullYear()}-${String(monthDate.getMonth() + 1).padStart(2, '0')}`,

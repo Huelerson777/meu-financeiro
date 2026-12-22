@@ -104,6 +104,7 @@ export class RecurringBillsService {
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const month = monthKey(monthStart);
     const lastDayOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
 
     const bills = await this.prisma.recurringBill.findMany({ where: { userId, isActive: true } });
@@ -111,14 +112,19 @@ export class RecurringBillsService {
     let generated = 0;
     for (const bill of bills) {
       const alreadyGenerated = await this.prisma.transaction.findFirst({
-        where: { recurringBillId: bill.id, date: { gte: monthStart, lt: monthEnd } },
+        where: {
+          recurringBillId: bill.id,
+          // Pelo mês da conta, não pela data: a do mês passado paga hoje tem data de hoje,
+          // e a deste mês ainda precisa ser gerada.
+          OR: [{ recurringMonth: month }, { recurringMonth: null, date: { gte: monthStart, lt: monthEnd } }],
+        },
         select: { id: true },
       });
       if (alreadyGenerated) continue;
 
       // Mês pulado de propósito (ex: sem futebol em novembro): não recria.
       const skipped = await this.prisma.recurringBillSkip.findUnique({
-        where: { recurringBillId_month: { recurringBillId: bill.id, month: monthKey(monthStart) } },
+        where: { recurringBillId_month: { recurringBillId: bill.id, month } },
         select: { id: true },
       });
       if (skipped) continue;
@@ -142,7 +148,7 @@ export class RecurringBillsService {
         .filter((x) => x.score > 0)
         .sort((a, b) => b.score - a.score)[0];
       if (adopted) {
-        await this.prisma.transaction.update({ where: { id: adopted.t.id }, data: { recurringBillId: bill.id } });
+        await this.prisma.transaction.update({ where: { id: adopted.t.id }, data: { recurringBillId: bill.id, recurringMonth: month } });
         continue;
       }
 
@@ -169,6 +175,7 @@ export class RecurringBillsService {
           status: 'PENDING',
           date: dueDate,
           recurringBillId: bill.id,
+          recurringMonth: month,
         },
       });
       generated++;

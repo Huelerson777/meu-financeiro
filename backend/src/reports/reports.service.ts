@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { TransactionType } from '@prisma/client';
+import { paidAmount } from '../common/utils/paid-amount';
 import { PrismaService } from '../common/prisma/prisma.service';
 
 interface DateRange {
@@ -162,7 +163,7 @@ export class ReportsService {
       ...cardPayments.map((i) => ({
         date: i.paidAt!,
         description: i.transaction.cardId ? `Pagamento fatura: ${i.transaction.description}` : i.transaction.description,
-        amount: -Number(i.amount),
+        amount: -paidAmount(i),
         kind: i.transaction.cardId ? 'Pagamento de fatura' : 'Parcela',
       })),
     ];
