@@ -40,6 +40,9 @@ async function bootstrap() {
     // fica false: com origin:true, true permitiria a qualquer site fazer
     // requisições "credenciadas" à API.
     credentials: false,
+    // O navegador guarda a permissão por 2 h (o máximo que o Chrome aceita) em
+    // vez de perguntar de novo antes de cada chamada.
+    maxAge: 7200,
   });
 
   // Validação global de DTOs

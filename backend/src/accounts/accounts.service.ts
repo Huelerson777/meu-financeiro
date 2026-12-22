@@ -58,13 +58,14 @@ export class AccountsService {
       throw new BadRequestException('Acesso negado: A conta de origem e destino devem ser diferentes');
     }
 
-    const fromAccount = await this.ensureOwnership(dto.fromAccountId, userId);
+    const [fromAccount] = await Promise.all([
+      this.ensureOwnership(dto.fromAccountId, userId),
+      this.ensureOwnership(dto.toAccountId, userId),
+    ]);
 
     if (Number(fromAccount.currentBalance) < dto.amount) {
       throw new BadRequestException('Saldo insuficiente para realizar a transferência');
     }
-
-    await this.ensureOwnership(dto.toAccountId, userId);
 
     return this.accountsRepository.createTransfer({
       userId,
@@ -88,8 +89,10 @@ export class AccountsService {
     }
 
     // Garante que as novas contas escolhidas também são suas
-    await this.ensureOwnership(dto.fromAccountId, userId);
-    await this.ensureOwnership(dto.toAccountId, userId);
+    await Promise.all([
+      this.ensureOwnership(dto.fromAccountId, userId),
+      this.ensureOwnership(dto.toAccountId, userId),
+    ]);
 
     return this.accountsRepository.updateTransfer({
       id,
