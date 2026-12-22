@@ -50,6 +50,7 @@ describe('McpOAuthService', () => {
 
       expect(res.redirect_uris).toEqual(['https://claude.ai/api/mcp/auth_callback']);
       expect(res.client_name).toHaveLength(100);
+      // eslint-disable-next-line no-control-regex -- confere que não sobrou caractere de controle
       expect(res.client_name).not.toMatch(/[\u0000-\u001f]/);
       expect(prisma.mcpClient.create).toHaveBeenCalledTimes(1);
     });

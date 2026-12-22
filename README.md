@@ -2,7 +2,7 @@
 
 Sistema web de gestão financeira pessoal: contas, transações, cartões, investimentos, metas, orçamentos e relatórios, com dashboard em tempo real.
 
-> **Status deste repositório:** em produção real, de ponta a ponta (backend + frontend + banco + auth). A maioria dos módulos de domínio já está implementada — `accounts`, `categories`, `transactions`, `cards`, `investments`, `goals`, `dashboard`, `reports`, `settings`, `notifications`, `recurring-bills`, a integração `whatsapp` (lançamento de transações por mensagem, interpretado via Anthropic) e o servidor `mcp` (lançamentos direto pelo Claude — ver seção abaixo). Só `budgets` segue como esqueleto (`*.module.ts` / `*.controller.ts` / `*.service.ts`), pronto para receber a implementação — ver `docs/ARCHITECTURE.md` → "Como implementar um novo módulo".
+> **Status deste repositório:** em produção real, de ponta a ponta (backend + frontend + banco + auth). Todos os módulos de domínio estão implementados — `accounts`, `categories`, `transactions`, `cards`, `investments`, `goals`, `budgets`, `dashboard`, `reports`, `settings`, `notifications`, `recurring-bills`, a integração `whatsapp` (lançamento de transações por mensagem, interpretado via Anthropic) e o servidor `mcp` (lançamentos direto pelo Claude — ver seção abaixo). Para criar outro módulo, ver `docs/ARCHITECTURE.md` → "Como implementar um novo módulo".
 
 ## Stack
 
@@ -27,7 +27,7 @@ gestao-financeira-saas/
 │   │   ├── cards/           # ✅ Cartões, faturas, parcelamento e pagamento em lote
 │   │   ├── investments/     # ✅ Aportes e acompanhamento de investimentos
 │   │   ├── goals/           # ✅ Metas financeiras com progresso
-│   │   ├── budgets/         # Esqueleto — TODO
+│   │   ├── budgets/         # ✅ Orçamento por categoria e mês
 │   │   ├── dashboard/       # ✅ Agregações reais para os cards e gráficos
 │   │   ├── reports/         # ✅ Fluxo de caixa, extrato, exportação
 │   │   ├── settings/        # ✅ Preferências do usuário (tema, widgets do dashboard...)

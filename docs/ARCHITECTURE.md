@@ -25,17 +25,17 @@ Controller → Service → Repository → PrismaService → PostgreSQL
 - **Repository**: única camada que fala com o Prisma. Isola queries e facilita troca de ORM/banco no futuro.
 - **DTOs** (`dto/*.ts`): contrato de entrada validado com `class-validator`. Nunca aceitar o `any` do body diretamente.
 
-Essa separação está implementada de ponta a ponta no módulo `accounts/` — use-o como gabarito.
+Essa separação está implementada de ponta a ponta no módulo `accounts/` — use-o como gabarito. Hoje só `accounts/` e `users/` têm Repository; nos demais módulos o Service usa o `PrismaService` direto. Ao mexer num módulo existente, siga o padrão dele.
 
-### Como implementar um novo módulo (ex.: `budgets`)
+### Como implementar um novo módulo
 
-O esqueleto já existe em `backend/src/budgets/` — é o único módulo de domínio ainda não implementado (todos os outros já seguem o padrão abaixo). Para completá-lo:
+Todos os módulos de domínio atuais estão implementados. Para criar outro (`<modulo>`):
 
-1. **DTOs** (`budgets/dto/`): `create-budget.dto.ts`, `update-budget.dto.ts`, cada campo com decorators do `class-validator` (veja `accounts/dto/create-account.dto.ts` como exemplo).
-2. **Repository** (`budgets.repository.ts`): métodos `create`, `findManyPaginated`, `findById`, `update`, `delete`, sempre recebendo `userId` e filtrando por ele (nunca confie em IDs vindos do client sem checar posse).
-3. **Service** (`budgets.service.ts`): injete o repository, implemente as regras (ex.: limite por categoria/mês, cálculo do quanto já foi gasto comparando com as `transactions` do período). Lance `NotFoundException` / `ForbiddenException` / `BadRequestException` conforme o caso.
+1. **DTOs** (`<modulo>/dto/`): `create-<item>.dto.ts`, `update-<item>.dto.ts`, cada campo com decorators do `class-validator` (veja `accounts/dto/create-account.dto.ts` como exemplo).
+2. **Repository** (`<modulo>.repository.ts`): métodos `create`, `findManyPaginated`, `findById`, `update`, `delete`, sempre recebendo `userId` e filtrando por ele (nunca confie em IDs vindos do client sem checar posse).
+3. **Service** (`<modulo>.service.ts`): injete o repository e implemente as regras de negócio. Lance `NotFoundException` / `ForbiddenException` / `BadRequestException` conforme o caso.
 4. **Controller**: endpoints REST padrão (`POST /`, `GET /` paginado, `GET /:id`, `PATCH /:id`, `DELETE /:id`), protegidos com `@UseGuards(JwtAuthGuard)` e usando `@CurrentUser()` para obter o usuário autenticado.
-5. **Module**: registre `Controller`, `Service` e `Repository` nos arrays `controllers`/`providers`.
+5. **Module**: registre `Controller`, `Service` e `Repository` nos arrays `controllers`/`providers` e importe o módulo em `app.module.ts`.
 6. **Testes**: replique `accounts/accounts.service.spec.ts` mockando o repository.
 
 O padrão de paginação/pesquisa/ordenação já está pronto e reutilizável em `common/dto/pagination-query.dto.ts` — todo módulo de listagem deve usá-lo.

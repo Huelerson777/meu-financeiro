@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { todayLocalISO } from './date';
+import { todayLocalISO, toLocalISODate } from './date';
+
+// O vitest.config.ts fixa o fuso em America/Sao_Paulo, então estes testes pegam
+// a volta do toISOString() também no CI, que roda em UTC.
+describe('toLocalISODate', () => {
+  it('às 22h em Brasília ainda é hoje, não amanhã', () => {
+    const lateNight = new Date('2026-12-01T01:00:00.000Z'); // 30/11, 22h
+    expect(toLocalISODate(lateNight)).toBe('2026-11-30');
+  });
+
+  it('devolve o primeiro e o último dia do mês', () => {
+    expect(toLocalISODate(new Date(2026, 1, 1))).toBe('2026-02-01');
+    expect(toLocalISODate(new Date(2026, 2, 0))).toBe('2026-02-28');
+  });
+});
 
 describe('todayLocalISO', () => {
   it('usa o dia do fuso local, não o de UTC', () => {

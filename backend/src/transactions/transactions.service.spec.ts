@@ -1,8 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { TransactionsService } from './transactions.service';
 
-type Mock = jest.Mock;
-
 function makePrisma() {
   const tx = {
     transaction: { create: jest.fn() },
@@ -14,17 +12,16 @@ function makePrisma() {
     transaction: { findMany: jest.fn(), count: jest.fn() },
     $transaction: jest.fn(async (cb: (t: typeof tx) => unknown) => cb(tx)),
   };
-  return { prisma, tx };
+  return { prisma };
 }
 
 describe('TransactionsService', () => {
   const userId = 'user-1';
   let prisma: ReturnType<typeof makePrisma>['prisma'];
-  let tx: ReturnType<typeof makePrisma>['tx'];
   let service: TransactionsService;
 
   beforeEach(() => {
-    ({ prisma, tx } = makePrisma());
+    ({ prisma } = makePrisma());
     prisma.account.findFirst.mockResolvedValue({ id: 'acc-1', userId });
     service = new TransactionsService(prisma);
   });
