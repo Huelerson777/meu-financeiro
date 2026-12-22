@@ -131,7 +131,7 @@ export default function GoalsPage() {
         <PageTitle3D kind="goals">Metas</PageTitle3D>
         <button
           onClick={handleOpenCreate}
-          className="btn-sheen inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-[inset_0_1px_0_hsl(0_0%_100%/0.18),0_6px_14px_-6px_hsl(var(--primary)/0.55)] transition-theme hover:-translate-y-px hover:brightness-110 active:scale-[0.97]"
+          className="btn-sheen inline-flex h-10 shrink-0 whitespace-nowrap items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-[inset_0_1px_0_hsl(0_0%_100%/0.18),0_6px_14px_-6px_hsl(var(--primary)/0.55)] transition-theme hover:-translate-y-px hover:brightness-110 active:scale-[0.97]"
         >
           <Plus className="h-4 w-4" /> Nova meta
         </button>

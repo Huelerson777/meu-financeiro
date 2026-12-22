@@ -50,10 +50,12 @@ export default function ProjectionPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <PageTitle3D kind="projection">Projeção</PageTitle3D>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Como o saldo deve ficar nos próximos meses, com base no que já está cadastrado.
-          </p>
+          <PageTitle3D
+            kind="projection"
+            subtitle="Como o saldo deve ficar nos próximos meses, com base no que já está cadastrado."
+          >
+            Projeção
+          </PageTitle3D>
         </div>
         <div role="tablist" className="inline-flex self-start rounded-xl bg-muted p-1">
           {HORIZONS.map((h) => (

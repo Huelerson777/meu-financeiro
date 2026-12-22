@@ -105,8 +105,12 @@ export default function SummaryPage() {
     <div className="mx-auto flex max-w-4xl flex-col gap-6 print:max-w-none print:gap-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div>
-          <PageTitle3D kind="summary">Resumo do mês</PageTitle3D>
-          <p className="mt-1 text-sm text-muted-foreground">O fechamento do mês em uma página, pronto para salvar em PDF.</p>
+          <PageTitle3D
+            kind="summary"
+            subtitle="O fechamento do mês em uma página, pronto para salvar em PDF."
+          >
+            Resumo do mês
+          </PageTitle3D>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex items-center gap-1 rounded-[1.75rem] bg-foreground/[0.03] p-1 shadow-soft">

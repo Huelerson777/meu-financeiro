@@ -579,14 +579,16 @@ function TransactionsPageContent() {
     <div>
       <div className="mb-5 flex items-end justify-between gap-4">
         <div className="min-w-0">
-          <PageTitle3D kind="transactions">Transações</PageTitle3D>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {loading && transactions.length === 0
+          <PageTitle3D
+            kind="transactions"
+            subtitle={loading && transactions.length === 0
               ? 'Buscando seus lançamentos…'
               : failed
               ? 'Sem os lançamentos deste período'
               : `${total} ${total === 1 ? 'lançamento' : 'lançamentos'}${filtersActive ? ' com os filtros atuais' : ''}`}
-          </p>
+          >
+            Transações
+          </PageTitle3D>
         </div>
         <div className="flex shrink-0 gap-2">
           <Link

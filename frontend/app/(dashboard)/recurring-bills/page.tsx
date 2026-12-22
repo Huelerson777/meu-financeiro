@@ -303,12 +303,14 @@ export default function RecurringBillsPage() {
     <div>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <PageTitle3D kind="recurring">Recorrentes</PageTitle3D>
-          <p className="text-sm text-muted-foreground mt-1">
-            {activeTab === 'recurring'
+          <PageTitle3D
+            kind="recurring"
+            subtitle={activeTab === 'recurring'
               ? 'Cadastre suas contas mensais (aluguel, internet, energia...) e elas aparecem sozinhas em "Em Aberto" todo mês, prontas pra você informar o valor e pagar.'
               : 'Cadastre financiamentos e boletos parcelados (ex: carro, imóvel). As parcelas aparecem em "Em Aberto" no Início, uma por mês, até acabar.'}
-          </p>
+          >
+            Recorrentes
+          </PageTitle3D>
         </div>
         <button
           onClick={activeTab === 'recurring' ? () => handleOpenCreate() : handleOpenCreateInstallment}

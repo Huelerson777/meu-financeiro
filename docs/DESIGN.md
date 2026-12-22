@@ -240,6 +240,11 @@ Tokens em `globals.css` (`:root`), também no Tailwind como `ease-out-expo` e
 - Respeite `env(safe-area-inset-bottom)` em tudo que encosta na base.
 - O fundo 3D (`ImmersiveBackground`) não existe abaixo de 768px: gasta bateria
   e dados. O objeto ao lado do título continua.
+- O subtítulo da tela vai na prop `subtitle` do `PageTitle3D`, nunca em um `<p>`
+  solto embaixo: é isso que impede o objeto de cobrir o texto. O teste
+  `e2e/page-title.spec.ts` confere em 375px e 1440px; tela nova entra na lista.
+- Vidro nos modelos é translúcido simples: transmissão não funciona sobre fundo
+  transparente e sai branca.
 
 ---
 

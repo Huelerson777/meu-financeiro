@@ -126,8 +126,12 @@ export default function ReportsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <PageTitle3D kind="reports">Fluxo de Caixa</PageTitle3D>
-          <p className="text-sm text-muted-foreground">Para onde o dinheiro foi, comparado ao período anterior.</p>
+          <PageTitle3D
+            kind="reports"
+            subtitle="Para onde o dinheiro foi, comparado ao período anterior."
+          >
+            Fluxo de Caixa
+          </PageTitle3D>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
