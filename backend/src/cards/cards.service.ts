@@ -38,23 +38,24 @@ export class CardsService {
     });
     if (cards.length === 0) return cards;
 
-    const openInstallments = await this.prisma.installment.findMany({
-      where: { paid: false, transaction: { userId, cardId: { in: cards.map((c) => c.id) } } },
-      select: { amount: true, dueDate: true, transaction: { select: { cardId: true } } },
-    });
-
-    // Créditos/estornos (transações sem parcela, valor negativo) também abatem
-    // o saldo em aberto da fatura do mês em que caem.
-    const credits = await this.prisma.transaction.findMany({
-      where: { userId, cardId: { in: cards.map((c) => c.id) }, isInstallment: false, amount: { lt: 0 } },
-      select: { amount: true, date: true, cardId: true },
-    });
-
-    // A parte dos créditos que já abateu parcelas pagas não abate de novo.
-    const consumed = await this.prisma.installment.findMany({
-      where: { paid: true, creditApplied: { gt: 0 }, transaction: { userId, cardId: { in: cards.map((c) => c.id) } } },
-      select: { creditApplied: true, dueDate: true, transaction: { select: { cardId: true } } },
-    });
+    const cardId = { in: cards.map((c) => c.id) };
+    const [openInstallments, credits, consumed] = await Promise.all([
+      this.prisma.installment.findMany({
+        where: { paid: false, transaction: { userId, cardId } },
+        select: { amount: true, dueDate: true, transaction: { select: { cardId: true } } },
+      }),
+      // Créditos/estornos (transações sem parcela, valor negativo) também abatem
+      // o saldo em aberto da fatura do mês em que caem.
+      this.prisma.transaction.findMany({
+        where: { userId, cardId, isInstallment: false, amount: { lt: 0 } },
+        select: { amount: true, date: true, cardId: true },
+      }),
+      // A parte dos créditos que já abateu parcelas pagas não abate de novo.
+      this.prisma.installment.findMany({
+        where: { paid: true, creditApplied: { gt: 0 }, transaction: { userId, cardId } },
+        select: { creditApplied: true, dueDate: true, transaction: { select: { cardId: true } } },
+      }),
+    ]);
 
     // Por cartão, soma o saldo em aberto agrupado por mês de vencimento
     const byCard = new Map<string, Map<string, number>>();
@@ -369,18 +370,19 @@ export class CardsService {
    * de cada mês, com o total e os itens que a compõem.
    */
   async getInvoices(cardId: string, userId: string) {
-    await this.assertOwnership(cardId, userId);
-
-    const transactions = await this.prisma.transaction.findMany({
-      where: { cardId, userId },
-      include: {
-        category: { select: { name: true, color: true } },
-        installments: {
-          select: { id: true, paid: true, dueDate: true, paidAt: true, creditApplied: true, paidFromAccount: { select: { name: true } } },
+    const [, transactions] = await Promise.all([
+      this.assertOwnership(cardId, userId),
+      this.prisma.transaction.findMany({
+        where: { cardId, userId },
+        include: {
+          category: { select: { name: true, color: true } },
+          installments: {
+            select: { id: true, paid: true, dueDate: true, paidAt: true, creditApplied: true, paidFromAccount: { select: { name: true } } },
+          },
         },
-      },
-      orderBy: [{ date: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
-    });
+        orderBy: [{ date: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      }),
+    ]);
 
     const invoicesMap = new Map<string, { month: string; total: number; openTotal: number; items: any[] }>();
 
@@ -561,9 +563,25 @@ export class CardsService {
       include: { card: true },
     });
 
+    if (recurrences.length === 0) return { generated: 0 };
+
+    // Quase sempre o mês já foi gerado: confere todas de uma vez, e só o que
+    // faltar passa pela rotina uma a uma.
+    const already = await this.prisma.transaction.findMany({
+      where: {
+        cardRecurringPurchaseId: { in: recurrences.map((r) => r.id) },
+        purchaseDate: {
+          gte: new Date(now.getFullYear(), now.getMonth(), 1),
+          lt: new Date(now.getFullYear(), now.getMonth() + 1, 1),
+        },
+      },
+      select: { cardRecurringPurchaseId: true },
+    });
+    const done = new Set(already.map((t) => t.cardRecurringPurchaseId));
+
     let generated = 0;
     for (const recurring of recurrences) {
-      if (recurring.card.isArchived) continue;
+      if (recurring.card.isArchived || done.has(recurring.id)) continue;
       const created = await this.generateRecurringPurchaseOccurrence(recurring, recurring.card, now);
       if (created) generated++;
     }
@@ -700,17 +718,18 @@ export class CardsService {
    * têm limite.
    */
   async payInstallment(installmentId: string, userId: string, dto: PayInstallmentDto) {
-    const installment = await this.prisma.installment.findUnique({
-      where: { id: installmentId },
-      include: { transaction: { select: { userId: true, description: true, cardId: true } } },
-    });
+    const [installment, account] = await Promise.all([
+      this.prisma.installment.findUnique({
+        where: { id: installmentId },
+        include: { transaction: { select: { userId: true, description: true, cardId: true } } },
+      }),
+      this.prisma.account.findFirst({ where: { id: dto.accountId, userId } }),
+    ]);
     if (!installment) throw new NotFoundException('Parcela não encontrada');
     if (installment.transaction.userId !== userId) {
       throw new ForbiddenException('Esta parcela não pertence a você');
     }
     if (installment.paid) throw new BadRequestException('Esta parcela já está paga');
-
-    const account = await this.prisma.account.findFirst({ where: { id: dto.accountId, userId } });
     if (!account) throw new NotFoundException('Conta não encontrada');
 
     return this.prisma.$transaction(async (tx) => {
@@ -795,10 +814,13 @@ export class CardsService {
   async payInstallmentsBatch(userId: string, dto: PayInstallmentsBatchDto) {
     const uniqueIds = Array.from(new Set(dto.installmentIds));
 
-    const installments = await this.prisma.installment.findMany({
-      where: { id: { in: uniqueIds } },
-      include: { transaction: { select: { userId: true, cardId: true } } },
-    });
+    const [installments, account] = await Promise.all([
+      this.prisma.installment.findMany({
+        where: { id: { in: uniqueIds } },
+        include: { transaction: { select: { userId: true, cardId: true } } },
+      }),
+      this.prisma.account.findFirst({ where: { id: dto.accountId, userId } }),
+    ]);
 
     if (installments.length !== uniqueIds.length) {
       throw new NotFoundException('Uma ou mais parcelas não foram encontradas');
@@ -809,8 +831,6 @@ export class CardsService {
     if (installments.some((i) => i.paid)) {
       throw new BadRequestException('Uma ou mais parcelas selecionadas já estão pagas');
     }
-
-    const account = await this.prisma.account.findFirst({ where: { id: dto.accountId, userId } });
     if (!account) throw new NotFoundException('Conta não encontrada');
 
     const total = installments.reduce((acc, i) => acc + Number(i.amount), 0);
@@ -858,17 +878,18 @@ export class CardsService {
    * debita o total da conta escolhida.
    */
   async payInvoice(cardId: string, userId: string, dto: PayInvoiceDto) {
-    await this.assertOwnership(cardId, userId);
-
-    const account = await this.prisma.account.findFirst({ where: { id: dto.accountId, userId } });
-    if (!account) throw new NotFoundException('Conta não encontrada');
-
     const [year, month] = dto.month.split('-').map(Number);
     const range = this.monthRange(new Date(year, month - 1, 1));
 
-    const openInstallments = await this.prisma.installment.findMany({
-      where: { paid: false, dueDate: range, transaction: { cardId, userId } },
-    });
+    const [, account, openInstallments, creditLeft] = await Promise.all([
+      this.assertOwnership(cardId, userId),
+      this.prisma.account.findFirst({ where: { id: dto.accountId, userId } }),
+      this.prisma.installment.findMany({
+        where: { paid: false, dueDate: range, transaction: { cardId, userId } },
+      }),
+      this.availableCredit(cardId, userId, range),
+    ]);
+    if (!account) throw new NotFoundException('Conta não encontrada');
 
     if (openInstallments.length === 0) {
       throw new BadRequestException('Não há parcelas em aberto nessa fatura');
@@ -877,7 +898,7 @@ export class CardsService {
     const installmentsTotal = this.sumAmounts(openInstallments);
     // Se o crédito for maior que as parcelas em aberto do mês, não há valor a
     // pagar (a sobra vira saldo credor pro próximo mês, não dinheiro de volta).
-    const credit = Math.min(installmentsTotal, Math.max(0, await this.availableCredit(cardId, userId, range)));
+    const credit = Math.min(installmentsTotal, Math.max(0, creditLeft));
     const total = Math.round((installmentsTotal - credit) * 100) / 100;
     const creditShares = this.splitCredit(credit, openInstallments);
     const paidAt = this.paymentDate(dto.date);
@@ -938,10 +959,12 @@ export class CardsService {
 
   /** Créditos/estornos da fatura que ainda não abateram nenhum pagamento. */
   private async availableCredit(cardId: string, userId: string, range: { gte: Date; lt: Date }): Promise<number> {
-    const credits = await this.prisma.transaction.findMany({
-      where: { userId, cardId, isInstallment: false, amount: { lt: 0 }, date: range },
-    });
-    const consumed = await this.consumedCredit(cardId, userId, range);
+    const [credits, consumed] = await Promise.all([
+      this.prisma.transaction.findMany({
+        where: { userId, cardId, isInstallment: false, amount: { lt: 0 }, date: range },
+      }),
+      this.consumedCredit(cardId, userId, range),
+    ]);
     return Math.round((-this.sumAmounts(credits) - consumed) * 100) / 100;
   }
 

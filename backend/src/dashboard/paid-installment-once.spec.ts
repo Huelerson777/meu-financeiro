@@ -34,7 +34,7 @@ describe('parcela paga fora do cartão conta uma vez só', () => {
 
   it('saldo de caixa no passado (sobra de meses anteriores)', async () => {
     const service: any = new DashboardService(fakePrisma());
-    await expect(service.getCashBalanceAsOf('u', ['acc'], 5000, new Date(now.getFullYear(), now.getMonth(), 1))).resolves.toBe(5900);
+    await expect(service.getCashBalancesAsOf('u', ['acc'], 5000, [new Date(now.getFullYear(), now.getMonth() + 1, 1), new Date(now.getFullYear(), now.getMonth(), 1)])).resolves.toEqual([5000, 5900]);
   });
 
   it('extrato da conta', async () => {

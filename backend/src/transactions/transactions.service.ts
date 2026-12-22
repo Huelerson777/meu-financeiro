@@ -110,19 +110,20 @@ export class TransactionsService {
       },
     } satisfies Prisma.TransactionInclude;
 
-    const total = await this.prisma.transaction.count({ where });
-
     // Ordem pela data em que a coisa de fato aconteceu: parcelas pagas contam pela data do pagamento
     // (installment.paidAt), não pelo vencimento. O Prisma não ordena por esse COALESCE, então, até um
     // volume razoável, ordenamos só (id, data) em memória e buscamos os itens completos da página.
     // Acima disso cai para a ordem por data do lançamento, que é barata no banco.
     const MAX_IN_MEMORY_SORT = 5000;
+    // Um a mais que o limite já diz se passou dele; até lá, a própria lista dá o total, sem contar à parte.
+    const light = await this.prisma.transaction.findMany({
+      where,
+      select: { id: true, date: true, installments: { select: { paid: true, paidAt: true } } },
+      take: MAX_IN_MEMORY_SORT + 1,
+    });
+    let total = light.length;
     let items;
-    if (total > 0 && total <= MAX_IN_MEMORY_SORT) {
-      const light = await this.prisma.transaction.findMany({
-        where,
-        select: { id: true, date: true, installments: { select: { paid: true, paidAt: true } } },
-      });
+    if (total <= MAX_IN_MEMORY_SORT) {
       const effective = (t: (typeof light)[number]) => {
         const paidAt = t.installments
           .filter((i) => i.paid && i.paidAt)
@@ -135,17 +136,20 @@ export class TransactionsService {
         .slice((page - 1) * limit, page * limit)
         .map((t) => t.id);
 
-      const rows = await this.prisma.transaction.findMany({ where: { id: { in: pageIds } }, include });
+      const rows = pageIds.length === 0 ? [] : await this.prisma.transaction.findMany({ where: { id: { in: pageIds } }, include });
       const byId = new Map(rows.map((r) => [r.id, r]));
       items = pageIds.map((id) => byId.get(id)!).filter(Boolean);
     } else {
-      items = await this.prisma.transaction.findMany({
-        where,
-        include,
-        orderBy: { date: 'desc' },
-        skip: (page - 1) * limit,
-        take: limit,
-      });
+      [total, items] = await Promise.all([
+        this.prisma.transaction.count({ where }),
+        this.prisma.transaction.findMany({
+          where,
+          include,
+          orderBy: { date: 'desc' },
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+      ]);
     }
 
     return {
@@ -155,8 +159,10 @@ export class TransactionsService {
   }
 
   async create(userId: string, data: CreateTransactionDto) {
-    await this.ensureAccountOwnership(data.accountId, userId);
-    if (data.categoryId) await this.ensureCategoryOwnership(data.categoryId, userId);
+    await Promise.all([
+      this.ensureAccountOwnership(data.accountId, userId),
+      data.categoryId ? this.ensureCategoryOwnership(data.categoryId, userId) : undefined,
+    ]);
 
     return this.prisma.$transaction(async (tx) => {
       const transaction = await tx.transaction.create({
@@ -178,8 +184,10 @@ export class TransactionsService {
   }
 
   async update(id: string, userId: string, dto: UpdateTransactionDto) {
-    if (dto.accountId) await this.ensureAccountOwnership(dto.accountId, userId);
-    if (dto.categoryId) await this.ensureCategoryOwnership(dto.categoryId, userId);
+    await Promise.all([
+      dto.accountId ? this.ensureAccountOwnership(dto.accountId, userId) : undefined,
+      dto.categoryId ? this.ensureCategoryOwnership(dto.categoryId, userId) : undefined,
+    ]);
 
     return this.prisma.$transaction(async (tx) => {
       const existing = await tx.transaction.findFirst({ where: { id, userId } });

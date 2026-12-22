@@ -17,7 +17,7 @@ describe('RecurringBillsService', () => {
         delete: jest.fn(),
       },
       transaction: { findFirst: jest.fn(), findMany: jest.fn().mockResolvedValue([]), create: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
-      recurringBillSkip: { findUnique: jest.fn().mockResolvedValue(null) },
+      recurringBillSkip: { findMany: jest.fn().mockResolvedValue([]) },
       category: { findFirst: jest.fn() },
       account: { findFirst: jest.fn() },
     };
@@ -80,7 +80,7 @@ describe('RecurringBillsService', () => {
 
     it('é idempotente: não duplica se o mês já tem lançamento', async () => {
       prisma.recurringBill.findMany.mockResolvedValue([{ id: 'r1', dueDay: 5, defaultAmount: 10 }]);
-      prisma.transaction.findFirst.mockResolvedValue({ id: 't' });
+      prisma.transaction.findMany.mockResolvedValueOnce([{ recurringBillId: 'r1' }]);
       expect(await service.sync(userId)).toEqual({ generated: 0 });
       expect(prisma.transaction.create).not.toHaveBeenCalled();
     });
@@ -88,12 +88,13 @@ describe('RecurringBillsService', () => {
     it('a conta do mês passado paga neste mês não impede a deste mês', async () => {
       prisma.recurringBill.findMany.mockResolvedValue([{ id: 'r1', description: 'Luz', dueDay: 5, defaultAmount: 10, type: 'EXPENSE' }]);
       // Como o banco: janeiro pago em 03/02 só aparece para quem procura por janeiro.
-      const january = { id: 't', recurringMonth: '2026-01', date: new Date(2026, 1, 3) };
-      prisma.transaction.findFirst.mockImplementation(async ({ where }: any) => {
+      const january = { id: 't', recurringBillId: 'r1', recurringMonth: '2026-01', date: new Date(2026, 1, 3) };
+      prisma.transaction.findMany.mockImplementation(async ({ where }: any) => {
+        if (where.externalId) return []; // pagamentos trazidos pelo banco
         const hit = where.OR
           ? where.OR.some((o: any) => o.recurringMonth === january.recurringMonth)
           : where.date && january.date >= where.date.gte && january.date < where.date.lt;
-        return hit ? january : null;
+        return hit ? [january] : [];
       });
       expect(await service.sync(userId)).toEqual({ generated: 1 });
       expect(prisma.transaction.create.mock.calls[0][0].data).toMatchObject({ recurringMonth: '2026-02', status: 'PENDING' });
@@ -102,7 +103,7 @@ describe('RecurringBillsService', () => {
     it('não recria a conta num mês que o usuário pulou', async () => {
       prisma.recurringBill.findMany.mockResolvedValue([{ id: 'r1', description: 'Futebol', dueDay: 10, defaultAmount: 80, type: 'EXPENSE' }]);
       prisma.transaction.findFirst.mockResolvedValue(null);
-      prisma.recurringBillSkip.findUnique.mockResolvedValue({ id: 's' });
+      prisma.recurringBillSkip.findMany.mockResolvedValue([{ recurringBillId: 'r1' }]);
       expect(await service.sync(userId)).toEqual({ generated: 0 });
       expect(prisma.transaction.create).not.toHaveBeenCalled();
     });
@@ -110,17 +111,31 @@ describe('RecurringBillsService', () => {
     it('vincula o pagamento que o banco já trouxe em vez de gerar um em aberto duplicado', async () => {
       prisma.recurringBill.findMany.mockResolvedValue([{ id: 'r1', description: 'Energia', dueDay: 10, defaultAmount: 300, type: 'EXPENSE', accountId: 'a' }]);
       prisma.transaction.findFirst.mockResolvedValue(null);
-      prisma.transaction.findMany.mockResolvedValue([{ id: 'bank1', description: 'Pagamento para CELESC DISTRIBUICAO S.A' }]);
+      prisma.transaction.findMany
+        .mockResolvedValueOnce([]) // já gerado?
+        .mockResolvedValueOnce([{ id: 'bank1', description: 'Pagamento para CELESC DISTRIBUICAO S.A' }]);
       expect(await service.sync(userId)).toEqual({ generated: 0 });
       expect(prisma.transaction.update).toHaveBeenCalledWith({ where: { id: 'bank1' }, data: { recurringBillId: 'r1', recurringMonth: '2026-02' } });
       expect(prisma.transaction.create).not.toHaveBeenCalled();
     });
 
+    it('confere todas as contas de uma vez e gera só a que falta', async () => {
+      const bill = { dueDay: 5, defaultAmount: 10, type: 'EXPENSE' };
+      prisma.recurringBill.findMany.mockResolvedValue([
+        { ...bill, id: 'r1', description: 'Luz' },
+        { ...bill, id: 'r2', description: 'Água' },
+        { ...bill, id: 'r3', description: 'Futebol' },
+      ]);
+      prisma.transaction.findMany.mockResolvedValueOnce([{ recurringBillId: 'r1' }]);
+      prisma.recurringBillSkip.findMany.mockResolvedValue([{ recurringBillId: 'r3' }]);
+      expect(await service.sync(userId)).toEqual({ generated: 1 });
+      expect(prisma.transaction.create.mock.calls.map(([c]: any) => c.data.recurringBillId)).toEqual(['r2']);
+      expect(prisma.transaction.findMany.mock.calls[0][0].where.recurringBillId).toEqual({ in: ['r1', 'r2', 'r3'] });
+    });
+
     it('sem valor padrão usa o último valor pago (ou 0)', async () => {
       prisma.recurringBill.findMany.mockResolvedValue([{ id: 'r1', dueDay: 5, defaultAmount: null, type: 'EXPENSE' }]);
-      prisma.transaction.findFirst
-        .mockResolvedValueOnce(null) // já gerado?
-        .mockResolvedValueOnce({ amount: '87.9' }); // último pago
+      prisma.transaction.findFirst.mockResolvedValueOnce({ amount: '87.9' }); // último pago
       await service.sync(userId);
       expect(prisma.transaction.create.mock.calls[0][0].data.amount).toBe(87.9);
     });

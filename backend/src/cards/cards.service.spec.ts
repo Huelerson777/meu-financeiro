@@ -194,6 +194,10 @@ describe('CardsService — syncRecurringPurchases', () => {
           await new Promise((resolve) => setTimeout(resolve, 5));
           return generated ? { id: 'occ-1' } : null;
         }),
+        findMany: jest.fn().mockImplementation(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 5));
+          return generated ? [{ cardRecurringPurchaseId: 'r1' }] : [];
+        }),
       },
       $transaction: jest.fn(async (cb: (t: typeof tx) => unknown) => cb(tx)),
     };

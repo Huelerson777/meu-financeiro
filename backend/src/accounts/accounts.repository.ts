@@ -47,7 +47,8 @@ export class AccountsRepository {
       ...(search && { name: { contains: search, mode: 'insensitive' } }),
     };
 
-    const [items, total] = await this.prisma.$transaction([
+    // Fora de transação: só leitura, e a transação custava duas idas a mais ao banco.
+    const [items, total] = await Promise.all([
       this.prisma.account.findMany({
         where,
         skip,

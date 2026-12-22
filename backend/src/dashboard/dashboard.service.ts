@@ -17,59 +17,71 @@ export class DashboardService {
     const endDate = new Date(targetYear, targetMonth, 1);
     const dateFilter = { gte: startDate, lt: endDate };
 
-    // Busca as contas do tipo INVESTMENT para calcular aportes a partir de transações TRANSFER
-    const investmentAccounts = await this.prisma.account.findMany({
-      where: { userId, type: 'INVESTMENT', isArchived: false },
-      select: { id: true },
+    const prevStartDate = new Date(targetYear, targetMonth - 2, 1);
+    const yearStart = new Date(targetYear, 0, 1);
+    const yearEnd = new Date(targetYear + 1, 0, 1);
+
+    // O banco fica longe do servidor: uma ida para as contas e outra para todo o
+    // resto, junto. Consulta nova entra no Promise.all, não em sequência.
+    const accounts = await this.prisma.account.findMany({
+      where: { userId, isArchived: false },
+      select: { id: true, type: true, includeInDashboard: true, currentBalance: true },
     });
-    const investmentAccountIds = investmentAccounts.map((a) => a.id);
+    const investmentAccountIds = accounts.filter((a) => a.type === 'INVESTMENT').map((a) => a.id);
+    // ITEM 1/6 - Saldo geral filtra por includeInDashboard
+    const currentBalance = this.sumCents(accounts.filter((a) => a.includeInDashboard).map((a) => a.currentBalance));
 
     // Contas "de caixa" do dashboard (não-investimento, includeInDashboard) —
     // base pra reconstruir quanto sobrou em qualquer mês passado (ver
-    // getCashBalanceAsOf).
-    const cashAccounts = await this.prisma.account.findMany({
-      where: { userId, isArchived: false, includeInDashboard: true, type: { not: 'INVESTMENT' } },
-      select: { id: true, currentBalance: true },
-    });
+    // getCashBalancesAsOf).
+    const cashAccounts = accounts.filter((a) => a.includeInDashboard && a.type !== 'INVESTMENT');
     const cashAccountIds = cashAccounts.map((a) => a.id);
-    const cashCurrentTotal = cashAccounts.reduce((acc, a) => acc + Number(a.currentBalance), 0);
-
-    const prevMonthDate = new Date(targetYear, targetMonth - 2, 1);
-    const prevStartDate = new Date(prevMonthDate.getFullYear(), prevMonthDate.getMonth(), 1);
-    const prevEndDate = new Date(prevMonthDate.getFullYear(), prevMonthDate.getMonth() + 1, 1);
+    const cashCurrentTotal = this.sumCents(cashAccounts.map((a) => a.currentBalance));
 
     const [
-      balanceAgg,
-      { totalIncome: currentIncome, totalExpense: currentExpense },
+      { totalIncome, totalExpense },
       previousTotals,
-      previousInvested,
-      leftovers,
-      previousLeftovers,
+      [leftovers, previousLeftovers],
+      invested,
+      yearTransactions,
+      yearCardInstallments,
     ] = await Promise.all([
-        // ITEM 1/6 - Saldo geral filtra por includeInDashboard
-        this.prisma.account.aggregate({
-          where: { userId, isArchived: false, includeInDashboard: true },
-          _sum: { currentBalance: true },
-        }),
-        this.getIncomeExpenseTotals(userId, dateFilter, investmentAccountIds),
-        // Totais do mês anterior, só pra comparação de variação (▲/▼) nos cards
-        this.getIncomeExpenseTotals(userId, { gte: prevStartDate, lt: prevEndDate }, investmentAccountIds),
-        // Investido no mês anterior, mesma lógica de comparação
-        this.getInvestedAmount(userId, investmentAccountIds, prevStartDate, prevEndDate),
-        // Sobras no fim do mês selecionado — reconstruído a partir do saldo
-        // real de hoje (ver getCashBalanceAsOf), não zera a cada virada de mês.
-        this.getCashBalanceAsOf(userId, cashAccountIds, cashCurrentTotal, endDate),
-        // Mesmo cálculo no fim do mês anterior, pra comparação de variação
-        this.getCashBalanceAsOf(userId, cashAccountIds, cashCurrentTotal, startDate),
-      ]);
+      this.getIncomeExpenseTotals(userId, dateFilter, investmentAccountIds),
+      // Totais do mês anterior, só pra comparação de variação (▲/▼) nos cards
+      this.getIncomeExpenseTotals(userId, { gte: prevStartDate, lt: startDate }, investmentAccountIds),
+      // Sobras no fim do mês selecionado e do anterior — reconstruídas a partir
+      // do saldo real de hoje, não zeram a cada virada de mês.
+      this.getCashBalancesAsOf(userId, cashAccountIds, cashCurrentTotal, [endDate, startDate]),
+      // Em janeiro, o mês anterior é do ano passado
+      this.getInvestedEntries(userId, investmentAccountIds, prevStartDate < yearStart ? prevStartDate : yearStart, yearEnd),
+      // ITEM 4 — Evolução anual com dados reais, buscando o ano inteiro
+      this.prisma.transaction.findMany({
+        where: {
+          userId,
+          status: 'PAID',
+          cardId: null,
+          date: { gte: yearStart, lt: yearEnd },
+          type: { in: ['INCOME', 'EXPENSE'] },
+          OR: [{ account: { includeInDashboard: true } }, { accountId: null }],
+        },
+        select: { amount: true, type: true, date: true },
+      }),
+      // Parcelas de cartão pagas no ano — contam pelo mês em que foram
+      // efetivamente pagas (paidAt), não pelo mês de vencimento na fatura.
+      this.prisma.installment.findMany({
+        where: { paid: true, paidAt: { gte: yearStart, lt: yearEnd }, transaction: { userId, cardId: { not: null } } },
+        select: { amount: true, creditApplied: true, paidAt: true },
+      }),
+    ]);
 
     // ITEM 2 — investido no mês: aportes via Transfer + ativos "já possuía"
-    // registrados sem transferência (ver getInvestedAmount)
-    const totalInvested = await this.getInvestedAmount(userId, investmentAccountIds, startDate, endDate);
-
-    const currentBalance = Number(balanceAgg._sum.currentBalance ?? 0);
-    const totalIncome = currentIncome;
-    const totalExpense = currentExpense;
+    // registrados sem transferência. Sem conta de investimento, fica zerado.
+    const investedBetween = (gte: Date, lt: Date) =>
+      investmentAccountIds.length === 0
+        ? 0
+        : invested.filter((e) => e.date >= gte && e.date < lt).reduce((acc, e) => acc + e.amount, 0);
+    const totalInvested = investedBetween(startDate, endDate);
+    const previousInvested = investedBetween(prevStartDate, startDate);
 
     // Variação percentual vs. mês anterior — usada nos cards do dashboard
     const pctChange = (current: number, previous: number): number | null => {
@@ -83,29 +95,6 @@ export class DashboardService {
       leftoversChangePct: pctChange(leftovers, previousLeftovers),
       investedChangePct: pctChange(totalInvested, previousInvested),
     };
-
-    // ITEM 4 — Evolução anual com dados reais, buscando o ano inteiro
-    const yearStart = new Date(targetYear, 0, 1);
-    const yearEnd = new Date(targetYear + 1, 0, 1);
-
-    const yearTransactions = await this.prisma.transaction.findMany({
-      where: {
-        userId,
-        status: 'PAID',
-        cardId: null,
-        date: { gte: yearStart, lt: yearEnd },
-        type: { in: ['INCOME', 'EXPENSE'] },
-        OR: [{ account: { includeInDashboard: true } }, { accountId: null }],
-      },
-      select: { amount: true, type: true, date: true },
-    });
-
-    // Parcelas de cartão pagas no ano — contam pelo mês em que foram
-    // efetivamente pagas (paidAt), não pelo mês de vencimento na fatura.
-    const yearCardInstallments = await this.prisma.installment.findMany({
-      where: { paid: true, paidAt: { gte: yearStart, lt: yearEnd }, transaction: { userId, cardId: { not: null } } },
-      select: { amount: true, creditApplied: true, paidAt: true },
-    });
 
     const monthlyFlow = Array.from({ length: 12 }, (_, i) => ({
       month: new Date(targetYear, i).toLocaleString('pt-BR', { month: 'short' }),
@@ -128,23 +117,11 @@ export class DashboardService {
     // Linha de Investido — aportes (Transfer) recebidos por contas INVESTMENT no
     // ano, mais ativos "já possuía" registrados sem transferência (contam pela
     // data de compra informada)
-    if (investmentAccountIds.length > 0) {
-      const yearTransfers = await this.prisma.transfer.findMany({
-        where: { toId: { in: investmentAccountIds }, date: { gte: yearStart, lt: yearEnd } },
-        select: { amount: true, date: true },
+    invested
+      .filter((e) => e.date >= yearStart)
+      .forEach((e) => {
+        monthlyFlow[e.date.getMonth()].investido += e.amount;
       });
-      yearTransfers.forEach((t) => {
-        monthlyFlow[t.date.getMonth()].investido += Number(t.amount);
-      });
-    }
-
-    const yearStandalonePositions = await this.prisma.investment.findMany({
-      where: { userId, transferId: null, startDate: { gte: yearStart, lt: yearEnd } },
-      select: { quantity: true, averagePrice: true, startDate: true },
-    });
-    yearStandalonePositions.forEach((p) => {
-      monthlyFlow[p.startDate!.getMonth()].investido += Number(p.quantity) * Number(p.averagePrice);
-    });
 
     return {
       currentBalance,
@@ -157,37 +134,35 @@ export class DashboardService {
     };
   }
 
+  /** Soma valores em dinheiro sem o resto de ponto flutuante (0,1 + 0,2). */
+  private sumCents(values: unknown[]): number {
+    return Math.round(values.reduce<number>((acc, v) => acc + Number(v), 0) * 100) / 100;
+  }
+
   /**
-   * Investido num período: aportes via Transfer pra contas INVESTMENT, mais
-   * ativos "já possuía" registrados sem transferência (ver
+   * Investido num período, item a item: aportes via Transfer pra contas
+   * INVESTMENT, mais ativos "já possuía" registrados sem transferência (ver
    * InvestmentsService.createPosition) — contam pela data de compra
    * informada (startDate), já que não passam pela tabela Transfer.
    */
-  private async getInvestedAmount(
-    userId: string,
-    investmentAccountIds: string[],
-    gte: Date,
-    lt: Date,
-  ): Promise<number> {
-    if (investmentAccountIds.length === 0) return 0;
-
-    const [transferAgg, standalonePositions] = await Promise.all([
-      this.prisma.transfer.aggregate({
-        where: { toId: { in: investmentAccountIds }, date: { gte, lt } },
-        _sum: { amount: true },
-      }),
+  private async getInvestedEntries(userId: string, investmentAccountIds: string[], gte: Date, lt: Date) {
+    const [transfers, standalonePositions] = await Promise.all([
+      investmentAccountIds.length === 0
+        ? []
+        : this.prisma.transfer.findMany({
+            where: { toId: { in: investmentAccountIds }, date: { gte, lt } },
+            select: { amount: true, date: true },
+          }),
       this.prisma.investment.findMany({
         where: { userId, transferId: null, startDate: { gte, lt } },
-        select: { quantity: true, averagePrice: true },
+        select: { quantity: true, averagePrice: true, startDate: true },
       }),
     ]);
 
-    const transferTotal = Number(transferAgg._sum.amount ?? 0);
-    const positionsTotal = standalonePositions.reduce(
-      (acc, p) => acc + Number(p.quantity) * Number(p.averagePrice),
-      0,
-    );
-    return transferTotal + positionsTotal;
+    return [
+      ...transfers.map((t) => ({ amount: Number(t.amount), date: t.date })),
+      ...standalonePositions.map((p) => ({ amount: Number(p.quantity) * Number(p.averagePrice), date: p.startDate! })),
+    ];
   }
 
   /**
@@ -203,13 +178,15 @@ export class DashboardService {
    * nem todo evento que muda o saldo de uma conta é uma transação do tipo
    * INCOME/EXPENSE. Partir do saldo real elimina essa categoria de erro.
    */
-  private async getCashBalanceAsOf(
+  private async getCashBalancesAsOf(
     userId: string,
     cashAccountIds: string[],
     cashCurrentTotal: number,
-    cutoff: Date,
-  ): Promise<number> {
-    if (cashAccountIds.length === 0) return 0;
+    cutoffs: Date[],
+  ): Promise<number[]> {
+    if (cashAccountIds.length === 0) return cutoffs.map(() => 0);
+    // Uma busca só, desde o corte mais antigo, serve para todos.
+    const cutoff = new Date(Math.min(...cutoffs.map((c) => c.getTime())));
 
     const [txAfter, installmentsAfter, transfersAfter] = await Promise.all([
       this.prisma.transaction.findMany({
@@ -223,13 +200,13 @@ export class DashboardService {
           accountId: { in: cashAccountIds },
           date: { gte: cutoff },
         },
-        select: { amount: true, type: true },
+        select: { amount: true, type: true, date: true },
       }),
       // Parcelas de cartão pagas a partir de uma conta de caixa também saem
       // do saldo dela, mesmo a compra em si não tendo accountId.
       this.prisma.installment.findMany({
         where: { paid: true, paidFromAccountId: { in: cashAccountIds }, paidAt: { gte: cutoff } },
-        select: { amount: true, creditApplied: true },
+        select: { amount: true, creditApplied: true, paidAt: true },
       }),
       // Transferências que cruzam a fronteira do conjunto de contas de caixa
       // (pra dentro soma, pra fora subtrai; entre duas contas de caixa se
@@ -239,23 +216,21 @@ export class DashboardService {
           OR: [{ fromId: { in: cashAccountIds } }, { toId: { in: cashAccountIds } }],
           date: { gte: cutoff },
         },
-        select: { fromId: true, toId: true, amount: true },
+        select: { fromId: true, toId: true, amount: true, date: true },
       }),
     ]);
 
     const cashSet = new Set(cashAccountIds);
-    let effectAfter = txAfter.reduce(
-      (acc, t) => acc + (t.type === 'INCOME' ? Number(t.amount) : -Number(t.amount)),
-      0,
-    );
-    effectAfter -= installmentsAfter.reduce((acc, i) => acc + paidAmount(i), 0);
-    transfersAfter.forEach((t) => {
-      const amount = Number(t.amount);
-      if (cashSet.has(t.toId)) effectAfter += amount;
-      if (cashSet.has(t.fromId)) effectAfter -= amount;
-    });
+    const effects = [
+      ...txAfter.map((t) => ({ date: t.date, amount: t.type === 'INCOME' ? Number(t.amount) : -Number(t.amount) })),
+      ...installmentsAfter.map((i) => ({ date: i.paidAt!, amount: -paidAmount(i) })),
+      ...transfersAfter.map((t) => ({
+        date: t.date,
+        amount: (cashSet.has(t.toId) ? Number(t.amount) : 0) - (cashSet.has(t.fromId) ? Number(t.amount) : 0),
+      })),
+    ];
 
-    return cashCurrentTotal - effectAfter;
+    return cutoffs.map((c) => this.sumCents([cashCurrentTotal, ...effects.filter((e) => e.date >= c).map((e) => -e.amount)]));
   }
 
   /**
@@ -320,24 +295,26 @@ export class DashboardService {
     });
     const investmentAccountIds = investmentAccounts.map((a) => a.id);
 
-    const transactions = await this.prisma.transaction.findMany({
-      where: {
-        userId,
-        status: 'PAID',
-        cardId: null,
-        date: { gte: yearStart, lt: yearEnd },
-        type: { in: ['INCOME', 'EXPENSE'] },
-        OR: [{ account: { includeInDashboard: true } }, { accountId: null }],
-      },
-      select: { amount: true, type: true, date: true },
-    });
-
-    // Parcelas de cartão pagas no ano — contam pelo mês em que foram
-    // efetivamente pagas (paidAt), não pelo mês de vencimento na fatura.
-    const cardInstallments = await this.prisma.installment.findMany({
-      where: { paid: true, paidAt: { gte: yearStart, lt: yearEnd }, transaction: { userId, cardId: { not: null } } },
-      select: { amount: true, creditApplied: true, paidAt: true },
-    });
+    const [transactions, cardInstallments, invested] = await Promise.all([
+      this.prisma.transaction.findMany({
+        where: {
+          userId,
+          status: 'PAID',
+          cardId: null,
+          date: { gte: yearStart, lt: yearEnd },
+          type: { in: ['INCOME', 'EXPENSE'] },
+          OR: [{ account: { includeInDashboard: true } }, { accountId: null }],
+        },
+        select: { amount: true, type: true, date: true },
+      }),
+      // Parcelas de cartão pagas no ano — contam pelo mês em que foram
+      // efetivamente pagas (paidAt), não pelo mês de vencimento na fatura.
+      this.prisma.installment.findMany({
+        where: { paid: true, paidAt: { gte: yearStart, lt: yearEnd }, transaction: { userId, cardId: { not: null } } },
+        select: { amount: true, creditApplied: true, paidAt: true },
+      }),
+      this.getInvestedEntries(userId, investmentAccountIds, yearStart, yearEnd),
+    ]);
 
     const monthlyFlow = Array.from({ length: 12 }, (_, i) => ({
       month: new Date(targetYear, i).toLocaleString('pt-BR', { month: 'short' }),
@@ -357,22 +334,8 @@ export class DashboardService {
       monthlyFlow[i.paidAt!.getMonth()].despesas += paidAmount(i);
     });
 
-    if (investmentAccountIds.length > 0) {
-      const transfers = await this.prisma.transfer.findMany({
-        where: { toId: { in: investmentAccountIds }, date: { gte: yearStart, lt: yearEnd } },
-        select: { amount: true, date: true },
-      });
-      transfers.forEach((t) => {
-        monthlyFlow[t.date.getMonth()].investido += Number(t.amount);
-      });
-    }
-
-    const standalonePositions = await this.prisma.investment.findMany({
-      where: { userId, transferId: null, startDate: { gte: yearStart, lt: yearEnd } },
-      select: { quantity: true, averagePrice: true, startDate: true },
-    });
-    standalonePositions.forEach((p) => {
-      monthlyFlow[p.startDate!.getMonth()].investido += Number(p.quantity) * Number(p.averagePrice);
+    invested.forEach((e) => {
+      monthlyFlow[e.date.getMonth()].investido += e.amount;
     });
 
     return monthlyFlow;

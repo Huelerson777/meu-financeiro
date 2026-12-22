@@ -59,9 +59,15 @@ export class NotificationsService {
    */
   private syncAll(userId: string) {
     return this.syncFlight.run(userId, async () => {
-      await this.syncDueSoon(userId);
-      await this.syncInvoiceClosed(userId);
-      await this.syncPlanning(userId);
+      // Cada um cuida dos seus tipos de aviso, então podem andar juntos. Espera
+      // todos terminarem mesmo se um falhar: a trava só pode abrir depois disso.
+      const results = await Promise.allSettled([
+        this.syncDueSoon(userId),
+        this.syncInvoiceClosed(userId),
+        this.syncPlanning(userId),
+      ]);
+      const failed = results.find((r) => r.status === 'rejected');
+      if (failed) throw failed.reason;
     });
   }
 
@@ -231,18 +237,19 @@ export class NotificationsService {
    */
   private async syncInvoiceClosed(userId: string) {
     const today = new Date(new Date().setHours(0, 0, 0, 0));
-    const cards = await this.prisma.card.findMany({ where: { userId, isArchived: false } });
+    const [cards, existingRefs] = await Promise.all([
+      this.prisma.card.findMany({ where: { userId, isArchived: false } }),
+      this.prisma.notification.findMany({
+        where: { userId, referenceId: { not: null }, type: 'CARD_INVOICE_CLOSED' },
+        select: { referenceId: true },
+      }),
+    ]);
     if (cards.length === 0) return;
-
-    const existingRefs = await this.prisma.notification.findMany({
-      where: { userId, referenceId: { not: null } },
-      select: { referenceId: true },
-    });
     const existingRefSet = new Set(existingRefs.map((n) => n.referenceId));
 
     const toCreate: { userId: string; type: 'CARD_INVOICE_CLOSED'; title: string; message: string; referenceId: string }[] = [];
 
-    for (const card of cards) {
+    const checkCard = async (card: (typeof cards)[number]) => {
       let closingMonth = today.getMonth();
       let closingYear = today.getFullYear();
       if (today.getDate() < card.closingDay) {
@@ -253,7 +260,7 @@ export class NotificationsService {
       closingMonth = closingDate.getMonth();
 
       const referenceId = `card-invoice-closed-${card.id}-${closingYear}-${closingMonth}`;
-      if (existingRefSet.has(referenceId)) continue;
+      if (existingRefSet.has(referenceId)) return;
 
       let dueMonth = closingMonth;
       if (card.dueDay < card.closingDay) dueMonth += 1;
@@ -269,10 +276,10 @@ export class NotificationsService {
         where: { cardId: card.id, userId, date: { gte: start, lt: end } },
         select: { amount: true },
       });
-      if (transactions.length === 0) continue; // nada lançado nessa fatura, não notifica
+      if (transactions.length === 0) return; // nada lançado nessa fatura, não notifica
 
       const total = transactions.reduce((acc, t) => acc + Number(t.amount), 0);
-      if (total <= 0) continue; // fatura zerada ou só com créditos, não notifica
+      if (total <= 0) return; // fatura zerada ou só com créditos, não notifica
 
       toCreate.push({
         userId,
@@ -281,7 +288,8 @@ export class NotificationsService {
         message: `Sua fatura do ${card.name} de ${MONTH_NAMES[dueDate.getMonth()]} fechou no valor de R$ ${total.toFixed(2)}. Vence em ${dueDate.toLocaleDateString('pt-BR')}.`,
         referenceId,
       });
-    }
+    };
+    await Promise.all(cards.map(checkCard));
 
     if (toCreate.length > 0) {
       await this.prisma.notification.createMany({ data: toCreate });

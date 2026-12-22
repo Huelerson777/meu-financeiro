@@ -109,25 +109,29 @@ export class RecurringBillsService {
 
     const bills = await this.prisma.recurringBill.findMany({ where: { userId, isActive: true } });
 
-    let generated = 0;
-    for (const bill of bills) {
-      const alreadyGenerated = await this.prisma.transaction.findFirst({
+    if (bills.length === 0) return { generated: 0 };
+
+    // Quase sempre o mês já foi gerado: confere todas as contas de uma vez, em
+    // vez de duas idas ao banco por conta.
+    const recurringBillId = { in: bills.map((b) => b.id) };
+    const [alreadyGenerated, skipped] = await Promise.all([
+      this.prisma.transaction.findMany({
         where: {
-          recurringBillId: bill.id,
+          recurringBillId,
           // Pelo mês da conta, não pela data: a do mês passado paga hoje tem data de hoje,
           // e a deste mês ainda precisa ser gerada.
           OR: [{ recurringMonth: month }, { recurringMonth: null, date: { gte: monthStart, lt: monthEnd } }],
         },
-        select: { id: true },
-      });
-      if (alreadyGenerated) continue;
-
+        select: { recurringBillId: true },
+      }),
       // Mês pulado de propósito (ex: sem futebol em novembro): não recria.
-      const skipped = await this.prisma.recurringBillSkip.findUnique({
-        where: { recurringBillId_month: { recurringBillId: bill.id, month } },
-        select: { id: true },
-      });
-      if (skipped) continue;
+      this.prisma.recurringBillSkip.findMany({ where: { recurringBillId, month }, select: { recurringBillId: true } }),
+    ]);
+    const done = new Set([...alreadyGenerated, ...skipped].map((r) => r.recurringBillId));
+
+    let generated = 0;
+    for (const bill of bills) {
+      if (done.has(bill.id)) continue;
 
       // O banco (Open Finance) pode já ter lançado o pagamento deste mês antes de o pendente existir:
       // vincula em vez de gerar um "em aberto" duplicado.
