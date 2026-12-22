@@ -89,7 +89,8 @@ export class McpOAuthService {
     // O nome aparece na tela de consentimento: sem caracteres de controle e com tamanho limitado.
     const clientName =
       typeof body?.client_name === 'string'
-        ? body.client_name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, MAX_CLIENT_NAME_LENGTH) || null
+        ? // eslint-disable-next-line no-control-regex -- remover caracteres de controle é a intenção
+          body.client_name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, MAX_CLIENT_NAME_LENGTH) || null
         : null;
     const clientId = crypto.randomUUID();
 

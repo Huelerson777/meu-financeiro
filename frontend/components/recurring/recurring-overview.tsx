@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ChartTooltip } from '@/components/dashboard/chart-tooltips';
 import { api } from '@/services/api';
 import { formatCurrency } from '@/utils/currency';
+import { toLocalISODate } from '@/utils/date';
 import { cn } from '@/utils/cn';
 
 export interface OverviewBill {
@@ -85,9 +86,8 @@ function useDetectedIncome(enabled: boolean) {
     if (!enabled) return;
     const now = new Date();
     const start = new Date(now.getFullYear(), now.getMonth() - 3, 1);
-    const iso = (d: Date) => d.toISOString().split('T')[0];
     api
-      .get('/transactions', { params: { type: 'INCOME', status: 'PAID', startDate: iso(start), endDate: iso(now), limit: 100 } })
+      .get('/transactions', { params: { type: 'INCOME', status: 'PAID', startDate: toLocalISODate(start), endDate: toLocalISODate(now), limit: 100 } })
       .then((res) => {
         const raw = res.data;
         const list = Array.isArray(raw?.data?.items) ? raw.data.items : Array.isArray(raw?.items) ? raw.items : Array.isArray(raw) ? raw : [];

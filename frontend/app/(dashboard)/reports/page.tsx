@@ -17,6 +17,7 @@ import { SummaryCard } from '@/components/dashboard/summary-card';
 import { useCashFlowReport, useCategoryReport, useAccountStatement } from '@/hooks/use-reports';
 import { reportsService } from '@/services/reports.service';
 import { formatCurrency } from '@/utils/currency';
+import { toLocalISODate } from '@/utils/date';
 import { api } from '@/services/api';
 
 import { PageTitle3D } from '@/components/three/page-title';
@@ -25,19 +26,15 @@ interface AccountOption {
   name: string;
 }
 
-function toISODate(d: Date) {
-  return d.toISOString().split('T')[0];
-}
-
 function presetRange(preset: 'thisMonth' | 'lastMonth' | 'thisYear') {
   const now = new Date();
   if (preset === 'thisMonth') {
-    return { startDate: toISODate(new Date(now.getFullYear(), now.getMonth(), 1)), endDate: toISODate(new Date(now.getFullYear(), now.getMonth() + 1, 0)) };
+    return { startDate: toLocalISODate(new Date(now.getFullYear(), now.getMonth(), 1)), endDate: toLocalISODate(new Date(now.getFullYear(), now.getMonth() + 1, 0)) };
   }
   if (preset === 'lastMonth') {
-    return { startDate: toISODate(new Date(now.getFullYear(), now.getMonth() - 1, 1)), endDate: toISODate(new Date(now.getFullYear(), now.getMonth(), 0)) };
+    return { startDate: toLocalISODate(new Date(now.getFullYear(), now.getMonth() - 1, 1)), endDate: toLocalISODate(new Date(now.getFullYear(), now.getMonth(), 0)) };
   }
-  return { startDate: toISODate(new Date(now.getFullYear(), 0, 1)), endDate: toISODate(new Date(now.getFullYear(), 11, 31)) };
+  return { startDate: toLocalISODate(new Date(now.getFullYear(), 0, 1)), endDate: toLocalISODate(new Date(now.getFullYear(), 11, 31)) };
 }
 
 
@@ -50,7 +47,7 @@ function previousRange(range: { startDate: string; endDate: string }) {
   prevEnd.setDate(prevEnd.getDate() - 1);
   const prevStart = new Date(prevEnd);
   prevStart.setDate(prevStart.getDate() - (days - 1));
-  return { startDate: toISODate(prevStart), endDate: toISODate(prevEnd) };
+  return { startDate: toLocalISODate(prevStart), endDate: toLocalISODate(prevEnd) };
 }
 
 function changePct(current: number, previous: number | undefined) {
