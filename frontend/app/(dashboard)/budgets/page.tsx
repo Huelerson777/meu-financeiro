@@ -19,6 +19,10 @@ import { Money } from '@/components/dashboard/month-story';
 import { MonthSwitcher } from '@/components/ui/month-switcher';
 
 import { PageTitle3D } from '@/components/three/page-title';
+import { LiquidTanksScene } from '@/components/three/lazy';
+import { sliceColor } from '@/components/three/palette';
+import { ScenePanel } from '@/components/three/scene-panel';
+import { useNarrow } from '@/hooks/use-narrow';
 import { ErrorState } from '@/components/ui/error-state';
 import { failedToLoad } from '@/utils/query-state';
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -86,6 +90,7 @@ function BudgetRow({
         <label className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
           <span className="sr-only sm:not-sr-only">orçamento R$</span>
           <input
+            id={`orcamento-${category.id}`}
             inputMode="decimal"
             value={shown}
             placeholder="definir"
@@ -147,6 +152,21 @@ export default function BudgetsPage() {
   const rows = [...relevant].sort((a, b) => (spentMap.get(b.id) ?? 0) - (spentMap.get(a.id) ?? 0));
 
 
+  // os tubos: quem está mais perto (ou passou) do limite primeiro
+  const narrow = useNarrow();
+  const tubes = categories
+    .flatMap((c) => {
+      const budget = budgetMap.get(c.id);
+      return budget && budget.amount > 0 ? [{ ...c, share: (spentMap.get(c.id) ?? 0) / budget.amount }] : [];
+    })
+    .sort((a, b) => b.share - a.share)
+    .slice(0, narrow ? 4 : 8);
+  const openCategory = (id: string) => {
+    const input = document.getElementById(`orcamento-${id}`);
+    input?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    input?.focus({ preventScroll: true });
+  };
+
   const onSave = (categoryId: string) => (amount: number) =>
     save.mutate({ categoryId, amount }, { onError: (err) => notifyError(err, 'salvar o orçamento') });
 
@@ -199,6 +219,26 @@ export default function BudgetsPage() {
             <Copy className="h-4 w-4" /> Copiar do mês anterior
           </Button>
         </div>
+      )}
+
+      {!loading && failedQueries.length === 0 && tubes.length > 0 && (
+        <ScenePanel hint="Cada tubo é uma categoria. O que passa do limite transborda.">
+          <LiquidTanksScene
+            className="h-64 sm:h-[21rem]"
+            kind="tube"
+            narrow={narrow}
+            onSelect={openCategory}
+            tanks={tubes.map((c, i) => ({
+              id: c.id,
+              name: c.name,
+              note: `${Math.round(c.share * 100)}%${narrow ? '' : ' usado'}`,
+              color: sliceColor(c.color, i),
+              level: Math.min(1, c.share),
+              alert: c.share > 1,
+              spill: c.share > 1,
+            }))}
+          />
+        </ScenePanel>
       )}
 
       {(loading || failedQueries.length === 0) && <Card>

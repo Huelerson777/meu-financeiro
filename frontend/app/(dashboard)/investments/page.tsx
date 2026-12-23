@@ -3,7 +3,7 @@
 import { confirmDialog } from '@/utils/notify';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { useEffect, useState } from 'react';
-import { PiggyBank, Plus, TrendingUp, Trash2, Pencil } from 'lucide-react';
+import { PiggyBank, Plus, Trash2, Pencil } from 'lucide-react';
 import { api } from '@/services/api';
 import { formatCurrency } from '@/utils/currency';
 import { useInvestmentPositions } from '@/hooks/use-investments';
@@ -13,6 +13,9 @@ import { EditPositionModal } from '@/components/investments/edit-position-modal'
 import { Button } from '@/components/ui/button';
 
 import { PageTitle3D } from '@/components/three/page-title';
+import { InvestmentCityScene } from '@/components/three/lazy';
+import { sliceColor } from '@/components/three/palette';
+import { ScenePanel } from '@/components/three/scene-panel';
 import { parseDay } from '@/utils/date';
 import { ErrorState } from '@/components/ui/error-state';
 import { failedToLoad } from '@/utils/query-state';
@@ -113,6 +116,25 @@ export default function InvestmentsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startDate, endDate]);
 
+  // A cidade: um prédio por ativo. Quem só faz aporte simples vê um por mês.
+  const byAsset = (positions?.length ?? 0) > 0;
+  const buildings = byAsset
+    ? [...positions!]
+        .sort((a, b) => b.current - a.current)
+        .slice(0, 16)
+        .map((p, i) => ({
+          id: p.id,
+          name: p.name,
+          note: `${formatCurrency(p.current)} (${p.profit >= 0 ? '+' : ''}${p.profitPct.toFixed(1).replace('.', ',')}%)`,
+          color: sliceColor(null, i),
+          value: p.current,
+          invested: p.invested,
+        }))
+    : [...(data?.monthly ?? [])]
+        .sort((a, b) => b.month.localeCompare(a.month))
+        .slice(0, 12)
+        .map((m, i) => ({ id: m.month, name: formatMonth(m.month), note: formatCurrency(m.total), color: sliceColor(null, i), value: m.total, invested: null }));
+
   const hasInvestmentAccount = (data?.investmentAccounts?.length ?? 0) > 0;
 
   return (
@@ -179,18 +201,19 @@ export default function InvestmentsPage() {
         </div>
       ) : (
         <>
-          {/* Card de total acumulado */}
-          <div className="tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] p-6 mb-6 flex items-center justify-between">
-            <div>
-              <p className="text-sm text-foreground">Total investido (histórico)</p>
-              <p className="text-3xl font-bold text-primary mt-1">
-                {formatCurrency(data?.totalInvested ?? 0)}
-              </p>
-            </div>
-            <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
-              <TrendingUp className="w-7 h-7 text-primary" />
-            </div>
+          <div className="mb-4">
+            <p className="text-sm text-muted-foreground">Total investido (histórico)</p>
+            <p className="font-num mt-1 text-4xl font-bold tracking-tight text-primary">{formatCurrency(data?.totalInvested ?? 0)}</p>
           </div>
+
+          {!positionsLoading && buildings.length > 0 && (
+            <ScenePanel
+              className="mb-6"
+              hint={byAsset ? 'Cada prédio é um ativo. A cinta marca quanto você investiu.' : 'Cada prédio é um mês de aporte. Quanto mais alto, maior o valor.'}
+            >
+              <InvestmentCityScene className="h-80 sm:h-[26rem]" buildings={buildings} />
+            </ScenePanel>
+          )}
 
           {/* Posições registradas (opcional — quem só usa aporte simples não tem nenhuma aqui) */}
           <div className="tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] overflow-hidden mb-8">
@@ -224,7 +247,7 @@ export default function InvestmentsPage() {
                       <div className="shrink-0 text-right">
                         <p className="font-num text-base font-bold">{formatCurrency(p.current)}</p>
                         <p className={`text-xs font-semibold ${p.profit >= 0 ? 'text-success' : 'text-danger'}`}>
-                          {p.profit >= 0 ? '+' : ''}{formatCurrency(p.profit)} ({p.profitPct.toFixed(2)}%)
+                          {p.profit >= 0 ? '+' : ''}{formatCurrency(p.profit)} ({p.profitPct.toFixed(2).replace('.', ',')}%)
                         </p>
                       </div>
                     </div>
@@ -268,7 +291,7 @@ export default function InvestmentsPage() {
                       <td className="px-6 py-3 text-right">{formatCurrency(p.invested)}</td>
                       <td className="px-6 py-3 text-right font-semibold">{formatCurrency(p.current)}</td>
                       <td className={`px-6 py-3 text-right font-semibold ${p.profit >= 0 ? 'text-success' : 'text-danger'}`}>
-                        {p.profit >= 0 ? '+' : ''}{formatCurrency(p.profit)} ({p.profitPct.toFixed(2)}%)
+                        {p.profit >= 0 ? '+' : ''}{formatCurrency(p.profit)} ({p.profitPct.toFixed(2).replace('.', ',')}%)
                       </td>
                       <td className="px-6 py-3 text-right">
                         <div className="flex items-center justify-end gap-3">

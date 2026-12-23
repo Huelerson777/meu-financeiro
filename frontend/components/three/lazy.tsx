@@ -16,6 +16,11 @@ export const YearlyRibbons = dynamic(() => import('./yearly-ribbons'), { ssr: fa
 export const PageScene = dynamic(() => import('./page-scene'), { ssr: false });
 export const YearFlightScene = dynamic(() => import('./year-flight-scene'), { ssr: false });
 export const GoalVaultsScene = dynamic(() => import('./goal-vaults-scene'), { ssr: false });
+export const CardWalletScene = dynamic(() => import('./card-wallet-scene'), { ssr: false });
+export const InvoiceCycleScene = dynamic(() => import('./invoice-cycle-scene'), { ssr: false });
+export const LiquidTanksScene = dynamic(() => import('./liquid-tanks-scene'), { ssr: false });
+export const BillsOrbitScene = dynamic(() => import('./bills-orbit-scene'), { ssr: false });
+export const InvestmentCityScene = dynamic(() => import('./investment-city-scene'), { ssr: false });
 export const RetrospectiveScene = dynamic(() => import('./retrospective-scene'), { ssr: false });
 export const MonthReliefScene = dynamic(() => import('./month-relief-scene'), { ssr: false });
 export const SpendingUniverseScene = dynamic(() => import('./spending-universe-scene'), { ssr: false });

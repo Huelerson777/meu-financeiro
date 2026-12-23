@@ -589,6 +589,14 @@ function TransactionsPageContent() {
     else dayGroups.push({ key, label: dayLabel(effectiveDate(t)), items: [t] });
   });
 
+  // Saldo do dia no cabeçalho. Fica de fora quando repetiria a única linha e
+  // quando o dia pode continuar em outra página: a soma sairia pela metade.
+  const dayNet = (index: number) => {
+    if ((index === 0 && page > 1) || (index === dayGroups.length - 1 && page < totalPages)) return null;
+    const counted = dayGroups[index].items.filter((t) => t.type !== 'TRANSFER');
+    return counted.length > 1 ? counted.reduce((sum, t) => sum + (t.type === 'INCOME' ? 1 : -1) * Number(t.amount), 0) : null;
+  };
+
   return (
     <div>
       <div className="mb-5 flex items-end justify-between gap-4">
@@ -760,11 +768,19 @@ function TransactionsPageContent() {
         />
       ) : (
         <div className={`tech-edge flex flex-col gap-3 rounded-[1.75rem] bg-card/90 px-2 py-4 transition-opacity dark:bg-card/[0.86] sm:px-4 ${loading ? 'opacity-60' : ''}`}>
-          {dayGroups.map((group) => (
-            <section key={group.key}>
+          {dayGroups.map((group, g) => {
+            const net = dayNet(g);
+            return (
+            <section key={group.key} className="animate-rise" style={{ animationDelay: `${Math.min(g, 6) * 45}ms` }}>
               <h2 className="mb-1 flex items-center gap-3 px-2 text-xs font-semibold text-muted-foreground">
                 <span className="first-letter:uppercase">{group.label}</span>
                 <span className="hairline flex-1" aria-hidden />
+                {net !== null && (
+                  <span title="Entradas menos saídas do dia" className={`font-num [@media(hover:hover)]:mr-11 ${net > 0 ? 'text-success' : ''}`}>
+                    {net > 0 ? '+ ' : net < 0 ? '− ' : ''}
+                    {formatCurrency(Math.abs(net))}
+                  </span>
+                )}
               </h2>
               <ul>
                 {group.items.map((t) => {
@@ -785,11 +801,12 @@ function TransactionsPageContent() {
                       <span
                         title={kindLabel}
                         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                          isIncome ? 'bg-success/10 text-success'
+                          isIncome ? 'bg-success text-background'
                           : isInvestment ? 'bg-primary/10 text-primary'
                           : isTransfer ? 'bg-warning/10 text-warning'
                           : 'bg-foreground/[0.06] text-muted-foreground'
-                        }`}
+                        } transition-transform duration-300 ease-out-expo group-hover:scale-110`}
+                        style={!isIncome && !isInvestment && !isTransfer && t.category?.color ? { backgroundColor: `${t.category.color}1f`, color: t.category.color } : undefined}
                       >
                         <KindIcon className="h-[18px] w-[18px]" strokeWidth={1.9} />
                       </span>
@@ -831,7 +848,7 @@ function TransactionsPageContent() {
                   const rowMain = 'flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
                   return (
-                    <li key={t.id} className="group flex items-center gap-1 rounded-xl transition-colors hover:bg-foreground/[0.035]">
+                    <li key={t.id} className="group flex items-center gap-1 rounded-xl transition-colors hover:bg-foreground/[0.045]">
                       {source ? (
                         <Link href={source.href} title={source.label} className={rowMain}>{body}</Link>
                       ) : (
@@ -862,7 +879,8 @@ function TransactionsPageContent() {
                 })}
               </ul>
             </section>
-          ))}
+            );
+          })}
         </div>
       )}
 

@@ -3,7 +3,7 @@
 import { confirmDialog } from '@/utils/notify';
 import { notifyError } from '@/utils/error-message';
 import { SkeletonRows } from '@/components/ui/skeleton';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useList, useRefreshAll, useRefreshWarning } from '@/hooks/use-list';
 import { failedToLoad } from '@/utils/query-state';
 import { Target, Plus, Trash2, Pencil } from 'lucide-react';
@@ -19,6 +19,7 @@ import { GoalVaultsScene } from '@/components/three/lazy';
 import { toast } from 'sonner';
 import { emitMoneyPulse } from '@/utils/money-pulse';
 import { parseDay } from '@/utils/date';
+import { useNarrow } from '@/hooks/use-narrow';
 import { ErrorState } from '@/components/ui/error-state';
 interface Goal {
   id: string;
@@ -36,14 +37,7 @@ export default function GoalsPage() {
   useRefreshWarning(goalsQuery, 'atualizar suas metas');
   const refreshAll = useRefreshAll();
 
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 639px)');
-    const update = () => setNarrow(mq.matches);
-    update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
-  }, []);
+  const narrow = useNarrow();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);

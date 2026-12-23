@@ -3,7 +3,11 @@
 import { notifyAlert, confirmDialog } from '@/utils/notify';
 import { notifyError } from '@/utils/error-message';
 import { SkeletonRows } from '@/components/ui/skeleton';
+import { NextBills } from '@/components/recurring/next-bills';
 import { RecurringOverview } from '@/components/recurring/recurring-overview';
+import { Button } from '@/components/ui/button';
+import { Segmented } from '@/components/ui/segmented';
+import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useCategoryList, useList, useRefreshAll, useRefreshWarning } from '@/hooks/use-list';
 import { failedToLoad } from '@/utils/query-state';
@@ -312,42 +316,30 @@ export default function RecurringBillsPage() {
             Recorrentes
           </PageTitle3D>
         </div>
-        <button
-          onClick={activeTab === 'recurring' ? () => handleOpenCreate() : handleOpenCreateInstallment}
-          className="bg-primary hover:brightness-110 hover:-translate-y-px active:scale-[0.97] btn-sheen text-primary-foreground px-4 py-2 rounded-md font-medium shadow transition shrink-0"
-        >
-          {activeTab === 'recurring' ? '+ Nova Recorrente' : '+ Nova Compra Parcelada'}
-        </button>
+        <Button className="w-fit shrink-0" onClick={activeTab === 'recurring' ? () => handleOpenCreate() : handleOpenCreateInstallment}>
+          <Plus className="h-4 w-4" strokeWidth={2.2} />
+          {activeTab === 'recurring' ? 'Nova recorrente' : 'Nova compra parcelada'}
+        </Button>
       </div>
 
       {failed ? (
         <ErrorState what="suas contas fixas" onRetry={() => [billsQuery, purchasesQuery].filter(failedToLoad).forEach((q) => q.refetch())} />
       ) : (
       <>
+      {!loading && <NextBills bills={bills.filter((b) => b.isActive && b.type !== 'INCOME')} />}
       <RecurringOverview bills={bills} purchases={purchases} loading={loading} onAddIncome={() => handleOpenCreate('INCOME')} />
 
-      <h2 className="font-display mb-3 text-xl font-bold tracking-tight">Gerenciar</h2>
-      <div className="flex gap-2 mb-4 border-b border-border">
-        <button
-          onClick={() => setActiveTab('recurring')}
-          className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition ${
-            activeTab === 'recurring'
-              ? 'border-primary text-primary'
-              : 'border-transparent text-foreground hover:text-foreground/80'
-          }`}
-        >
-          Recorrentes
-        </button>
-        <button
-          onClick={() => setActiveTab('installments')}
-          className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition ${
-            activeTab === 'installments'
-              ? 'border-primary text-primary'
-              : 'border-transparent text-foreground hover:text-foreground/80'
-          }`}
-        >
-          Parceladas
-        </button>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-xl font-bold tracking-tight">Gerenciar</h2>
+        <Segmented
+          aria-label="O que gerenciar"
+          value={activeTab}
+          onChange={setActiveTab}
+          options={[
+            { value: 'recurring', label: 'Recorrentes' },
+            { value: 'installments', label: 'Parceladas' },
+          ]}
+        />
       </div>
 
       <div className="tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] overflow-hidden">
