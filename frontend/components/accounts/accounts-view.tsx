@@ -3,6 +3,7 @@
 import { ImagePlus, Landmark, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { notifyError } from '@/utils/error-message';
 import { AccountAvatar } from '@/components/accounts/account-avatar';
+import { AccountTanks } from '@/components/accounts/account-tanks';
 import { fileToLogoDataUrl, isImageIcon } from '@/utils/image-resize';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -54,6 +55,15 @@ export function AccountsView() {
 
   const [loaded, setLoaded] = useState(false);
   const failed = !loading && !loaded;
+
+  // tocar num reservatório leva à linha da conta e a acende por um instante
+  const [foundId, setFoundId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!foundId) return;
+    document.getElementById(`conta-${foundId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const t = setTimeout(() => setFoundId(null), 1800);
+    return () => clearTimeout(t);
+  }, [foundId]);
 
   const extractList = (rawResponse: any): Account[] => {
     if (!rawResponse) return [];
@@ -259,13 +269,15 @@ export function AccountsView() {
           }
         />
       ) : (
-        // Uma lista só, estilo extrato: cada conta é uma linha (logo, nome, tipo,
-        // saldo), em vez de uma grade de cartões iguais.
+        <>
+        <AccountTanks accounts={accounts.map((a) => ({ id: a.id, name: a.name, color: a.color, balance: balanceOf(a) }))} onSelect={setFoundId} />
+        {/* Uma lista só, estilo extrato: cada conta é uma linha (logo, nome, tipo,
+            saldo), em vez de uma grade de cartões iguais. */}
         <ul className="divide-y divide-border/60 overflow-hidden tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86]">
           {accounts.map((acc) => {
             const balance = Number(acc.currentBalance ?? acc.initialBalance ?? 0);
             return (
-              <li key={acc.id} className="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-foreground/[0.025] sm:gap-4 sm:px-5">
+              <li key={acc.id} id={`conta-${acc.id}`} className={`group flex items-center gap-3 px-4 py-3.5 transition-colors duration-500 sm:gap-4 sm:px-5 ${foundId === acc.id ? 'bg-primary/10' : 'hover:bg-foreground/[0.025]'}`}>
                 <AccountAvatar name={acc.name} color={acc.color} icon={acc.icon} className="h-11 w-11" />
 
                 <div className="min-w-0 flex-1">
@@ -320,6 +332,7 @@ export function AccountsView() {
             );
           })}
         </ul>
+        </>
       )}
 
       {/* Modal Criar / Editar */}

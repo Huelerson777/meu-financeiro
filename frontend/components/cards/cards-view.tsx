@@ -7,33 +7,17 @@ import { useState } from 'react';
 import { useAccounts } from '@/hooks/use-accounts';
 import { useList, useRefreshAll, useRefreshWarning, useSyncOnOpen } from '@/hooks/use-list';
 import { failedToLoad } from '@/utils/query-state';
-import { CreditCard, Plus, Pencil, Trash2 } from 'lucide-react';
+import { CreditCard, Plus } from 'lucide-react';
 import { LogoField } from '@/components/accounts/logo-field';
-import { AccountAvatar } from '@/components/accounts/account-avatar';
-import { isImageIcon } from '@/utils/image-resize';
 import { api } from '@/services/api';
-import { formatCurrency } from '@/utils/currency';
-import { Ring } from '@/components/ui/ring';
 import { Story, Dim } from '@/components/ui/story';
 import { Money } from '@/components/dashboard/month-story';
+import { CardWallet, DEFAULT_COLOR, type WalletCardData as Card } from '@/components/cards/card-wallet';
 import { PurchaseModal } from '@/components/cards/purchase-modal';
 import { RecurringPurchaseModal } from '@/components/cards/recurring-purchase-modal';
 import { InvoiceModal } from '@/components/cards/invoice-modal';
 import { Modal, ModalCloseButton } from '@/components/ui/modal';
 import { ErrorState } from '@/components/ui/error-state';
-
-interface Card {
-  id: string;
-  name: string;
-  limitAmount: number | string;
-  usedLimit: number | string;
-  closingDay: number;
-  dueDay: number;
-  color?: string;
-  icon?: string;
-  paymentAccountId?: string | null;
-  currentInvoiceOpenTotal?: number | string;
-}
 
 interface AccountOption {
   id: string;
@@ -42,8 +26,6 @@ interface AccountOption {
   color?: string;
   icon?: string;
 }
-
-const DEFAULT_COLOR = '#8B5CF6';
 
 export function CardsView() {
   const cardsQuery = useList<Card>(['cards', 'summary'], '/cards');
@@ -189,89 +171,15 @@ export function CardsView() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {cards.map((c) => {
-            const cardColor = c.color || DEFAULT_COLOR;
-            const openInvoice = Number(c.currentInvoiceOpenTotal ?? 0);
-            const limit = Number(c.limitAmount ?? 0);
-            const used = Number(c.usedLimit ?? 0);
-            const usedPct = limit > 0 ? used / limit : 0;
-            const payer = c.paymentAccountId ? accounts.find((a) => a.id === c.paymentAccountId)?.name : undefined;
-
-            return (
-              <div
-                key={c.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => setInvoiceCard(c)}
-                onKeyDown={(e) => { if (e.key === 'Enter') setInvoiceCard(c); }}
-                className="group relative flex cursor-pointer gap-4 tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] p-5 transition-colors hover:bg-foreground/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:p-6"
-              >
-                {/* Anel = limite usado; a cor do cartão aparece no traço */}
-                <Ring value={usedPct} size={72} thickness={6} color={usedPct >= 0.9 ? 'hsl(var(--danger))' : usedPct >= 0.7 ? 'hsl(var(--warning))' : cardColor} aria-label={`${Math.round(usedPct * 100)}% do limite usado`}>
-                  {isImageIcon(c.icon) ? (
-                    <AccountAvatar name={c.name} color={cardColor} icon={c.icon} className="h-9 w-9 rounded-full" />
-                  ) : (
-                    <>
-                      <span className="font-num text-base font-bold leading-none">{Math.round(usedPct * 100)}%</span>
-                      <span className="mt-0.5 text-xs text-muted-foreground">do limite</span>
-                    </>
-                  )}
-                </Ring>
-
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-display min-w-0 break-words text-lg font-bold leading-tight tracking-tight">{c.name}</h3>
-                    <div
-                      onClick={(e) => e.stopPropagation()}
-                      className="-mr-2 -mt-1 flex shrink-0 gap-0.5 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0"
-                    >
-                      <button onClick={() => handleEdit(c)} aria-label={`Editar ${c.name}`} className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-theme hover:bg-primary/10 hover:text-primary">
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button onClick={() => handleArchive(c)} aria-label={`Excluir ${c.name}`} className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-theme hover:bg-danger/10 hover:text-danger">
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* A fatura contada numa linha, em vez de caixinhas separadas */}
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                    {openInvoice > 0 ? (
-                      <>
-                        Fatura de <span className="font-num font-semibold text-warning">{formatCurrency(openInvoice)}</span>, fecha dia {c.closingDay} e vence dia {c.dueDay}
-                      </>
-                    ) : (
-                      <>
-                        <span className="font-semibold text-success">Nada em aberto</span> · fecha dia {c.closingDay}, vence dia {c.dueDay}
-                      </>
-                    )}
-                    {payer && <> · paga com {payer}</>}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    <span className="font-num font-semibold text-foreground">{formatCurrency(Math.max(0, limit - used))}</span> disponíveis de {formatCurrency(limit)}
-                  </p>
-
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      onClick={(e) => { e.stopPropagation(); setPurchaseCard(c); }}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-theme active:scale-[0.97]"
-                      style={{ backgroundColor: `${cardColor}1f`, color: cardColor }}
-                    >
-                      <Plus className="h-4 w-4" /> Compra
-                    </button>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); setRecurringCard(c); }}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-muted-foreground transition-theme hover:bg-foreground/[0.06] hover:text-foreground active:scale-[0.97]"
-                    >
-                      <Plus className="h-4 w-4" /> Recorrente
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <CardWallet
+          cards={cards}
+          payerOf={(c) => accounts.find((a) => a.id === c.paymentAccountId)?.name}
+          onInvoice={setInvoiceCard}
+          onPurchase={setPurchaseCard}
+          onRecurring={setRecurringCard}
+          onEdit={handleEdit}
+          onDelete={handleArchive}
+        />
       )}
 
       {/* Modal Criar/Editar Cartão */}

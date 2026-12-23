@@ -269,7 +269,7 @@ export function RecurringOverview({ bills, purchases, loading, onAddIncome }: { 
               </div>
 
               <Card>
-                <CardContent className="grid gap-8 p-5 md:grid-cols-2">
+                <CardContent className="grid gap-8 p-5 sm:p-6 md:grid-cols-2">
                   <div>
                     <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
                       <Repeat className="h-4 w-4 text-primary" strokeWidth={1.75} /> Contas fixas ({activeBills.length})

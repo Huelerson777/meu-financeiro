@@ -297,6 +297,27 @@ Tokens em `globals.css` (`:root`), também no Tailwind como `ease-out-expo` e
   sai sem valores em reais, a não ser que a pessoa marque.
 - **Calendário em relevo** (`month-relief-scene.tsx`): a grade do mês com altura
   no lugar da cor. A visão "Grade" tem os mesmos dados e funciona por teclado.
+- **Cenas dentro das telas** ficam em `ScenePanel` (`components/three/scene-panel.tsx`):
+  `aria-hidden`, uma linha curta dizendo o que se vê e tudo repetido em texto ou
+  botão na página. Uma cena por seção. Mouse, clique e suavização vêm de
+  `components/three/rig.ts`; no celular mostram menos itens (`useNarrow`).
+- **Carteira** (`card-wallet-scene.tsx`): cartões na cor e no nome cadastrados, o
+  líquido é o limite usado e a superfície fica coral a partir de 90%. Nunca
+  mostra número de cartão: não guardamos. O verso repete a fatura, o fechamento
+  e o vencimento; a fatura em si continua a do modal, em ordem cronológica.
+- **Ciclo da fatura** (`invoice-cycle-scene.tsx`): os dias acesos são os que ainda
+  entram na fatura atual. As datas saem de `utils/card-cycle.ts`, com a mesma
+  regra do servidor: mudou lá, muda aqui.
+- **Reservatórios** (`liquid-tanks-scene.tsx`): em Contas o nível é a raiz do
+  saldo (em proporção direta uma conta grande secaria as outras) e as gotas são
+  as transferências do mês; em Orçamento o nível é o gasto e o que passa do
+  limite transborda em coral.
+- **Órbita das recorrentes** (`bills-orbit-scene.tsx`): ordem de vencimento, com as
+  vencidas em aberto na frente e as já pagas contando só no mês seguinte
+  (`utils/next-bills.ts`).
+- **Cidade dos investimentos** (`investment-city-scene.tsx`): um prédio por ativo,
+  ou por mês de aporte para quem não registra ativos. A cinta dourada é o valor
+  investido; em coral, acima do prédio, o ativo vale menos do que custou.
 - Cena em tela cheia usa `useFullScreenScene()` (para as de trás e trava a
   rolagem). Para abri-la de outra tela, `useSceneStore.want('flight')`.
 - **Troca de tema** sempre por `revealTheme` (`utils/theme-reveal.ts`).

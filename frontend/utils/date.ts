@@ -30,3 +30,9 @@ export function parseDay(iso: string): Date {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : new Date(iso);
 }
+
+/** "5 de janeiro", "1º de janeiro". */
+export function dayMonth(date: Date): string {
+  const day = date.getDate() === 1 ? '1º' : date.getDate();
+  return `${day} de ${date.toLocaleDateString('pt-BR', { month: 'long' })}`;
+}
