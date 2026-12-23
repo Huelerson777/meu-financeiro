@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { useAuthStore } from '@/stores/auth-store';
+import { emitMoneyPulse, moneyPulseOf } from '@/utils/money-pulse';
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -83,7 +84,11 @@ function renewSession(expired: string | null) {
 }
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const { method, url, data } = response.config;
+    emitMoneyPulse(moneyPulseOf({ method, url, sent: data, received: response.data }));
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
     if (error.response?.status !== 401 || !originalRequest || originalRequest._retry) return Promise.reject(error);

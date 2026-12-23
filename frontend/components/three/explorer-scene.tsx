@@ -2,10 +2,12 @@
 
 import { useRef, useState } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { ContactShadows, Html, PresentationControls } from '@react-three/drei';
+import { ContactShadows, PresentationControls } from '@react-three/drei';
 import { MathUtils, type Group } from 'three';
 import { BarChart3D, CoinStack, CreditCard3D, DonutChart3D, PiggyBank } from './finance-objects';
 import { SceneCanvas, StudioLights, useReducedMotion } from './stage';
+import { SceneLabel } from './scene-label';
+import { HoloBase } from './tech';
 
 /*
  * Carrossel 3D da seção "Explore": cinco objetos num círculo. Clicar num
@@ -80,11 +82,11 @@ function Item({
           <sphereGeometry args={[1, 12, 8]} />
         </mesh>
         {hovered && !selected && (
-          <Html center position={[0, 1.25, 0]} style={{ pointerEvents: 'none' }} zIndexRange={[20, 0]}>
+          <SceneLabel position={[0, 1.25, 0]} zIndex={20}>
             <span className="whitespace-nowrap rounded-full border border-border/70 bg-card/90 px-3 py-1 text-xs font-semibold text-foreground shadow-soft backdrop-blur">
               {label}
             </span>
-          </Html>
+          </SceneLabel>
         )}
       </group>
     </group>
@@ -127,6 +129,7 @@ export default function ExplorerScene({ className, ...props }: SceneProps & { cl
       <PresentationControls global={false} cursor={false} snap polar={[-0.15, 0.25]} azimuth={[-0.6, 0.6]} speed={1.2}>
         <group position={[0, -0.1, 0]}>
           <Carousel {...props} />
+          <HoloBase position={[0, -1.02, 0]} radius={3.6} opacity={0.8} />
         </group>
       </PresentationControls>
       <ContactShadows position={[0, -1.15, 0]} opacity={0.3} scale={10} blur={2.4} far={3} />

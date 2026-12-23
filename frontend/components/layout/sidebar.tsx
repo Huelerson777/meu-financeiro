@@ -105,13 +105,13 @@ function GroupFlyout({ group, collapsed, pathname }: { group: NavGroup; collapse
             'group relative flex h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium text-muted-foreground transition-theme hover:bg-foreground/[0.04] hover:text-foreground',
             collapsed && 'justify-center px-0',
             (open || current) && 'text-foreground',
-            current && 'bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary',
+            current && 'bg-gradient-to-r from-primary/20 to-primary/[0.03] text-primary hover:text-primary',
           )}
         >
           <span
             aria-hidden
             className={cn(
-              'absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-primary transition-transform duration-200',
+              'absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-primary shadow-[0_0_10px_1px_hsl(var(--primary)/0.7)] transition-transform duration-200',
               current ? 'scale-y-100' : 'scale-y-0',
             )}
           />
@@ -195,13 +195,13 @@ function NavLinks({ onNavigate, collapsed }: { onNavigate?: () => void; collapse
                 className={cn(
                   'relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-theme hover:bg-foreground/[0.04] hover:text-foreground',
                   collapsed && 'justify-center px-0',
-                  isActive && 'bg-primary/10 font-semibold text-primary hover:bg-primary/10 hover:text-primary',
+                  isActive && 'bg-gradient-to-r from-primary/20 to-primary/[0.03] font-semibold text-primary hover:text-primary',
                 )}
               >
                 <span
                   aria-hidden
                   className={cn(
-                    'absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-primary transition-transform duration-200',
+                    'absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-primary shadow-[0_0_10px_1px_hsl(var(--primary)/0.7)] transition-transform duration-200',
                     isActive ? 'scale-y-100' : 'scale-y-0',
                   )}
                 />
@@ -244,14 +244,14 @@ function NavLinks({ onNavigate, collapsed }: { onNavigate?: () => void; collapse
                 className={cn(
                   'relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-theme hover:bg-foreground/[0.04] hover:text-foreground',
                   collapsed && 'justify-center px-0',
-                  isActive && 'bg-primary/10 font-semibold text-primary hover:bg-primary/10 hover:text-primary',
+                  isActive && 'bg-gradient-to-r from-primary/20 to-primary/[0.03] font-semibold text-primary hover:text-primary',
                 )}
               >
                 {/* Marcador do item atual: uma barra fina na borda, em vez de pintar o item inteiro */}
                 <span
                   aria-hidden
                   className={cn(
-                    'absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-primary transition-transform duration-200',
+                    'absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-primary shadow-[0_0_10px_1px_hsl(var(--primary)/0.7)] transition-transform duration-200',
                     isActive ? 'scale-y-100' : 'scale-y-0',
                   )}
                 />
@@ -298,7 +298,7 @@ export function Sidebar() {
           menu alterna entre expandida e uma "trilha" só com os ícones (nomes ficam ocultos) */}
       <aside
         className={cn(
-          'relative z-10 hidden shrink-0 border-r border-border/60 bg-background lg:flex lg:flex-col transition-[width] duration-200 print:hidden',
+          'relative z-10 hidden shrink-0 border-r border-border/60 bg-background after:pointer-events-none after:absolute after:inset-y-0 after:-right-px after:w-px after:bg-gradient-to-b after:from-transparent after:via-primary/40 after:to-transparent lg:flex lg:flex-col transition-[width] duration-200 print:hidden',
           'lg:sticky lg:top-0 lg:h-screen',
           collapsed ? 'w-16' : 'w-60',
         )}

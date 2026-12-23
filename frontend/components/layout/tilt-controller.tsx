@@ -27,6 +27,9 @@ export function TiltController() {
 
     const clear = (el: HTMLElement | null, instant = false) => {
       if (!el) return;
+      // sem o mouse, o foco de luz da borda (globals.css) sai do card
+      el.style.removeProperty('--glare-x');
+      el.style.removeProperty('--glare-y');
       if (instant) {
         el.style.transition = 'none';
         el.classList.remove('is-tilting');
@@ -37,7 +40,17 @@ export function TiltController() {
       }
     };
 
+    // rolando a página os cards ficam retos: inclinar no meio do caminho treme
+    let scrolledAt = -Infinity;
+    const onScroll = () => {
+      scrolledAt = performance.now();
+      cancelAnimationFrame(raf);
+      clear(current);
+      current = null;
+    };
+
     const onMove = (e: PointerEvent) => {
+      if (performance.now() - scrolledAt < 150) return;
       const el = (e.target as Element | null)?.closest<HTMLElement>('[data-tilt]') ?? null;
       if (el !== current) {
         clear(current);
@@ -77,11 +90,13 @@ export function TiltController() {
 
     document.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('pointerout', onOut, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('scroll', onScroll);
       document.removeEventListener('pointerout', onOut);
       clear(current, true);
     };

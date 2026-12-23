@@ -350,7 +350,7 @@ export default function RecurringBillsPage() {
         </button>
       </div>
 
-      <div className="rounded-[1.75rem] bg-foreground/[0.03] overflow-hidden">
+      <div className="tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] overflow-hidden">
         {loading ? (
           <SkeletonRows rows={4} label="Carregando contas fixas" className="p-4" />
         ) : activeTab === 'recurring' ? (

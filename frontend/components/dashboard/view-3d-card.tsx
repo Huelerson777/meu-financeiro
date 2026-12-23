@@ -83,7 +83,8 @@ export function View3DCard({
           </div>
         ) : (
           <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_14rem]">
-            <div className="relative rounded-2xl bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.10),transparent_70%)]">
+            <div className="relative isolate rounded-2xl bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.12),transparent_70%)]">
+              <div aria-hidden className="tech-grid absolute inset-0 -z-10 rounded-2xl" />
               <DataScene key={mode} className="h-[300px] w-full touch-pan-y sm:h-[340px]" mode={mode} slices={slices} months={months} />
             </div>
             {mode === 'categories' ? (

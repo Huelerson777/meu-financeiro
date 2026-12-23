@@ -10,7 +10,7 @@ export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
       // backdrop-blur de propósito — ele (assim como transform) prenderia os
       // modais `fixed` que moram dentro dos cards.
       className={cn(
-        'relative rounded-[1.75rem] bg-card/80 text-card-foreground ring-1 ring-border/50 dark:bg-card/70',
+        'relative rounded-[1.75rem] bg-card/90 text-card-foreground ring-1 ring-border/50 dark:bg-card/[0.86]',
         className,
       )}
       {...props}

@@ -5,15 +5,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="grid min-h-[100dvh] lg:grid-cols-[1.05fr_1fr]">
       {/* Painel de marca — só em telas grandes */}
-      <aside className="relative hidden overflow-hidden bg-[hsl(163_72%_17%)] p-12 text-[hsl(42_45%_97%)] lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden bg-[linear-gradient(155deg,hsl(163_66%_14%),hsl(165_45%_6%))] p-12 text-[hsl(42_45%_97%)] lg:flex lg:flex-col lg:justify-between">
         <div
           aria-hidden
           className="absolute -right-24 -top-24 h-[28rem] w-[28rem] rounded-full bg-[radial-gradient(circle,hsl(158_58%_52%/0.28),transparent_65%)]"
         />
-        <div
-          aria-hidden
-          className="absolute -bottom-32 -left-20 h-[26rem] w-[26rem] rounded-full border border-[hsl(42_45%_97%)]/15"
-        />
+        <div aria-hidden className="tech-grid absolute inset-0 [--edge:158_58%_52%] [--grid-strength:0.1]" />
         {/* cofrinho 3D interativo (clique nele e no cartão) — carrega só no navegador */}
         <AuthScene className="absolute inset-x-0 top-[9%] h-[46%]" />
         <div className="relative flex items-center gap-2.5">
@@ -31,7 +28,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <p className="relative text-sm text-[hsl(42_45%_97%)]/55">Controle financeiro pessoal</p>
       </aside>
 
-      <div className="flex items-center justify-center bg-background px-4 py-10">
+      <div className="relative isolate flex items-center justify-center bg-background px-4 py-10">
+        <div aria-hidden className="tech-grid absolute inset-0 -z-10" />
         <div className="w-full max-w-sm animate-rise">
           <div className="mb-8 flex items-center gap-2.5 lg:hidden">
             <BrandMark />

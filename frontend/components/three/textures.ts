@@ -44,103 +44,148 @@ function makeTexture(
 const font = (weight: number, size: number) =>
   `${weight} ${size}px "Bricolage Grotesque", "Figtree", system-ui, sans-serif`;
 
-/** Face da moeda: anel em relevo e "R$" no centro. */
-export function useCoinFaceTexture() {
-  return useMemo(
-    () =>
-      makeTexture('coin', 256, 256, (ctx) => {
-        const g = ctx.createRadialGradient(100, 90, 10, 128, 128, 128);
-        g.addColorStop(0, '#f6d78a');
-        g.addColorStop(0.6, palette.gold);
-        g.addColorStop(1, palette.goldDeep);
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, 256, 256);
-        ctx.strokeStyle = 'rgba(120, 80, 20, 0.55)';
-        ctx.lineWidth = 8;
-        ctx.beginPath();
-        ctx.arc(128, 128, 104, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fillStyle = 'rgba(110, 72, 16, 0.85)';
-        ctx.font = font(800, 92);
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('R$', 128, 136);
-      }),
-    [],
-  );
+/** Traços de circuito: linha, curva a 45° e um ponto de solda na ponta. */
+function trace(ctx: CanvasRenderingContext2D, points: [number, number][], dot = 6) {
+  ctx.beginPath();
+  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.stroke();
+  const [x, y] = points[points.length - 1];
+  ctx.beginPath();
+  ctx.arc(x, y, dot, 0, Math.PI * 2);
+  ctx.fill();
 }
 
-/** Frente do cartão: chip, marca PouPay e número mascarado. */
+function coinRing(ctx: CanvasRenderingContext2D, color: string) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 9;
+  ctx.setLineDash([58, 16]);
+  ctx.beginPath();
+  ctx.arc(256, 256, 176, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function coinSymbol(ctx: CanvasRenderingContext2D, color: string) {
+  ctx.fillStyle = color;
+  ctx.font = font(800, 176);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('R$', 256, 270);
+}
+
+/** Face da moeda: aro de ouro com marcações, anel de luz e "R$" no miolo de grafite. */
+export function coinFaceTexture() {
+  return makeTexture('coin', 512, 512, (ctx) => {
+    const g = ctx.createLinearGradient(0, 0, 512, 512);
+    g.addColorStop(0, '#ffe2a0');
+    g.addColorStop(0.5, palette.gold);
+    g.addColorStop(1, palette.goldDeep);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 512);
+    // serrilha
+    ctx.strokeStyle = 'rgba(80, 52, 10, 0.55)';
+    ctx.lineWidth = 5;
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(256 + Math.cos(a) * 224, 256 + Math.sin(a) * 224);
+      ctx.lineTo(256 + Math.cos(a) * 244, 256 + Math.sin(a) * 244);
+      ctx.stroke();
+    }
+    ctx.fillStyle = palette.graphite;
+    ctx.beginPath();
+    ctx.arc(256, 256, 200, 0, Math.PI * 2);
+    ctx.fill();
+    coinRing(ctx, palette.emeraldLight);
+    coinSymbol(ctx, '#f6cf78');
+  });
+}
+
+/** O que acende na moeda (o resto fica preto = apagado). */
+export function coinGlowTexture() {
+  return makeTexture('coin-glow', 512, 512, (ctx) => {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, 512, 512);
+    coinRing(ctx, palette.emeraldLight);
+    coinSymbol(ctx, '#8a6420');
+  });
+}
+
+const cardTraces: [number, number][][] = [
+  [[1024, 96], [860, 96], [800, 156], [640, 156]],
+  [[1024, 136], [880, 136], [820, 196], [700, 196]],
+  [[1024, 176], [900, 176], [800, 276], [560, 276]],
+  [[1024, 330], [940, 330], [900, 370], [760, 370]],
+  [[560, 646], [560, 610], [610, 560], [700, 560]],
+  [[220, 282], [330, 282], [372, 324], [470, 324]],
+];
+
+function drawTraces(ctx: CanvasRenderingContext2D, color: string) {
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 3;
+  cardTraces.forEach((t) => trace(ctx, t));
+}
+
+/** Frente do cartão: grafite com trilhas de circuito, marca PouPay e número mascarado. */
 export function useCardFrontTexture() {
   return useMemo(
     () =>
       makeTexture('card-front', 1024, 646, (ctx) => {
         const g = ctx.createLinearGradient(0, 0, 1024, 646);
-        g.addColorStop(0, '#147a5c');
-        g.addColorStop(0.55, palette.emerald);
-        g.addColorStop(1, palette.emeraldDeep);
+        g.addColorStop(0, '#1c5c49');
+        g.addColorStop(0.45, '#103a2e');
+        g.addColorStop(1, palette.graphiteDeep);
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, 1024, 646);
 
-        // brilho diagonal
-        const shine = ctx.createLinearGradient(0, 0, 1024, 400);
-        shine.addColorStop(0, 'rgba(255,255,255,0.0)');
-        shine.addColorStop(0.45, 'rgba(255,255,255,0.10)');
-        shine.addColorStop(0.55, 'rgba(255,255,255,0.0)');
-        ctx.fillStyle = shine;
-        ctx.fillRect(0, 0, 1024, 646);
+        // pontinhos de grade
+        ctx.fillStyle = 'rgba(159, 231, 200, 0.10)';
+        for (let x = 32; x < 1024; x += 32) for (let y = 32; y < 646; y += 32) ctx.fillRect(x, y, 2, 2);
 
-        // círculos decorativos
-        ctx.strokeStyle = 'rgba(159, 231, 200, 0.18)';
-        ctx.lineWidth = 3;
-        for (const r of [220, 300, 380]) {
-          ctx.beginPath();
-          ctx.arc(1024, 0, r, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-
-        // chip
-        const chip = ctx.createLinearGradient(80, 230, 220, 330);
-        chip.addColorStop(0, '#f3d48a');
-        chip.addColorStop(1, palette.goldDeep);
-        ctx.fillStyle = chip;
-        ctx.beginPath();
-        ctx.roundRect(80, 230, 140, 104, 18);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(90, 60, 10, 0.45)';
-        ctx.lineWidth = 3;
-        for (const y of [264, 300]) {
-          ctx.beginPath();
-          ctx.moveTo(80, y);
-          ctx.lineTo(220, y);
-          ctx.stroke();
-        }
+        drawTraces(ctx, 'rgba(62, 204, 152, 0.55)');
 
         ctx.fillStyle = palette.paper;
         ctx.textBaseline = 'alphabetic';
-        ctx.font = font(800, 64);
-        ctx.fillText('PouPay', 80, 130);
+        ctx.font = font(800, 68);
+        ctx.fillText('PouPay', 80, 136);
 
         ctx.font = font(600, 48);
-        ctx.fillStyle = 'rgba(247, 244, 238, 0.9)';
+        ctx.fillStyle = 'rgba(247, 244, 238, 0.92)';
         ctx.fillText('••••  ••••  ••••  2048', 80, 470);
 
         ctx.font = font(500, 30);
         ctx.fillStyle = 'rgba(247, 244, 238, 0.65)';
         ctx.fillText('fecha dia 10 · vence dia 17', 80, 560);
 
-        // "bandeira": dois círculos sobrepostos
-        ctx.globalAlpha = 0.9;
-        ctx.fillStyle = palette.gold;
+        // "bandeira": dois anéis entrelaçados
+        ctx.lineWidth = 9;
+        ctx.strokeStyle = palette.gold;
         ctx.beginPath();
-        ctx.arc(850, 540, 52, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = palette.emeraldLight;
+        ctx.arc(850, 540, 46, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = palette.emeraldLight;
         ctx.beginPath();
-        ctx.arc(915, 540, 52, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
+        ctx.arc(908, 540, 46, 0, Math.PI * 2);
+        ctx.stroke();
       }, 36),
+    [],
+  );
+}
+
+/** O que acende na frente do cartão: só as trilhas e um dos anéis. */
+export function useCardGlowTexture() {
+  return useMemo(
+    () =>
+      makeTexture('card-glow', 1024, 646, (ctx) => {
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, 1024, 646);
+        drawTraces(ctx, palette.emeraldLight);
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.arc(908, 540, 46, 0, Math.PI * 2);
+        ctx.stroke();
+      }),
     [],
   );
 }
@@ -150,7 +195,7 @@ export function useCardBackTexture() {
   return useMemo(
     () =>
       makeTexture('card-back', 1024, 646, (ctx) => {
-        ctx.fillStyle = palette.emeraldDeep;
+        ctx.fillStyle = palette.graphite;
         ctx.fillRect(0, 0, 1024, 646);
         ctx.fillStyle = '#0a0f0d';
         ctx.fillRect(0, 80, 1024, 120);

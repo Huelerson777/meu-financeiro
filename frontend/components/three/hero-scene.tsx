@@ -6,6 +6,7 @@ import { ContactShadows, Float } from '@react-three/drei';
 import { MathUtils, type Group } from 'three';
 import { Coin, CreditCard3D, PiggyBank } from './finance-objects';
 import { SceneCanvas, StudioLights, useReducedMotion } from './stage';
+import { HoloBase } from './tech';
 
 /*
  * Cena de fundo do topo da apresentação: cartão, cofrinho e moedas flutuando
@@ -74,6 +75,7 @@ function Objects() {
           <Float {...float(1.2)}>
             <PiggyBank still={still} active position={[mid, 0.35, 0]} rotation={[0, -0.75, 0]} scale={0.82 * s} />
           </Float>
+          <HoloBase position={[mid, -0.75 * s, 0]} rotation={[-Math.PI / 2 + 0.2, 0, 0]} radius={1.05 * s} />
           <Float {...float(1.6)}>
             <Coin still={still} spin={-1} position={[mid + 0.45 * s, -1.6, 0.4]} scale={0.45 * s} />
           </Float>

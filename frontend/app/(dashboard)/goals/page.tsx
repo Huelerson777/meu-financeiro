@@ -158,7 +158,7 @@ export default function GoalsPage() {
       ) : failed ? (
         <ErrorState what="suas metas" onRetry={() => goalsQuery.refetch()} />
       ) : goals.length === 0 ? (
-        <div className="rounded-[1.75rem] bg-foreground/[0.03] p-10 flex flex-col items-center text-center gap-3">
+        <div className="tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] p-10 flex flex-col items-center text-center gap-3">
           <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
             <Target className="w-7 h-7 text-primary" />
           </div>
@@ -177,7 +177,7 @@ export default function GoalsPage() {
             const isComplete = current >= target;
 
             return (
-              <div key={g.id} className="group relative flex gap-4 rounded-[1.75rem] bg-foreground/[0.03] p-5 sm:p-6">
+              <div key={g.id} className="group relative flex gap-4 tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] p-5 sm:p-6">
                 <Ring value={pct / 100} size={72} thickness={6} color={isComplete ? 'hsl(var(--success))' : undefined} aria-label={`${pct.toFixed(0)}% da meta`}>
                   <span className="font-num text-base font-bold leading-none">{pct.toFixed(0)}%</span>
                 </Ring>

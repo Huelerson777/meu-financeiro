@@ -80,7 +80,7 @@ export function WhatsappLink({ number, onChange }: { number: string | null; onCh
   };
 
   return (
-    <section aria-labelledby="whatsapp-title" className="rounded-[1.75rem] bg-foreground/[0.03] p-6">
+    <section aria-labelledby="whatsapp-title" className="tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] p-6">
       <div className="mb-2 flex items-center gap-2">
         <MessageCircle className="h-5 w-5 text-primary" />
         <h2 id="whatsapp-title" className="text-lg font-semibold">WhatsApp</h2>

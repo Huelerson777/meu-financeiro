@@ -132,7 +132,7 @@ export default function InvestmentsPage() {
         </Button>
       </div>
 
-      <div className="rounded-[1.75rem] bg-foreground/[0.03] p-4 mb-8 flex flex-wrap items-end gap-3">
+      <div className="tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] p-4 mb-8 flex flex-wrap items-end gap-3">
         <div>
           <label htmlFor="investments-f1" className="block text-xs font-medium text-foreground mb-1">De</label>
           <input id="investments-f1"
@@ -166,7 +166,7 @@ export default function InvestmentsPage() {
       ) : failed ? (
         <ErrorState what="seus investimentos" onRetry={() => { fetchContributions(); refetchPositions(); }} />
       ) : !hasInvestmentAccount ? (
-        <div className="rounded-[1.75rem] bg-foreground/[0.03] p-10 flex flex-col items-center text-center gap-3">
+        <div className="tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] p-10 flex flex-col items-center text-center gap-3">
           <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
             <PiggyBank className="w-7 h-7 text-primary" />
           </div>
@@ -180,7 +180,7 @@ export default function InvestmentsPage() {
       ) : (
         <>
           {/* Card de total acumulado */}
-          <div className="rounded-[1.75rem] bg-foreground/[0.03] p-6 mb-6 flex items-center justify-between">
+          <div className="tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] p-6 mb-6 flex items-center justify-between">
             <div>
               <p className="text-sm text-foreground">Total investido (histórico)</p>
               <p className="text-3xl font-bold text-primary mt-1">
@@ -193,7 +193,7 @@ export default function InvestmentsPage() {
           </div>
 
           {/* Posições registradas (opcional — quem só usa aporte simples não tem nenhuma aqui) */}
-          <div className="rounded-[1.75rem] bg-foreground/[0.03] overflow-hidden mb-8">
+          <div className="tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] overflow-hidden mb-8">
             <div className="p-6 pb-0">
               <h2 className="font-semibold mb-1">Minhas posições</h2>
               <p className="text-xs text-foreground mb-4">
@@ -298,7 +298,7 @@ export default function InvestmentsPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Resumo mensal */}
-            <div className="lg:col-span-1 rounded-[1.75rem] bg-foreground/[0.03] p-6">
+            <div className="lg:col-span-1 tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] p-6">
               <h2 className="font-semibold mb-4">Aportes por mês</h2>
               {(data?.monthly?.length ?? 0) === 0 ? (
                 <p className="text-sm text-foreground">Nenhum aporte registrado ainda.</p>
@@ -317,7 +317,7 @@ export default function InvestmentsPage() {
             </div>
 
             {/* Extrato detalhado */}
-            <div className="lg:col-span-2 rounded-[1.75rem] bg-foreground/[0.03] overflow-hidden">
+            <div className="lg:col-span-2 tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] overflow-hidden">
               <div className="p-6 pb-0">
                 <h2 className="font-semibold mb-4">Extrato de aportes</h2>
               </div>

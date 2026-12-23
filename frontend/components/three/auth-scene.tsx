@@ -6,6 +6,7 @@ import { Float, PresentationControls } from '@react-three/drei';
 import type { Group } from 'three';
 import { Coin, CreditCard3D, PiggyBank } from './finance-objects';
 import { SceneCanvas, StudioLights, useReducedMotion } from './stage';
+import { HoloBase } from './tech';
 
 /*
  * Cena do painel verde das telas de entrar/criar conta: o cofrinho com moedas
@@ -66,6 +67,7 @@ function Objects() {
           onPointerOut={pointer(false)}
         />
       </Float>
+      <HoloBase onDark position={[0, -1.15, 0]} radius={2.5} />
       <Orbit still={still} />
     </PresentationControls>
   );
