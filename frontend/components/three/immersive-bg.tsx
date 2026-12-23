@@ -44,6 +44,7 @@ const SHAPES: Record<string, number> = {
   accounts: 2, // patamares
   cards: 3, // dois cartões em relevo
   'recurring-bills': 4, // anéis: o que se repete
+  calendar: 4,
   goals: 5, // uma montanha
   investments: 6, // subida
   projection: 6,

@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 
-/** Cenas em tela cheia do Início que podem ser pedidas de outra tela (busca rápida). */
-export type Showcase = 'flight' | 'universe';
+/** Cenas em tela cheia que podem ser pedidas de outra tela (busca rápida). */
+export type Showcase = 'flight' | 'universe' | 'retrospective';
 
 interface SceneState {
   /**

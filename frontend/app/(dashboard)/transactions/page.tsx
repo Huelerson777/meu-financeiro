@@ -375,8 +375,9 @@ function TransactionsPageContent() {
     // escrito na busca rápida (Ctrl+K): o formulário abre preenchido, para conferir
     if (draft) {
       setUiType(draft.type);
-      setAmount(draft.amount.toFixed(2));
+      setAmount(draft.amount > 0 ? draft.amount.toFixed(2) : '');
       setDate(draft.date);
+      if (draft.date > todayLocalISO()) setStatus('PENDING'); // ainda não aconteceu
       handleDescriptionChange(draft.description);
     }
     router.replace('/transactions', { scroll: false });

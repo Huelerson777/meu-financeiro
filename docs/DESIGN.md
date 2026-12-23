@@ -290,6 +290,13 @@ Tokens em `globals.css` (`:root`), também no Tailwind como `ease-out-expo` e
 - **Cofres das metas** (`goal-vaults-scene.tsx`): uma cena só para todas as
   metas, porque o navegador limita quantas podem existir na página. É
   `aria-hidden`: os números e o botão "Guardar" estão nos cards.
+- **Retrospectiva** (`components/summary/retrospective.tsx`): as mesmas
+  partículas formam cada tela, e o texto diz tudo o que a forma mostra. Passa
+  sozinha, mas pausa com o botão, a barra de espaço ou segurando o dedo; com
+  animações pausadas, só anda quando a pessoa manda. A imagem para compartilhar
+  sai sem valores em reais, a não ser que a pessoa marque.
+- **Calendário em relevo** (`month-relief-scene.tsx`): a grade do mês com altura
+  no lugar da cor. A visão "Grade" tem os mesmos dados e funciona por teclado.
 - Cena em tela cheia usa `useFullScreenScene()` (para as de trás e trava a
   rolagem). Para abri-la de outra tela, `useSceneStore.want('flight')`.
 - **Troca de tema** sempre por `revealTheme` (`utils/theme-reveal.ts`).

@@ -34,6 +34,7 @@ import { SpendingUniverseButton } from '@/components/dashboard/spending-universe
 import { buildUniverse } from '@/utils/spending-universe';
 import { buildFlight } from '@/utils/year-flight';
 import { useSceneStore } from '@/stores/scene-store';
+import { RetrospectiveBanner } from '@/components/summary/retrospective';
 import { PageTitle3D } from '@/components/three/page-title';
 import { AiQuickAddCard } from '@/components/dashboard/ai-quick-add-card';
 import { WidgetPicker, useDashboardWidgetOrder, WIDGET_SPANS } from '@/components/dashboard/widget-picker';
@@ -95,7 +96,7 @@ export default function DashboardPage() {
   const wanted = useSceneStore((s) => s.wanted);
   const want = useSceneStore((s) => s.want);
   useEffect(() => {
-    if (!wanted || isLoading || catLoading) return;
+    if ((wanted !== 'flight' && wanted !== 'universe') || isLoading || catLoading) return;
     const ready = wanted === 'flight' ? buildFlight(data?.monthlyFlow ?? []) : buildUniverse(categoryData, undefined, new Map());
     if (ready) return;
     want(null);
@@ -295,6 +296,8 @@ export default function DashboardPage() {
 
       {/* O aviso leva ao cartão "Para fazer agora": sem ele na tela, não há para onde ir. */}
       {order.includes('paymentsStatus') && <OverdueNotice status={paymentsStatus} />}
+
+      <RetrospectiveBanner seasonal />
 
       {order.includes('aiQuickAdd') && (
         <AiQuickAddCard
