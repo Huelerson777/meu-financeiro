@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Modal, ModalCloseButton } from '@/components/ui/modal';
 import { YearFlightScene } from '@/components/three/lazy';
 import { useReducedMotion } from '@/stores/motion-store';
-import { useSceneStore } from '@/stores/scene-store';
+import { useFullScreenScene, useSceneStore } from '@/stores/scene-store';
 import { cn } from '@/utils/cn';
 import { formatCurrency } from '@/utils/currency';
 import { buildFlight, describeStop, type Flight } from '@/utils/year-flight';
@@ -26,6 +26,14 @@ type Months = { receitas: number; despesas: number }[];
 export function YearFlightButton({ year, months, className }: { year: number; months: Months; className?: string }) {
   const [open, setOpen] = useState(false);
   const flight = buildFlight(months);
+  const wanted = useSceneStore((s) => s.wanted === 'flight');
+  const want = useSceneStore((s) => s.want);
+  const ready = flight !== null;
+  useEffect(() => {
+    if (!wanted || !ready) return;
+    want(null);
+    setOpen(true);
+  }, [wanted, ready, want]);
   if (!flight) return null;
   return (
     <>
@@ -49,24 +57,13 @@ export function YearFlightButton({ year, months, className }: { year: number; mo
 
 function YearFlight({ year, flight, onClose }: { year: number; flight: Flight; onClose: () => void }) {
   const still = useReducedMotion();
-  const setCovered = useSceneStore((s) => s.setCovered);
+  useFullScreenScene();
   // Os números de quando abriu: uma busca por trás não pode remontar a cidade no meio do voo.
   const [{ stops, best, income, expense, left }] = useState(flight);
   const [scene] = useState(flight);
   const end = stops.length; // depois do último mês vem a vista do ano inteiro
   const [stop, setStop] = useState(0);
   const [playing, setPlaying] = useState(!still);
-
-  useEffect(() => {
-    setCovered(true);
-    // a roda do mouse muda de mês; sem isto ela também rolaria a página atrás
-    const root = document.documentElement;
-    root.style.overflow = 'hidden';
-    return () => {
-      setCovered(false);
-      root.style.overflow = '';
-    };
-  }, [setCovered]);
 
   useEffect(() => {
     if (!playing) return;

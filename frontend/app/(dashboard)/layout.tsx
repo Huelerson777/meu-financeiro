@@ -5,6 +5,7 @@ import { Sidebar } from '@/components/layout/sidebar';
 import { Topbar } from '@/components/layout/topbar';
 import { MobileTabBar } from '@/components/layout/mobile-tab-bar';
 import { AuthGuard } from '@/components/layout/auth-guard';
+import { QuickCommand } from '@/components/layout/quick-command';
 import { TiltController } from '@/components/layout/tilt-controller';
 import { ImmersiveBackground } from '@/components/three/lazy';
 import { useValuesVisibilityStore } from '@/stores/values-visibility-store';
@@ -43,6 +44,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </div>
       <TiltController />
+      <QuickCommand />
     </AuthGuard>
   );
 }

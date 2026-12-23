@@ -165,6 +165,13 @@ Use estes antes de escrever markup novo.
 - Confirmações usam `confirmDialog()` (`utils/notify.ts`), que abre um
   `alertdialog` com foco em "Confirmar".
 
+### Busca rápida (`components/layout/quick-command.tsx`)
+
+Ctrl+K (⌘K no Mac) em qualquer tela. Entende um lançamento em uma frase
+(`utils/quick-entry.ts`, sem ir ao servidor), leva a telas e faz ações. **Tela
+nova entra na lista `items`**, com as palavras que a pessoa usaria em `words`.
+O lançamento escrito ali vai ao formulário pela memória, nunca pela URL.
+
 ### Avisos
 
 - Sucesso e erro aparecem em toast (`sonner`, topo central).
@@ -276,6 +283,15 @@ Tokens em `globals.css` (`:root`), também no Tailwind como `ease-out-expo` e
   no escuro. Altura das torres = valor do mês, altura da estrada = acumulado no
   ano. Todo número aparece também em texto. Cena em tela cheia liga
   `useSceneStore.setCovered`, que para as cenas de trás.
+- **Universo de gastos** (`components/dashboard/spending-universe.tsx`): cada
+  categoria é um planeta, a área acompanha o valor e o anel coral é orçamento
+  estourado. Mesmas regras do voo: tela cheia, sempre no escuro, tudo também em
+  texto.
+- **Cofres das metas** (`goal-vaults-scene.tsx`): uma cena só para todas as
+  metas, porque o navegador limita quantas podem existir na página. É
+  `aria-hidden`: os números e o botão "Guardar" estão nos cards.
+- Cena em tela cheia usa `useFullScreenScene()` (para as de trás e trava a
+  rolagem). Para abri-la de outra tela, `useSceneStore.want('flight')`.
 - **Troca de tema** sempre por `revealTheme` (`utils/theme-reveal.ts`).
 
 ---

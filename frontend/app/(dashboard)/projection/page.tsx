@@ -11,6 +11,8 @@ import { ChartTooltip } from '@/components/dashboard/chart-tooltips';
 import { useProjection, useProjectionSettings } from '@/hooks/use-projection';
 import { formatCurrency } from '@/utils/currency';
 import { cn } from '@/utils/cn';
+import { WhatIfCard } from '@/components/projection/what-if-card';
+import { applyWhatIf, hasChange, NO_CHANGE, type WhatIf } from '@/utils/what-if';
 
 import { PageTitle3D } from '@/components/three/page-title';
 const HORIZONS = [3, 6, 12] as const;
@@ -39,6 +41,10 @@ export default function ProjectionPage() {
   const [horizon, setHorizon] = useState<(typeof HORIZONS)[number]>(6);
   const { settings, update } = useProjectionSettings();
   const { rows, currentBalance, suggestedIncome, expectedIncome, variableBills, isLoading } = useProjection(horizon, settings);
+
+  const [whatIf, setWhatIf] = useState<WhatIf>(NO_CHANGE);
+  const simulating = hasChange(whatIf);
+  const simulated = applyWhatIf(rows.map((r) => r.endBalance), { ...whatIf, purchaseAt: Math.min(whatIf.purchaseAt, rows.length - 1) });
 
   const last = rows[rows.length - 1];
   const delta = last ? last.endBalance - currentBalance : 0;
@@ -96,7 +102,7 @@ export default function ProjectionPage() {
 
           <div className="mt-6 h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={rows.map((r) => ({ label: r.label, saldo: r.endBalance, resultado: r.net }))} margin={{ top: 8, left: 4, right: 8 }}>
+              <ComposedChart data={rows.map((r, i) => ({ label: r.label, saldo: r.endBalance, resultado: r.net, ...(simulating ? { simulado: simulated[i] } : {}) }))} margin={{ top: 8, left: 4, right: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                 <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} width={56} tickFormatter={compact} />
@@ -106,7 +112,28 @@ export default function ProjectionPage() {
                     <Cell key={r.key} fill={r.net >= 0 ? 'hsl(var(--success))' : 'hsl(var(--danger))'} fillOpacity={0.35} />
                   ))}
                 </Bar>
-                <Line type="monotone" dataKey="saldo" name="Saldo projetado" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={{ r: 3 }} />
+                {/* simulando, a projeção de hoje vira a referência apagada */}
+                <Line
+                  type="monotone"
+                  dataKey="saldo"
+                  name="Saldo projetado"
+                  stroke={simulating ? 'hsl(var(--muted-foreground))' : 'hsl(var(--primary))'}
+                  strokeWidth={simulating ? 1.75 : 2.5}
+                  strokeDasharray={simulating ? '5 5' : undefined}
+                  dot={simulating ? false : { r: 3 }}
+                />
+                {simulating && (
+                  <Line
+                    type="monotone"
+                    dataKey="simulado"
+                    name="Com as mudanças"
+                    stroke="hsl(var(--primary))"
+                    strokeWidth={2.75}
+                    dot={{ r: 3.5 }}
+                    className="glow-line"
+                    animationDuration={350}
+                  />
+                )}
               </ComposedChart>
             </ResponsiveContainer>
           </div>
@@ -119,6 +146,16 @@ export default function ProjectionPage() {
           )}
         </CardContent>
       </Card>
+
+      {!loading && rows.length > 0 && (
+        <WhatIfCard
+          value={whatIf}
+          onChange={setWhatIf}
+          months={rows.map((r) => ({ key: r.key, label: r.label }))}
+          balances={rows.map((r) => r.endBalance)}
+          income={expectedIncome}
+        />
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <Card>
