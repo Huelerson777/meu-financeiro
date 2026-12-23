@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { ContactShadows, Html, PresentationControls, RoundedBox } from '@react-three/drei';
+import { ContactShadows, PresentationControls, RoundedBox } from '@react-three/drei';
 import { CatmullRomCurve3, MathUtils, Shape, Vector3, type Group, type PerspectiveCamera } from 'three';
 import { formatCurrency } from '@/utils/currency';
 import { palette } from './palette';
+import { SlabMaterial, TechMaterial } from './tech';
+import { SceneLabel } from './scene-label';
 import { SceneCanvas, StudioLights, useReducedMotion } from './stage';
 
 /*
@@ -101,7 +103,7 @@ function Ribbon({
             },
           ]}
         />
-        <meshPhysicalMaterial color={series.color} roughness={0.32} clearcoat={0.7} clearcoatRoughness={0.25} />
+        <TechMaterial color={series.color} glow={series.color} lines={7} lineStrength={0.5} rim={0.8} scan={0} />
       </mesh>
     </group>
   );
@@ -135,7 +137,7 @@ function Ribbons({ series, months, hidden }: { series: RibbonSeries[]; months: s
   return (
     <group ref={root} position={[0, BASE_Y, 0]}>
       <RoundedBox args={[width + 0.9, 0.08, 2.5]} radius={0.04} smoothness={3} receiveShadow>
-        <meshStandardMaterial color={palette.paper} roughness={0.75} />
+        <SlabMaterial />
       </RoundedBox>
 
       {ordered.map((s, i) => (
@@ -181,7 +183,7 @@ function Ribbons({ series, months, hidden }: { series: RibbonSeries[]; months: s
               </mesh>
             );
           })}
-          <Html center position={[hx, Math.min((top / max) * H + 0.75, H + 0.55), 0]} zIndexRange={[20, 0]}>
+          <SceneLabel position={[hx, Math.min((top / max) * H + 0.75, H + 0.55), 0]} zIndex={20}>
             <Label>
               <span className="mb-1 block text-xs font-semibold text-muted-foreground">{months[hover]}</span>
               {visible.length === 0 ? (
@@ -198,14 +200,14 @@ function Ribbons({ series, months, hidden }: { series: RibbonSeries[]; months: s
                 ))
               )}
             </Label>
-          </Html>
+          </SceneLabel>
         </>
       )}
 
       {months.map((m, i) => (
-        <Html key={m + i} center position={[-width / 2 + i * GAP, 0.06, LABEL_Z]} zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
+        <SceneLabel key={m + i} position={[-width / 2 + i * GAP, 0.06, LABEL_Z]} zIndex={10}>
           <span className={`text-[10px] font-semibold uppercase ${hover === i ? 'text-foreground' : 'text-muted-foreground'}`}>{m.slice(0, narrow ? 1 : 3)}</span>
-        </Html>
+        </SceneLabel>
       ))}
     </group>
   );

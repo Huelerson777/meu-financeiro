@@ -6,6 +6,7 @@ import { SkeletonRows } from '@/components/ui/skeleton';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
+import { revealTheme } from '@/utils/theme-reveal';
 import { Segmented } from '@/components/ui/segmented';
 import { User, Lock, Palette, AlertTriangle, Tag, Plug } from 'lucide-react';
 import { api } from '@/services/api';
@@ -223,7 +224,7 @@ export default function SettingsPage() {
 
       <div className="flex flex-col gap-6">
         {/* Perfil */}
-        <div className="rounded-[1.75rem] bg-foreground/[0.03] p-6">
+        <div className="tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] p-6">
           <div className="flex items-center gap-2 mb-4">
             <User className="w-5 h-5 text-primary" />
             <h2 className="text-lg font-semibold">Perfil</h2>
@@ -270,7 +271,7 @@ export default function SettingsPage() {
         <WhatsappLink number={whatsappNumber} onChange={setWhatsappNumber} />
 
         {/* Trocar Senha */}
-        <div className="rounded-[1.75rem] bg-foreground/[0.03] p-6">
+        <div className="tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] p-6">
           <div className="flex items-center gap-2 mb-4">
             <Lock className="w-5 h-5 text-primary" />
             <h2 className="text-lg font-semibold">Trocar Senha</h2>
@@ -302,7 +303,7 @@ export default function SettingsPage() {
         </div>
 
         {/* Preferências */}
-        <div className="rounded-[1.75rem] bg-foreground/[0.03] p-6">
+        <div className="tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] p-6">
           <div className="flex items-center gap-2 mb-4">
             <Palette className="w-5 h-5 text-primary" />
             <h2 className="text-lg font-semibold">Preferências</h2>
@@ -312,7 +313,7 @@ export default function SettingsPage() {
             aria-label="Tema"
             className="w-full sm:w-auto"
             value={mounted ? theme ?? 'system' : ''}
-            onChange={setTheme}
+            onChange={(t) => revealTheme(() => setTheme(t), document.activeElement)}
             options={[
               { value: 'system', label: 'Automático' },
               { value: 'light', label: 'Claro' },
@@ -325,7 +326,7 @@ export default function SettingsPage() {
         </div>
 
         {/* Categorias */}
-        <div className="rounded-[1.75rem] bg-foreground/[0.03] p-6">
+        <div className="tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Tag className="w-5 h-5 text-primary" />
@@ -366,7 +367,7 @@ export default function SettingsPage() {
         </div>
 
         {/* Aplicativos conectados */}
-        <div className="rounded-[1.75rem] bg-foreground/[0.03] p-6">
+        <div className="tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] p-6">
           <div className="flex items-center gap-2 mb-1">
             <Plug className="w-5 h-5 text-primary" />
             <h2 className="text-lg font-semibold">Aplicativos conectados</h2>

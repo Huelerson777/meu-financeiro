@@ -1,16 +1,27 @@
 'use client';
 
-import { useMemo, useRef } from 'react';
+import { Suspense, useMemo, useRef } from 'react';
 import { useFrame, type ThreeElements } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
-import { MathUtils, type Group, type Mesh } from 'three';
+import {
+  CylinderGeometry,
+  ExtrudeGeometry,
+  MathUtils,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Shape,
+  TorusGeometry,
+  type Group,
+  type Mesh,
+} from 'three';
+import { Model } from './models';
 import { chartShades, palette } from './palette';
-import { useCardBackTexture, useCardFrontTexture, useCoinFaceTexture } from './textures';
+import { SlabMaterial, TechMaterial } from './tech';
+import { coinFaceTexture, coinGlowTexture, useCardBackTexture, useCardFrontTexture, useCardGlowTexture } from './textures';
 
 /*
- * Objetos financeiros do PouPay, modelados direto em código (geometrias
- * simples + texturas de canvas). Sem arquivo .glb para baixar: a cena inteira
- * pesa só o que o three.js já pesa.
+ * Objetos financeiros do PouPay, modelados em código (geometrias simples +
+ * texturas de canvas). A exceção é o cofrinho, que vem do Blender (models.tsx).
  *
  * Todos aceitam `active` — quando true, o objeto faz a sua animação de
  * destaque (moeda cai no cofrinho, cartão vira, barras crescem...).
@@ -23,15 +34,40 @@ const { damp } = MathUtils;
 
 /* ───────────────────────── Moeda ───────────────────────── */
 
-function CoinMesh({ castShadow = true }: { castShadow?: boolean }) {
-  const face = useCoinFaceTexture();
+// Materiais e geometria únicos para todas as moedas da página (são dezenas).
+let coinParts: { geometry: CylinderGeometry; materials: MeshStandardMaterial[]; halo: TorusGeometry; led: MeshBasicMaterial } | null = null;
+
+export function coinAssets() {
+  if (!coinParts) {
+    const face = () =>
+      new MeshStandardMaterial({
+        map: coinFaceTexture(),
+        emissiveMap: coinGlowTexture(),
+        emissive: '#ffffff',
+        emissiveIntensity: 0.9,
+        metalness: 0.5,
+        roughness: 0.3,
+      });
+    coinParts = {
+      geometry: new CylinderGeometry(0.5, 0.5, 0.09, 56),
+      materials: [new MeshStandardMaterial({ color: '#e9b04a', metalness: 0.8, roughness: 0.25, emissive: '#5a3c0c', emissiveIntensity: 0.5 }), face(), face()],
+      halo: new TorusGeometry(0.502, 0.011, 8, 56),
+      led: new MeshBasicMaterial({ color: palette.emeraldLight }),
+    };
+  }
+  return coinParts;
+}
+
+/** Moeda parada, de frente para a câmera: ouro na borda, miolo de grafite e um friso de luz. */
+export function CoinMesh({ castShadow = true, size = 1, ...props }: GroupProps & { castShadow?: boolean; size?: number }) {
+  const { geometry, materials, halo, led } = coinAssets();
   return (
-    <mesh rotation={[Math.PI / 2, 0, 0]} castShadow={castShadow}>
-      <cylinderGeometry args={[0.5, 0.5, 0.09, 48]} />
-      <meshStandardMaterial attach="material-0" color={palette.goldDeep} metalness={0.85} roughness={0.3} />
-      <meshStandardMaterial attach="material-1" map={face} metalness={0.55} roughness={0.32} />
-      <meshStandardMaterial attach="material-2" map={face} metalness={0.55} roughness={0.32} />
-    </mesh>
+    <group {...props}>
+      <group scale={size}>
+        <mesh rotation={[Math.PI / 2, Math.PI / 2, 0]} castShadow={castShadow} geometry={geometry} material={materials} dispose={null} />
+        <mesh geometry={halo} material={led} dispose={null} />
+      </group>
+    </group>
   );
 }
 
@@ -77,10 +113,27 @@ export function CoinStack({ active, still, ...props }: ObjectProps) {
 
 /* ───────────────────────── Cartão ───────────────────────── */
 
+function roundedCard(width: number, height: number, depth: number) {
+  const r = 0.06; // o mesmo raio desenhado na textura (36 de 1024 px)
+  const [x, y] = [width / 2, height / 2];
+  const s = new Shape();
+  s.moveTo(-x + r, -y);
+  s.lineTo(x - r, -y).absarc(x - r, -y + r, r, -Math.PI / 2, 0, false);
+  s.lineTo(x, y - r).absarc(x - r, y - r, r, 0, Math.PI / 2, false);
+  s.lineTo(-x + r, y).absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false);
+  s.lineTo(-x, -y + r).absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false);
+  return new ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 8 }).translate(0, 0, -depth / 2);
+}
+let bodyGeometry: ExtrudeGeometry | undefined;
+let edgeGeometry: ExtrudeGeometry | undefined;
+const cardBody = () => (bodyGeometry ??= roundedCard(1.7, 1.07, 0.038));
+const cardEdge = () => (edgeGeometry ??= roundedCard(1.712, 1.082, 0.01));
+
 /** Cartão de crédito PouPay. Cada vez que `active` muda, ele dá uma volta inteira (frente → verso → frente). */
 export function CreditCard3D({ active, still, ...props }: ObjectProps) {
   const inner = useRef<Group>(null);
   const front = useCardFrontTexture();
+  const glow = useCardGlowTexture();
   const back = useCardBackTexture();
   const t = useRef(0);
   const turn = useRef(0);
@@ -98,16 +151,50 @@ export function CreditCard3D({ active, still, ...props }: ObjectProps) {
   return (
     <group {...props}>
       <group ref={inner}>
-        <RoundedBox args={[1.7, 1.07, 0.035]} radius={0.017} smoothness={3} castShadow>
-          <meshPhysicalMaterial color={palette.emeraldDeep} roughness={0.4} clearcoat={1} clearcoatRoughness={0.25} />
-        </RoundedBox>
-        <mesh position={[0, 0, 0.0185]}>
-          <planeGeometry args={[1.7, 1.07]} />
-          <meshPhysicalMaterial map={front} transparent alphaTest={0.5} roughness={0.32} clearcoat={1} clearcoatRoughness={0.15} />
+        {/* miolo de metal com os mesmos cantos da arte, e um friso de luz no meio da espessura */}
+        <mesh geometry={cardBody()} castShadow dispose={null}>
+          <TechMaterial color={palette.titanium} metalness={0.85} roughness={0.25} rim={0.5} scan={0} />
         </mesh>
-        <mesh position={[0, 0, -0.0185]} rotation={[0, Math.PI, 0]}>
+        <mesh geometry={cardEdge()} dispose={null}>
+          <meshBasicMaterial color={palette.emeraldLight} />
+        </mesh>
+        <mesh position={[0, 0, 0.0205]}>
           <planeGeometry args={[1.7, 1.07]} />
-          <meshStandardMaterial map={back} transparent alphaTest={0.5} roughness={0.5} />
+          <TechMaterial
+            map={front}
+            emissiveMap={glow}
+            emissive="#ffffff"
+            emissiveIntensity={0.55}
+            transparent
+            alphaTest={0.5}
+            metalness={0.25}
+            roughness={0.3}
+            clearcoat={1}
+            clearcoatRoughness={0.12}
+            iridescence={0.35}
+            rim={0.25}
+            scan={0.45}
+          />
+        </mesh>
+        {/* chip em relevo */}
+        <group position={[-0.601, 0.068, 0.026]}>
+          <RoundedBox args={[0.232, 0.172, 0.016]} radius={0.007} smoothness={2}>
+            <meshStandardMaterial color="#f0c265" metalness={0.85} roughness={0.25} emissive="#5a3c0c" emissiveIntensity={0.4} />
+          </RoundedBox>
+          {[-0.03, 0.03].map((y) => (
+            <mesh key={y} position={[0, y, 0.0085]}>
+              <planeGeometry args={[0.232, 0.005]} />
+              <meshBasicMaterial color="#6d4a10" />
+            </mesh>
+          ))}
+          <mesh position={[0, 0, 0.0087]}>
+            <planeGeometry args={[0.09, 0.09]} />
+            <meshStandardMaterial color="#d9a441" metalness={0.8} roughness={0.35} />
+          </mesh>
+        </group>
+        <mesh position={[0, 0, -0.0205]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[1.7, 1.07]} />
+          <meshStandardMaterial map={back} transparent alphaTest={0.5} metalness={0.3} roughness={0.4} />
         </mesh>
       </group>
     </group>
@@ -116,7 +203,7 @@ export function CreditCard3D({ active, still, ...props }: ObjectProps) {
 
 /* ───────────────────────── Cofrinho ───────────────────────── */
 
-/** Cofrinho esmeralda. `active` faz moedas caírem pela fenda, em ciclo. */
+/** Cofrinho (modelo do Blender). `active` faz moedas caírem pela fenda, em ciclo. */
 export function PiggyBank({ active, still, ...props }: ObjectProps) {
   const body = useRef<Group>(null);
   const coin = useRef<Group>(null);
@@ -140,69 +227,15 @@ export function PiggyBank({ active, still, ...props }: ObjectProps) {
     }
   });
 
-  const skin = (
-    <meshPhysicalMaterial color={palette.emeraldMid} roughness={0.28} clearcoat={1} clearcoatRoughness={0.12} sheen={0.4} />
-  );
-  const dark = <meshStandardMaterial color={palette.ink} roughness={0.4} />;
-
   return (
     <group {...props}>
       <group ref={body}>
-        {/* corpo */}
-        <mesh scale={[1.15, 0.95, 0.95]} castShadow>
-          <sphereGeometry args={[0.75, 48, 32]} />
-          {skin}
-        </mesh>
-        {/* focinho */}
-        <mesh position={[0.86, -0.02, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
-          <cylinderGeometry args={[0.25, 0.27, 0.2, 32]} />
-          <meshPhysicalMaterial color={palette.emeraldLight} roughness={0.3} clearcoat={1} />
-        </mesh>
-        {[-0.08, 0.08].map((z) => (
-          <mesh key={z} position={[0.965, -0.02, z]}>
-            <sphereGeometry args={[0.045, 16, 12]} />
-            {dark}
-          </mesh>
-        ))}
-        {/* olhos */}
-        {[-0.27, 0.27].map((z) => (
-          <mesh key={z} position={[0.62, 0.27, z]}>
-            <sphereGeometry args={[0.06, 16, 12]} />
-            {dark}
-          </mesh>
-        ))}
-        {/* orelhas */}
-        {[-1, 1].map((s) => (
-          <mesh key={s} position={[0.42, 0.66, 0.3 * s]} rotation={[0.35 * s, 0, -0.35]} castShadow>
-            <coneGeometry args={[0.17, 0.3, 24]} />
-            {skin}
-          </mesh>
-        ))}
-        {/* patas */}
-        {[
-          [0.45, 0.32],
-          [0.45, -0.32],
-          [-0.45, 0.32],
-          [-0.45, -0.32],
-        ].map(([x, z]) => (
-          <mesh key={`${x}${z}`} position={[x, -0.68, z]} castShadow>
-            <cylinderGeometry args={[0.14, 0.12, 0.34, 20]} />
-            {skin}
-          </mesh>
-        ))}
-        {/* rabinho */}
-        <mesh position={[-0.88, 0.12, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <torusGeometry args={[0.09, 0.03, 10, 24]} />
-          {skin}
-        </mesh>
-        {/* fenda */}
-        <mesh position={[0, 0.712, 0]}>
-          <boxGeometry args={[0.38, 0.03, 0.07]} />
-          {dark}
-        </mesh>
+        <Suspense fallback={null}>
+          <Model name="piggy" size={2.05} />
+        </Suspense>
       </group>
-      <group ref={coin} visible={false} position={[0, 1.7, 0]} scale={0.55}>
-        <CoinMesh castShadow={false} />
+      <group ref={coin} visible={false} position={[0, 1.7, 0]}>
+        <CoinMesh castShadow={false} size={0.55} />
       </group>
     </group>
   );
@@ -223,7 +256,7 @@ function Bar({ x, height, color, grow }: { x: number; height: number; color: str
   return (
     <mesh ref={ref} position={[x, height / 2, 0]} castShadow>
       <boxGeometry args={[0.3, height, 0.3]} />
-      <meshPhysicalMaterial color={color} roughness={0.3} clearcoat={0.8} />
+      <TechMaterial color={color} top={height / 2} lines={9} lineStrength={0.25} rim={0.5} scan={0.3} />
     </mesh>
   );
 }
@@ -240,7 +273,7 @@ export function BarChart3D({ active, still, ...props }: ObjectProps) {
   return (
     <group {...props}>
       <RoundedBox args={[2.5, 0.08, 0.9]} radius={0.04} smoothness={3} receiveShadow>
-        <meshStandardMaterial color={palette.paper} roughness={0.7} />
+        <SlabMaterial />
       </RoundedBox>
       {barHeights.map((h, i) => (
         <Bar key={i} x={-0.96 + i * 0.48} height={h} color={i === barHeights.length - 1 ? palette.gold : chartShades[i % 3]} grow={grow} />
@@ -291,7 +324,7 @@ export function DonutChart3D({ active, still, ...props }: ObjectProps) {
           >
             <mesh rotation={[0, 0, s.start + 0.015]} castShadow>
               <torusGeometry args={[0.68, 0.24, 20, Math.max(8, Math.round(64 * (s.arc / (Math.PI * 2))) + 4), s.arc - 0.03]} />
-              <meshPhysicalMaterial color={s.color} roughness={0.3} clearcoat={0.9} />
+              <TechMaterial color={s.color} rim={0.55} scan={0.3} />
             </mesh>
           </group>
         ))}

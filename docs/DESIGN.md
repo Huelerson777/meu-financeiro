@@ -113,13 +113,21 @@ Escala em uso:
 | Ícones em caixa, avatares de conta | `rounded-xl` (20px) |
 | Selos | `rounded-md` |
 
-- **Card** (`components/ui/card.tsx`): "vidro" `bg-card/80` + `ring-1
-  ring-border/50`. Sem `backdrop-blur` e sem `transform` fixo: os dois
+- **Card** (`components/ui/card.tsx`): "vidro" `bg-card/90` (escuro: 86%) +
+  `ring-1 ring-border/50`. Sem `backdrop-blur` e sem `transform` fixo: os dois
   prendem modais `position: fixed` dentro do card.
 - Sombras: `.shadow-soft` (repouso) e `.shadow-lift` (flutuante: barra
   inferior, menus). Usam `--shadow-tint`, que muda com o tema.
-- Fundo vivo, mas barato: `.canvas-glow` (gradiente estático no topo) e
-  `.bg-grain` (grão a 3,5%). Nada de blur ou animação no fundo.
+- **Borda de luz**: todo `Card` tem um friso esmeralda que acompanha o mouse
+  (`[data-tilt]::before`). Em superfície própria use `.tech-edge` (só o friso,
+  sem inclinar) com o mesmo fundo do Card. A classe força `position: relative`.
+- Fundo vivo, mas barato: `.canvas-glow` (gradiente), `.tech-grid` (malha fina,
+  estática) e, a partir de 768px, a malha de dados em 3D
+  (`ImmersiveBackground`). Ela **não segue a rolagem**: preso à página, o fundo
+  balançava e a rolagem parecia travada. Lista ou formulário sobre ela **precisa de fundo**
+  `bg-card/90`: sem isso os pontos passam por trás dos valores.
+- Brilho: `.glow-line` só em traço de gráfico; `.live-dot` só no marcador de
+  "agora". Texto não brilha.
 - Espaço entre blocos de uma tela: `gap-6`/`mb-8`; dentro de card:
   `p-5` (celular) e `p-6` (`sm` em diante), já no `CardHeader`/`CardContent`.
   A área de conteúdo tem `px-4` no celular, `px-6` e `px-8` acima.
@@ -243,8 +251,32 @@ Tokens em `globals.css` (`:root`), também no Tailwind como `ease-out-expo` e
 - O subtítulo da tela vai na prop `subtitle` do `PageTitle3D`, nunca em um `<p>`
   solto embaixo: é isso que impede o objeto de cobrir o texto. O teste
   `e2e/page-title.spec.ts` confere em 375px e 1440px; tela nova entra na lista.
+- Acabamento 3D em `components/three/tech.tsx`: corpo em grafite e titânio,
+  contorno e linhas de leitura em esmeralda (`TechMaterial`, `techify`), base
+  holográfica (`HoloBase`). Ouro só em moeda e barra de ouro. A cor de cada
+  peça dos modelos do Blender fica na tabela `finishes` (`models.tsx`), pelo
+  nome do material no `.glb`.
+- A cena ao lado do título deixa ~12px livres embaixo: no celular o subtítulo
+  encosta nela.
 - Vidro nos modelos é translúcido simples: transmissão não funciona sobre fundo
   transparente e sai branca.
+
+- Texto preso a um ponto da cena: `SceneLabel` (`components/three/scene-label.tsx`),
+  nunca o `Html` do drei, que dava erro de `removeChild` ao sair da tela.
+
+### Cenas que reagem
+
+- **Relevo por tela.** A malha do fundo muda de forma conforme o endereço
+  (`SHAPES` em `immersive-bg.tsx`). Tela nova sem entrada na tabela usa as ondas.
+- **Dinheiro se mexeu.** Lançamento confirmado pela API dispara moedas e uma onda
+  no fundo (`utils/money-pulse.ts`): verde na entrada, coral na saída. O aviso
+  sai do cliente da API; formulário nenhum precisa chamar nada. Endereço novo
+  que mexe em dinheiro entra em `moneyPulseOf`.
+- **Voo pelo ano** (`components/dashboard/year-flight.tsx`): tela cheia, sempre
+  no escuro. Altura das torres = valor do mês, altura da estrada = acumulado no
+  ano. Todo número aparece também em texto. Cena em tela cheia liga
+  `useSceneStore.setCovered`, que para as cenas de trás.
+- **Troca de tema** sempre por `revealTheme` (`utils/theme-reveal.ts`).
 
 ---
 

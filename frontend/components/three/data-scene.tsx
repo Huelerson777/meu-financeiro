@@ -2,10 +2,12 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { ContactShadows, Html, PresentationControls, RoundedBox } from '@react-three/drei';
+import { ContactShadows, PresentationControls, RoundedBox } from '@react-three/drei';
 import { MathUtils, Shape, type Group, type Mesh } from 'three';
 import { formatCurrency } from '@/utils/currency';
-import { palette, sliceColor } from './palette';
+import { sliceColor } from './palette';
+import { HoloBase, SlabMaterial, TechMaterial } from './tech';
+import { SceneLabel } from './scene-label';
 import { LookAt, SceneCanvas, StudioLights, useReducedMotion } from './stage';
 
 /*
@@ -95,7 +97,7 @@ function DonutSlice({
         <extrudeGeometry
           args={[shape, { depth: height, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 2, curveSegments: 40 }]}
         />
-        <meshPhysicalMaterial color={color} roughness={0.32} clearcoat={0.8} />
+        <TechMaterial color={color} rim={active ? 1 : 0.45} scan={0} />
       </mesh>
     </group>
   );
@@ -132,7 +134,7 @@ function CategoryDonut({ slices }: { slices: Slice[] }) {
           <DonutSlice key={s.name + i} {...s} active={hovered === i} still={still} {...bind(i)} />
         ))}
       </group>
-      <Html center position={[0, 1.55, 0]} zIndexRange={[20, 0]}>
+      <SceneLabel position={[0, 1.55, 0]} zIndex={20}>
         <Label>
           {h ? (
             <>
@@ -148,7 +150,7 @@ function CategoryDonut({ slices }: { slices: Slice[] }) {
             </>
           )}
         </Label>
-      </Html>
+      </SceneLabel>
     </group>
   );
 }
@@ -184,7 +186,7 @@ function Bar3D({
   return (
     <mesh ref={ref} position={[x, 0.05, 0]} scale={[1, still ? 1 : 0.001, 1]} castShadow {...events}>
       <boxGeometry args={[0.2, Math.max(height, 0.02), 0.34]} />
-      <meshPhysicalMaterial color={color} roughness={0.32} clearcoat={0.7} transparent opacity={dim ? 0.35 : 1} />
+      <TechMaterial color={color} glow={color === EXPENSE ? '#ff8f78' : undefined} top={height > 0.12 ? height / 2 : undefined} lines={8} lineStrength={0.22} rim={0.4} scan={0} transparent opacity={dim ? 0.35 : 1} />
     </mesh>
   );
 }
@@ -211,7 +213,7 @@ function YearBars({ months }: { months: MonthBar[] }) {
   return (
     <group position={[0, -1.1, 0]}>
       <RoundedBox args={[width + 0.9, 0.08, 1.1]} radius={0.04} smoothness={3} receiveShadow>
-        <meshStandardMaterial color={palette.paper} roughness={0.75} />
+        <SlabMaterial />
       </RoundedBox>
       {months.map((m, i) => {
         const x = -width / 2 + i * gap;
@@ -219,14 +221,14 @@ function YearBars({ months }: { months: MonthBar[] }) {
           <group key={m.month + i}>
             <Bar3D x={x - 0.11} height={(m.receitas / max) * H} color={INCOME} delay={i * 0.05} dim={hovered !== null && hovered !== i * 2} still={still} {...bind(i * 2)} />
             <Bar3D x={x + 0.11} height={(m.despesas / max) * H} color={EXPENSE} delay={i * 0.05 + 0.03} dim={hovered !== null && hovered !== i * 2 + 1} still={still} {...bind(i * 2 + 1)} />
-            <Html center position={[x, -0.02, 0.75]} zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
+            <SceneLabel position={[x, -0.02, 0.75]} zIndex={10}>
               <span className="text-[10px] font-semibold uppercase text-muted-foreground">{m.month.slice(0, 3)}</span>
-            </Html>
+            </SceneLabel>
           </group>
         );
       })}
       {h && (
-        <Html center position={[h.x, Math.min(h.top + 0.45, H + 0.2), 0]} zIndexRange={[20, 0]}>
+        <SceneLabel position={[h.x, Math.min(h.top + 0.45, H + 0.2), 0]} zIndex={20}>
           <Label>
             <span className="block text-xs font-semibold text-muted-foreground">
               {h.m.month} · {h.income ? 'Entradas' : 'Saídas'}
@@ -235,7 +237,7 @@ function YearBars({ months }: { months: MonthBar[] }) {
               {formatCurrency(h.income ? h.m.receitas : h.m.despesas)}
             </span>
           </Label>
-        </Html>
+        </SceneLabel>
       )}
     </group>
   );
@@ -263,6 +265,7 @@ export default function DataScene({
       <PresentationControls global={false} cursor={false} snap polar={[-0.3, 0.3]} azimuth={[-0.9, 0.9]} speed={1.3}>
         {mode === 'categories' ? <CategoryDonut slices={slices} /> : <YearBars months={months} />}
       </PresentationControls>
+      {mode === 'categories' && <HoloBase position={[0, -0.45, 0]} radius={2.15} />}
       <ContactShadows position={[0, mode === 'categories' ? -0.42 : -1.12, 0]} opacity={0.3} scale={12} blur={2.4} far={3} />
     </SceneCanvas>
   );

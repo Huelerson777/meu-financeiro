@@ -103,7 +103,7 @@ export function Explorer3D() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-card/85 p-6 shadow-lift backdrop-blur sm:p-8">
+        <div className="tech-edge rounded-xl bg-card/85 p-6 shadow-lift ring-1 ring-border/50 backdrop-blur sm:p-8">
           <div role="tablist" aria-label="Objetos da cena" className="flex flex-wrap gap-1.5">
             {explorerOrder.map((id) => (
               <button

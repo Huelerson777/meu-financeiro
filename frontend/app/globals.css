@@ -20,6 +20,10 @@
     --danger: 8 62% 46%;
     --warning: 32 92% 31%; /* AA: 5,4:1 no fundo e 4,7:1 nos selos bg-warning/10 (antes 2,85:1) */
     --shadow-tint: 165 40% 12%;
+    /* Luz de borda e malha do visual "tech" (docs/DESIGN.md §4) */
+    --edge: 163 60% 30%;
+    --edge-strength: 0.34;
+    --grid-strength: 0.05;
 
     /* Movimento (docs/DESIGN.md §6). Entrada desacelera (--ease-out), saída
        acelera (--ease-in) e é mais curta que a entrada. */
@@ -45,6 +49,9 @@
     --danger: 8 70% 62%;
     --warning: 36 90% 58%;
     --shadow-tint: 165 60% 2%;
+    --edge: 158 58% 52%;
+    --edge-strength: 0.5;
+    --grid-strength: 0.055;
   }
 
   * {
@@ -147,6 +154,45 @@
       radial-gradient(55% 100% at 88% 0%, hsl(var(--primary) / 0.11), transparent 70%),
       radial-gradient(40% 90% at 8% 0%, hsl(var(--primary) / 0.05), transparent 72%);
   }
+  /* Malha fina de engenharia, some para baixo. Estática: só gradientes. */
+  .tech-grid {
+    background-image:
+      linear-gradient(hsl(var(--edge) / var(--grid-strength)) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--edge) / var(--grid-strength)) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(90% 100% at 60% 0%, #000 10%, transparent 80%);
+    -webkit-mask-image: radial-gradient(90% 100% at 60% 0%, #000 10%, transparent 80%);
+  }
+  /* "Chão" em perspectiva, para a apresentação */
+  .tech-floor {
+    background-image:
+      linear-gradient(hsl(var(--edge) / 0.32) 1.5px, transparent 1.5px),
+      linear-gradient(90deg, hsl(var(--edge) / 0.32) 1.5px, transparent 1.5px);
+    background-size: 64px 64px;
+    background-position: 50% 0;
+    transform: perspective(420px) rotateX(64deg);
+    transform-origin: 50% 0;
+    mask-image: radial-gradient(60% 90% at 50% 30%, #000, transparent 75%);
+    -webkit-mask-image: radial-gradient(60% 90% at 50% 30%, #000, transparent 75%);
+  }
+  /* Traço de gráfico que brilha (mostradores e linha do mês) */
+  .glow-line {
+    filter: drop-shadow(0 0 5px hsl(var(--primary) / 0.45));
+  }
+  /* Ponto "ao vivo": uma onda que sai do marcador */
+  .live-dot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: hsl(var(--primary));
+    z-index: -1;
+    animation: live-dot 2.4s var(--ease-out) infinite;
+  }
+  @keyframes live-dot {
+    from { opacity: 0.6; transform: scale(1); }
+    to { opacity: 0; transform: scale(3.4); }
+  }
   /* Linha fina que some nas pontas — separa blocos sem desenhar uma caixa */
   .hairline {
     height: 1px;
@@ -229,13 +275,35 @@ html.reduce-motion .animate-spin {
   box-shadow: 0 28px 60px -34px hsl(var(--shadow-tint) / 0.55);
   transition-duration: 0.18s;
 }
+/* Borda de luz: um friso claro no canto de cima e, com o mouse, um foco
+   esmeralda que corre pela borda junto do cursor. É só pintura (máscara num
+   ::before), sem transform nem filter: não prende modais `fixed`. */
+[data-tilt]::before,
+.tech-edge::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background:
+    radial-gradient(260px circle at var(--glare-x, -400px) var(--glare-y, -400px), hsl(var(--edge) / 0.95), transparent 70%),
+    linear-gradient(140deg, hsl(var(--edge) / var(--edge-strength)), transparent 32%, transparent 74%, hsl(var(--edge) / calc(var(--edge-strength) * 0.5)));
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.tech-edge {
+  position: relative;
+}
 [data-tilt].is-tilting::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(420px circle at var(--glare-x, 50%) var(--glare-y, 50%), hsl(0 0% 100% / 0.08), transparent 45%);
+  background: radial-gradient(420px circle at var(--glare-x, 50%) var(--glare-y, 50%), hsl(var(--edge) / 0.1), transparent 55%);
 }
 
 /* Entrada de cada tela: sobe de leve "deitada" e se endireita. Termina em
@@ -337,4 +405,34 @@ html.reduce-motion .modal-panel[data-closing] {
 .drawer-panel[data-closing] {
   pointer-events: none;
   animation: drawer-out 0.2s var(--ease-in) forwards;
+}
+
+/* Troca de tema: o tema novo se abre em círculo a partir do botão
+   (utils/theme-reveal.ts), com a beirada esfumada. */
+@property --reveal {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes theme-reveal {
+  from { --reveal: 0px; }
+  to { --reveal: var(--reveal-reach); }
+}
+html[data-reveal-theme]::view-transition-old(root),
+html[data-reveal-theme]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-reveal-theme]::view-transition-new(root) {
+  mask-image: radial-gradient(circle at var(--reveal-x) var(--reveal-y), #000 calc(var(--reveal) - 120px), transparent var(--reveal));
+  animation: theme-reveal 0.75s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+
+/* Voo pelo ano: ocupa a tela toda, então só aparece e some (a escala do modal
+   comum faria a cena 3D medir um tamanho errado). */
+.modal-panel.flight-panel {
+  animation: modal-overlay-in 0.4s ease-out backwards;
+}
+.modal-panel.flight-panel[data-closing] {
+  animation: modal-overlay-out 0.18s var(--ease-in) forwards;
 }

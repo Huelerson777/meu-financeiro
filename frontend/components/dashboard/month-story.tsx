@@ -208,7 +208,7 @@ export function MonthRiver({ month, year, series, openItems }: MonthRiverProps) 
           <line x1="0" x2="100" y1={Y(0)} y2={Y(0)} stroke="hsl(var(--border))" strokeWidth="1" vectorEffect="non-scaling-stroke" />
         )}
         {/* O que já aconteceu "se desenha" da esquerda pra direita na entrada */}
-        <g className="river-reveal">
+        <g className="river-reveal glow-line">
           {areaPath && <path d={areaPath} fill="url(#riverFill)" />}
           {pastPath && (
             <path d={pastPath} fill="none" stroke="hsl(var(--primary))" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
@@ -234,7 +234,7 @@ export function MonthRiver({ month, year, series, openItems }: MonthRiverProps) 
           {/* No pé: os rótulos dos marcos nunca descem até aqui */}
           <span className={cn('absolute bottom-0 whitespace-nowrap text-xs font-semibold text-muted-foreground', X(lastDay) > 88 ? 'right-1.5' : 'left-1.5')}>hoje</span>
           <span
-            className="absolute left-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-4 ring-background"
+            className="live-dot absolute left-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-4 ring-background"
             style={{ top: `${Y(valueAt(lastDay))}%` }}
           />
         </div>
@@ -250,7 +250,7 @@ export function MonthRiver({ month, year, series, openItems }: MonthRiverProps) 
             <span
               className={cn(
                 'absolute whitespace-nowrap text-xs leading-tight',
-                above ? 'bottom-3' : 'top-3',
+                above ? (x < 12 ? 'bottom-6' : 'bottom-3') : 'top-3',
                 x < 12 ? 'left-0' : x > 82 ? 'right-0 text-right' : 'left-0 -translate-x-1/2 text-center',
                 m.labelFrom === 'sm' && 'hidden sm:block',
                 m.labelFrom === 'lg' && 'hidden lg:block',
@@ -339,9 +339,12 @@ export function MonthDial({ segments, elapsed, caption, value, negative, footnot
     <div className="flex flex-col items-center gap-3">
       <div className="relative aspect-square w-[13.5rem] max-w-full sm:w-60">
         <div aria-hidden className="absolute inset-[3%] animate-[spin_90s_linear_infinite] rounded-full border border-dashed border-foreground/10 [.reduce-motion_&]:animate-none" />
-        <svg viewBox="0 0 200 200" className="h-full w-full -rotate-90" role="img" aria-label={visible.map((s) => `${s.label}: ${formatCurrencyRound(s.value)}`).join(', ')}>
+        <svg viewBox="0 0 200 200" className="h-full w-full -rotate-90 overflow-visible" role="img" aria-label={visible.map((s) => `${s.label}: ${formatCurrencyRound(s.value)}`).join(', ')}>
+          {/* régua de instrumento: 60 marcas entre os dois anéis */}
+          <circle cx="100" cy="100" r={R_OUT - 11} fill="none" stroke="hsl(var(--foreground) / 0.16)" strokeWidth="3" strokeDasharray={`1 ${(2 * Math.PI * (R_OUT - 11)) / 60 - 1}`} />
           <circle cx="100" cy="100" r={R_OUT} fill="none" stroke="hsl(var(--foreground) / 0.07)" strokeWidth="12" />
-          {arcs.map((a) => (
+          <g className="glow-line">
+            {arcs.map((a) => (
             <circle
               key={a.key}
               cx="100"
@@ -359,6 +362,7 @@ export function MonthDial({ segments, elapsed, caption, value, negative, footnot
               className="cursor-pointer transition-[stroke-dasharray,stroke-width,opacity] duration-700 ease-out"
             />
           ))}
+          </g>
           <circle cx="100" cy="100" r={R_IN} fill="none" stroke="hsl(var(--foreground) / 0.06)" strokeWidth="3" />
           <circle
             cx="100"

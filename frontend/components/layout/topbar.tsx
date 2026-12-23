@@ -19,7 +19,7 @@ export function Topbar() {
   const toggleHidden = useValuesVisibilityStore((s) => s.toggle);
 
   return (
-    <header className="print:hidden sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 bg-background/85 px-4 backdrop-blur-md sm:h-16 sm:px-6 lg:px-8">
+    <header className="print:hidden sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 bg-background/85 px-4 backdrop-blur-md after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-gradient-to-r after:from-primary/30 after:via-border/60 after:to-transparent sm:h-16 sm:px-6 lg:px-8">
       <button onClick={toggleMobileNav} aria-label="Abrir menu" className={`lg:hidden ${iconButton}`}>
         <Menu className="h-5 w-5" />
       </button>

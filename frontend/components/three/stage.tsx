@@ -4,6 +4,8 @@ import { Component, useEffect, useRef, useState, type ReactNode, type RefObject 
 import { Canvas, useThree, type CanvasProps } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import { useReducedMotion } from '@/stores/motion-store';
+import { useSceneStore } from '@/stores/scene-store';
+import { TechClock } from './tech';
 
 /*
  * Peças comuns das cenas 3D: luz de estúdio (sem HDR baixado da internet),
@@ -57,6 +59,10 @@ export function StudioLights({ shadows = true }: { shadows?: boolean }) {
         <Lightformer form="rect" intensity={2.2} position={[0, 4, 4]} scale={[8, 2, 1]} />
         <Lightformer form="rect" intensity={1.2} position={[-5, 1, 2]} rotation-y={Math.PI / 2} scale={[6, 2, 1]} color="#dff7ea" />
         <Lightformer form="ring" intensity={1.5} position={[4, 2, -2]} scale={2} color="#f6d78a" />
+        {/* tubos de luz: os reflexos finos e compridos que dão cara de metal usinado */}
+        <Lightformer form="rect" intensity={5} position={[3.5, 0.5, 4]} rotation-y={-Math.PI / 4} scale={[0.25, 6, 1]} />
+        <Lightformer form="rect" intensity={6} position={[-4, 0, 3]} rotation-y={Math.PI / 4} scale={[0.3, 7, 1]} color="#3ecc98" />
+        <Lightformer form="rect" intensity={3} position={[0, -4, 2]} rotation-x={Math.PI / 2} scale={[7, 1.2, 1]} color="#1f8a66" />
       </Environment>
     </>
   );
@@ -132,7 +138,8 @@ export function SceneCanvas({ className, alwaysOn, children, ...props }: SceneCa
     idle.current = setTimeout(() => setInteracting(false), 2500);
   };
 
-  const running = (alwaysOn || inView) && (!reduced || interacting);
+  const covered = useSceneStore((s) => s.covered);
+  const running = (alwaysOn || (inView && !covered)) && (!reduced || interacting);
 
   return (
     <div ref={wrap} className={className} onPointerDown={wake} onPointerUp={rest} onPointerCancel={rest} onPointerLeave={rest}>
@@ -140,11 +147,14 @@ export function SceneCanvas({ className, alwaysOn, children, ...props }: SceneCa
         <ThreeBoundary>
           <Canvas
             shadows
+            // sem isto o R3F mede e redimensiona a cena a cada pausa da rolagem
+            resize={{ scroll: false }}
             dpr={[1, 1.75]}
             gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
             frameloop={running ? 'always' : 'demand'}
             {...props}
           >
+            <TechClock />
             {children}
           </Canvas>
         </ThreeBoundary>

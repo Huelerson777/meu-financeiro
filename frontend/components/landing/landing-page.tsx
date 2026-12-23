@@ -13,6 +13,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { BrandMark } from '@/components/layout/brand-mark';
+import { TiltController } from '@/components/layout/tilt-controller';
 import { HeroScene } from '@/components/three/lazy';
 import { Explorer3D } from './explorer-3d';
 import { LandingNav } from './landing-nav';
@@ -45,7 +46,7 @@ function FloatCard({ className, children }: { className: string; children: React
   return (
     <div
       aria-hidden
-      className={`absolute hidden w-64 animate-rise rounded-2xl border border-border/70 bg-card/90 p-4 shadow-lift backdrop-blur lg:block ${className}`}
+      className={`tech-edge !absolute hidden w-64 animate-rise rounded-2xl bg-card/90 p-4 shadow-lift ring-1 ring-border/60 backdrop-blur lg:block ${className}`}
     >
       {children}
     </div>
@@ -80,6 +81,14 @@ function Hero() {
       </div>
 
       <div className="relative mx-auto mt-14 max-w-5xl">
+        {/* chão em perspectiva sob o celular */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-[-12%] top-[17rem] -z-10 h-[24rem] overflow-hidden [mask-image:linear-gradient(#000_45%,transparent)]">
+          <div className="tech-floor h-full w-full" />
+        </div>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-10 -z-10 h-[30rem] w-[34rem] max-w-full -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.22),transparent)]"
+        />
         <FloatCard className="left-0 top-24 text-left [animation-delay:500ms] xl:-left-6">
           <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Últimos lançamentos</p>
           {[
@@ -188,8 +197,8 @@ function Features() {
       <SectionTitle title="O que o PouPay faz por você" sub="Menos tempo anotando, mais clareza sobre o seu mês." />
       <div className="mx-auto mt-12 grid max-w-5xl gap-4 sm:grid-cols-2">
         {features.map(({ icon: Icon, title, text }) => (
-          <div key={title} className="rounded-xl border border-border/70 bg-card p-6 shadow-soft transition-theme hover:-translate-y-0.5 sm:p-8">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+          <div key={title} data-tilt="" className="relative rounded-xl bg-card/80 p-6 ring-1 ring-border/50 sm:p-8">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary shadow-[0_0_24px_-6px_hsl(var(--primary)/0.6)] ring-1 ring-primary/25">
               <Icon className="h-5 w-5" />
             </span>
             <h3 className="mt-5 font-display text-xl font-bold tracking-tight">{title}</h3>
@@ -233,7 +242,11 @@ function Showcase({
 }
 
 function Panel({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-xl border border-border/70 bg-card p-5 shadow-lift sm:p-6">{children}</div>;
+  return (
+    <div data-tilt="" className="relative rounded-xl bg-card/90 p-5 shadow-lift ring-1 ring-border/50 sm:p-6">
+      {children}
+    </div>
+  );
 }
 
 function InvoiceVisual() {
@@ -365,11 +378,12 @@ function Security() {
   ];
   return (
     <section id="seguranca" className="scroll-mt-24 px-3 py-10 sm:px-6">
-      <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-[hsl(163_72%_15%)] px-5 py-16 text-[hsl(42_45%_97%)] sm:px-12 sm:py-20">
+      <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-[linear-gradient(160deg,hsl(163_60%_13%),hsl(165_40%_7%))] px-5 py-16 text-[hsl(42_45%_97%)] sm:px-12 sm:py-20">
         <div
           aria-hidden
           className="absolute -right-32 -top-32 h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,hsl(158_58%_52%/0.25),transparent_65%)]"
         />
+        <div aria-hidden className="tech-grid absolute inset-0 [--edge:158_58%_52%] [--grid-strength:0.09]" />
         <div className="relative mx-auto max-w-2xl text-center">
           <h2 className="font-display text-3xl font-bold tracking-tight sm:text-5xl">O PouPay nunca mexe no seu dinheiro</h2>
           <p className="mt-4 text-base text-[hsl(42_45%_97%)]/75 sm:text-lg">
@@ -378,7 +392,7 @@ function Security() {
         </div>
         <div className="relative mx-auto mt-12 grid max-w-4xl gap-4 sm:grid-cols-2">
           {items.map(({ icon: Icon, title, text }) => (
-            <div key={title} className="rounded-xl border border-white/10 bg-white/[0.04] p-6">
+            <div key={title} className="tech-edge rounded-xl bg-white/[0.04] p-6 [--edge-strength:0.55] [--edge:158_58%_52%]">
               <Icon className="h-5 w-5 text-[hsl(158_58%_60%)]" />
               <h3 className="mt-4 font-display text-lg font-bold">{title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-[hsl(42_45%_97%)]/70">{text}</p>
@@ -479,6 +493,7 @@ export function LandingPage() {
   return (
     <div className="relative isolate min-h-[100dvh] overflow-x-clip">
       <div aria-hidden className="canvas-glow pointer-events-none absolute inset-x-0 top-0 -z-10 h-[40rem]" />
+      <div aria-hidden className="tech-grid pointer-events-none absolute inset-x-0 top-0 -z-10 h-[52rem]" />
       <LandingNav />
       <main>
         <Hero />
@@ -521,6 +536,7 @@ export function LandingPage() {
         <FinalCta />
       </main>
       <Footer />
+      <TiltController />
     </div>
   );
 }

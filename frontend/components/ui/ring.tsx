@@ -44,7 +44,7 @@ export function Ring({ value, size = 64, thickness = 6, color, warnAt, dangerAt,
 
   return (
     <div className={cn('relative shrink-0', className)} style={{ width: size, height: size }} role="img" aria-label={rest['aria-label']}>
-      <svg viewBox={`0 0 ${size} ${size}`} className="h-full w-full -rotate-90">
+      <svg viewBox={`0 0 ${size} ${size}`} className="h-full w-full -rotate-90 overflow-visible">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="hsl(var(--foreground) / 0.08)" strokeWidth={thickness} />
         <circle
           cx={size / 2}
@@ -55,6 +55,7 @@ export function Ring({ value, size = 64, thickness = 6, color, warnAt, dangerAt,
           strokeWidth={thickness}
           strokeLinecap="round"
           strokeDasharray={`${ready ? v * c : 0} ${c}`}
+          style={{ filter: `drop-shadow(0 0 3px ${tone})` }}
           className="transition-[stroke-dasharray] duration-700 ease-out [.reduce-motion_&]:transition-none"
         />
       </svg>

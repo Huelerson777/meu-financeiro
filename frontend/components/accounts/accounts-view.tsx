@@ -261,7 +261,7 @@ export function AccountsView() {
       ) : (
         // Uma lista só, estilo extrato: cada conta é uma linha (logo, nome, tipo,
         // saldo), em vez de uma grade de cartões iguais.
-        <ul className="divide-y divide-border/60 overflow-hidden rounded-[1.75rem] bg-foreground/[0.03]">
+        <ul className="divide-y divide-border/60 overflow-hidden tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86]">
           {accounts.map((acc) => {
             const balance = Number(acc.currentBalance ?? acc.initialBalance ?? 0);
             return (

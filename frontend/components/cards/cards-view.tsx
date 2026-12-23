@@ -179,7 +179,7 @@ export function CardsView() {
       ) : failed ? (
         <ErrorState what="seus cartões" onRetry={() => cardsQuery.refetch()} />
       ) : cards.length === 0 ? (
-        <div className="rounded-[1.75rem] bg-foreground/[0.03] p-10 flex flex-col items-center text-center gap-3">
+        <div className="tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] p-10 flex flex-col items-center text-center gap-3">
           <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
             <CreditCard className="w-7 h-7 text-primary" />
           </div>
@@ -205,7 +205,7 @@ export function CardsView() {
                 tabIndex={0}
                 onClick={() => setInvoiceCard(c)}
                 onKeyDown={(e) => { if (e.key === 'Enter') setInvoiceCard(c); }}
-                className="group relative flex cursor-pointer gap-4 rounded-[1.75rem] bg-foreground/[0.03] p-5 transition-colors hover:bg-foreground/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:p-6"
+                className="group relative flex cursor-pointer gap-4 tech-edge rounded-[1.75rem] bg-card/90 dark:bg-card/[0.86] p-5 transition-colors hover:bg-foreground/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:p-6"
               >
                 {/* Anel = limite usado; a cor do cartão aparece no traço */}
                 <Ring value={usedPct} size={72} thickness={6} color={usedPct >= 0.9 ? 'hsl(var(--danger))' : usedPct >= 0.7 ? 'hsl(var(--warning))' : cardColor} aria-label={`${Math.round(usedPct * 100)}% do limite usado`}>

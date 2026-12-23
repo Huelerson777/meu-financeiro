@@ -14,6 +14,7 @@ export const ExplorerScene = dynamic(() => import('./explorer-scene'), { ssr: fa
 export const DataScene = dynamic(() => import('./data-scene'), { ssr: false });
 export const YearlyRibbons = dynamic(() => import('./yearly-ribbons'), { ssr: false });
 export const PageScene = dynamic(() => import('./page-scene'), { ssr: false });
+export const YearFlightScene = dynamic(() => import('./year-flight-scene'), { ssr: false });
 
 const AuthSceneInner = dynamic(() => import('./auth-scene'), { ssr: false });
 const ImmersiveBackgroundInner = dynamic(() => import('./immersive-bg'), { ssr: false });

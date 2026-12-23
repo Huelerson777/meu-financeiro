@@ -22,6 +22,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <ImmersiveBackground />
           {/* Luz ambiente estática no topo (gradiente puro, sem blur) */}
           <div aria-hidden className="canvas-glow pointer-events-none absolute inset-x-0 top-0 -z-10 h-[26rem] print:hidden" />
+          <div aria-hidden className="tech-grid pointer-events-none absolute inset-x-0 top-0 -z-10 h-[34rem] print:hidden" />
           <Topbar />
           {/* A key força remontar o conteúdo ao ligar/desligar "ocultar
               valores" — como formatCurrency lê o estado direto do store

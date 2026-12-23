@@ -29,6 +29,7 @@ import { RecentTransactionsCard } from '@/components/dashboard/recent-transactio
 import { NetWorthCard } from '@/components/dashboard/net-worth-card';
 import { InsightsHero } from '@/components/dashboard/insights-hero';
 import { View3DCard } from '@/components/dashboard/view-3d-card';
+import { YearFlightButton } from '@/components/dashboard/year-flight';
 import { PageTitle3D } from '@/components/three/page-title';
 import { AiQuickAddCard } from '@/components/dashboard/ai-quick-add-card';
 import { WidgetPicker, useDashboardWidgetOrder, WIDGET_SPANS } from '@/components/dashboard/widget-picker';
@@ -264,6 +265,7 @@ export default function DashboardPage() {
             }}
           />
 
+          <YearFlightButton year={selectedYear} months={data?.monthlyFlow ?? []} />
           <WidgetPicker />
         </div>
       </div>

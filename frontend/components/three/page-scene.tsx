@@ -4,10 +4,11 @@ import { Suspense, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Float, PresentationControls } from '@react-three/drei';
 import { MathUtils, QuadraticBezierCurve3, Vector3, type Group } from 'three';
-import { BarChart3D, CreditCard3D, DonutChart3D } from './finance-objects';
+import { BarChart3D, CoinMesh, CreditCard3D, DonutChart3D } from './finance-objects';
 import { Model, type ModelName } from './models';
 import { palette } from './palette';
 import { SceneCanvas, StudioLights, useReducedMotion } from './stage';
+import { HoloBase } from './tech';
 
 /*
  * O objeto 3D de cada tela do app, ao lado do título. Todos:
@@ -124,7 +125,7 @@ function CoinBurst({ burst }: { burst: number }) {
           }}
           visible={false}
         >
-          <Model name="coin" size={1.6} />
+          <CoinMesh size={1.6} />
         </group>
       ))}
     </>
@@ -147,7 +148,7 @@ function FlowCoin({ from, mid, to, offset, speed = 0.45 }: { from: Vector3; mid:
   });
   return (
     <group ref={ref}>
-      <Model name="coin" size={1.4} />
+      <CoinMesh size={1.4} />
     </group>
   );
 }
@@ -161,7 +162,7 @@ function Orbit({ radius = 1.6, count = 3, speed = 0.6, y = 0, size = 0.45 }: { r
     <group ref={ref} position={[0, y, 0]}>
       {Array.from({ length: count }).map((_, i) => {
         const a = (i / count) * Math.PI * 2;
-        return <Model key={i} name="coin" size={size} position={[Math.cos(a) * radius, Math.sin(a * 2) * 0.2, Math.sin(a) * radius]} />;
+        return <CoinMesh key={i} size={size} position={[Math.cos(a) * radius, Math.sin(a * 2) * 0.2, Math.sin(a) * radius]} />;
       })}
     </group>
   );
@@ -251,8 +252,8 @@ function Main({ kind, active }: { kind: PageKind; active: boolean }) {
       return (
         <>
           <Model name="goldbars" size={2.2} position={[0, -0.35, 0]} rotation={[0.15, -0.5, 0]} />
-          <Spin speed={0.6} position={[0.2, 0.75, 0.2]}>
-            <Model name="arrow" size={1.6} />
+          <Spin speed={0.6} position={[0.2, 0.62, 0.2]}>
+            <Model name="arrow" size={1.35} />
           </Spin>
         </>
       );
@@ -263,7 +264,7 @@ function Main({ kind, active }: { kind: PageKind; active: boolean }) {
           {[1, 2, 3].map((n, i) => (
             <group key={n} position={[-1 + i * 1, -0.7, 0.6]}>
               {Array.from({ length: n * 2 }).map((_, k) => (
-                <Model key={k} name="coin" size={0.5} position={[0, k * 0.09, 0]} rotation={[Math.PI / 2, 0, k * 0.6]} />
+                <CoinMesh key={k} size={0.5} position={[0, k * 0.09, 0]} rotation={[Math.PI / 2, 0, k * 0.6]} />
               ))}
             </group>
           ))}
@@ -281,7 +282,7 @@ function Main({ kind, active }: { kind: PageKind; active: boolean }) {
         <>
           <DonutChart3D active={active} rotation={[-0.45, 0, 0]} scale={1.2} />
           <Spin speed={1.2} position={[0, 0, 0.3]}>
-            <Model name="coin" size={0.7} />
+            <CoinMesh size={0.7} />
           </Spin>
         </>
       );
@@ -318,25 +319,27 @@ function Scene({ kind }: { kind: PageKind }) {
   const float = still ? { speed: 0, floatIntensity: 0, rotationIntensity: 0 } : { speed: 1.5, floatIntensity: 0.5, rotationIntensity: 0.25 };
   return (
     <PresentationControls global={false} cursor={false} snap polar={[-0.25, 0.25]} azimuth={[-0.8, 0.8]}>
-      <Float {...float}>
-        <Pop
-          onPop={() => {
-            setBurst((b) => b + 1);
-            setActive((a) => !a);
-          }}
-        >
-          <Suspense fallback={null}>
-            <Main kind={kind} active={active} />
-          </Suspense>
-          {/* área de clique generosa */}
-          <mesh visible={false}>
-            <sphereGeometry args={[1.5, 10, 8]} />
-          </mesh>
-        </Pop>
-      </Float>
-      <Suspense fallback={null}>
+      {/* a escala deixa ~12px livres embaixo da base: no celular o subtítulo encosta na cena */}
+      <group scale={0.88}>
+        <Float {...float}>
+          <Pop
+            onPop={() => {
+              setBurst((b) => b + 1);
+              setActive((a) => !a);
+            }}
+          >
+            <Suspense fallback={null}>
+              <Main kind={kind} active={active} />
+            </Suspense>
+            {/* área de clique generosa */}
+            <mesh visible={false}>
+              <sphereGeometry args={[1.5, 10, 8]} />
+            </mesh>
+          </Pop>
+        </Float>
+        <HoloBase position={[0, -1, 0]} radius={1.2} />
         <CoinBurst burst={burst} />
-      </Suspense>
+      </group>
     </PresentationControls>
   );
 }

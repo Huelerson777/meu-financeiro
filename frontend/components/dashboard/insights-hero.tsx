@@ -142,7 +142,7 @@ function TipsStrip({ insights, isLoading }: { insights: Insight[]; isLoading: bo
 
   return (
     <div
-      className="flex flex-col gap-2 rounded-2xl bg-primary/[0.06] px-4 py-3 sm:flex-row sm:items-center sm:gap-4"
+      className="flex flex-col gap-2 rounded-2xl bg-card/90 px-4 py-3 ring-1 ring-primary/15 sm:flex-row sm:items-center sm:gap-4"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >

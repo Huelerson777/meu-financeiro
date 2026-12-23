@@ -745,7 +745,7 @@ function TransactionsPageContent() {
           action={<Button onClick={handleOpenCreate}><Plus className="h-4 w-4" strokeWidth={2.2} />Novo lançamento</Button>}
         />
       ) : (
-        <div className={`flex flex-col gap-3 transition-opacity ${loading ? 'opacity-60' : ''}`}>
+        <div className={`tech-edge flex flex-col gap-3 rounded-[1.75rem] bg-card/90 px-2 py-4 transition-opacity dark:bg-card/[0.86] sm:px-4 ${loading ? 'opacity-60' : ''}`}>
           {dayGroups.map((group) => (
             <section key={group.key}>
               <h2 className="mb-1 flex items-center gap-3 px-2 text-xs font-semibold text-muted-foreground">
