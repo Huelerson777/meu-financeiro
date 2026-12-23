@@ -13,6 +13,7 @@ import {
   X, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, CalendarRange, ChevronLeft, ChevronRight, ExternalLink,
   CreditCard, Plus, Search, SlidersHorizontal, Trash2, TrendingUp, Upload,
 } from 'lucide-react';
+import { useQuickCommandStore } from '@/stores/quick-command-store';
 import { api } from '@/services/api';
 import { parseDay, todayLocalISO } from '@/utils/date';
 import { useAccounts } from '@/hooks/use-accounts';
@@ -364,8 +365,20 @@ function TransactionsPageContent() {
   // /transactions?new=1 (botão "+" da navegação do celular) já abre o formulário;
   // o parâmetro sai da URL em seguida pra um F5 não reabrir.
   useEffect(() => {
-    if (searchParams.get('new') !== '1') return;
+    const { draft, setDraft } = useQuickCommandStore.getState();
+    if (searchParams.get('new') !== '1') {
+      // só agora, com o endereço já limpo: o React pode rodar este efeito duas vezes
+      setDraft(null);
+      return;
+    }
     handleOpenCreate();
+    // escrito na busca rápida (Ctrl+K): o formulário abre preenchido, para conferir
+    if (draft) {
+      setUiType(draft.type);
+      setAmount(draft.amount.toFixed(2));
+      setDate(draft.date);
+      handleDescriptionChange(draft.description);
+    }
     router.replace('/transactions', { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);

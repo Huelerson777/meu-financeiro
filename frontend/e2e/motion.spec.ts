@@ -13,9 +13,16 @@ test.describe('movimento', () => {
     expect(await panel.evaluate((el) => getComputedStyle(el).transform)).toBe('none');
 
     // Ao fechar, fica na tela tocando a saída e só depois desmonta.
+    // A saída dura 0,15 s: numa máquina lenta, conferir de fora chega tarde. Um
+    // observador na própria página anota se ela aconteceu.
+    await panel.evaluate((el) => {
+      new MutationObserver(() => {
+        if (el.getAttribute('data-closing') === 'true') document.documentElement.dataset.sawClosing = 'true';
+      }).observe(el, { attributes: true, attributeFilter: ['data-closing'] });
+    });
     await bell.click();
-    await expect(panel).toHaveAttribute('data-closing', 'true');
     await expect(panel).toHaveCount(0);
+    await expect(page.locator('html')).toHaveAttribute('data-saw-closing', 'true');
   });
 
   test('com "reduzir movimento", nada repete nem espera para aparecer', async ({ page }) => {

@@ -6,6 +6,7 @@ import { Search, Loader2, ArrowLeftRight, Landmark, CreditCard } from 'lucide-re
 import { Input } from '@/components/ui/input';
 import { api } from '@/services/api';
 import { formatCurrency } from '@/utils/currency';
+import { useQuickCommandStore } from '@/stores/quick-command-store';
 
 interface TransactionResult {
   id: string;
@@ -45,6 +46,11 @@ export function SearchBox() {
   const [accounts, setAccounts] = useState<AccountResult[]>([]);
   const [cards, setCards] = useState<CardResult[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
+  const openQuickCommand = useQuickCommandStore((s) => s.setOpen);
+  const [keys, setKeys] = useState('Ctrl K');
+  useEffect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.userAgent)) setKeys('⌘ K');
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -101,7 +107,7 @@ export function SearchBox() {
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         placeholder="Pesquisar transações, contas, cartões..."
-        className="h-10 rounded-full border-transparent bg-foreground/[0.05] pl-9 hover:bg-foreground/[0.07] focus-visible:bg-card"
+        className="h-10 rounded-full border-transparent bg-foreground/[0.05] pl-9 hover:bg-foreground/[0.07] focus-visible:bg-card lg:pr-20"
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
@@ -109,6 +115,17 @@ export function SearchBox() {
         }}
         onFocus={() => setOpen(true)}
       />
+      {!query && (
+        <button
+          type="button"
+          onClick={() => openQuickCommand(true)}
+          aria-label={`Abrir a busca rápida (${keys})`}
+          title="Lançar ou ir para uma tela pelo teclado"
+          className="absolute right-2 top-1/2 hidden h-7 -translate-y-1/2 items-center rounded-full bg-foreground/[0.06] px-2.5 text-xs font-medium text-muted-foreground transition-theme hover:bg-primary/15 hover:text-primary lg:flex"
+        >
+          {keys}
+        </button>
+      )}
 
       {open && term.length >= 2 && (
         <div className="absolute left-0 right-0 z-40 mt-2 max-h-96 overflow-y-auto rounded-lg border border-border bg-card shadow-lg">

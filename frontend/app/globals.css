@@ -436,3 +436,53 @@ html[data-reveal-theme]::view-transition-new(root) {
 .modal-panel.flight-panel[data-closing] {
   animation: modal-overlay-out 0.18s var(--ease-in) forwards;
 }
+
+/* Controle deslizante: trilho cheio até o valor (--fill) e botão com halo de luz. */
+.range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2.75rem; /* área de toque de 44px */
+  background: transparent;
+  cursor: pointer;
+}
+.range-slider:focus-visible {
+  outline: none;
+}
+.range-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, hsl(var(--primary)) var(--fill), hsl(var(--foreground) / 0.12) var(--fill));
+}
+.range-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, hsl(var(--primary)) var(--fill), hsl(var(--foreground) / 0.12) var(--fill));
+}
+.range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border-radius: 999px;
+  border: 3px solid hsl(var(--card));
+  background: hsl(var(--primary));
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.5), 0 0 16px hsl(var(--primary) / 0.45);
+  transition: box-shadow 0.2s ease;
+}
+.range-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 3px solid hsl(var(--card));
+  background: hsl(var(--primary));
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.5), 0 0 16px hsl(var(--primary) / 0.45);
+}
+.range-slider:hover::-webkit-slider-thumb {
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.5), 0 0 0 8px hsl(var(--primary) / 0.14), 0 0 18px hsl(var(--primary) / 0.5);
+}
+.range-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px hsl(var(--card)), 0 0 0 5px hsl(var(--primary));
+}
+.range-slider:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px hsl(var(--card)), 0 0 0 5px hsl(var(--primary));
+}

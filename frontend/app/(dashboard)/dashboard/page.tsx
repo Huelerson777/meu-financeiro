@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useRefreshAll, useSyncOnOpen } from '@/hooks/use-list';
 import { OverdueNotice } from '@/components/dashboard/overdue-notice';
@@ -30,6 +30,10 @@ import { NetWorthCard } from '@/components/dashboard/net-worth-card';
 import { InsightsHero } from '@/components/dashboard/insights-hero';
 import { View3DCard } from '@/components/dashboard/view-3d-card';
 import { YearFlightButton } from '@/components/dashboard/year-flight';
+import { SpendingUniverseButton } from '@/components/dashboard/spending-universe';
+import { buildUniverse } from '@/utils/spending-universe';
+import { buildFlight } from '@/utils/year-flight';
+import { useSceneStore } from '@/stores/scene-store';
 import { PageTitle3D } from '@/components/three/page-title';
 import { AiQuickAddCard } from '@/components/dashboard/ai-quick-add-card';
 import { WidgetPicker, useDashboardWidgetOrder, WIDGET_SPANS } from '@/components/dashboard/widget-picker';
@@ -86,6 +90,19 @@ export default function DashboardPage() {
   const { data: netWorthData, isLoading: netWorthLoading } = netWorthQuery;
   const accountsQuery = useAccounts();
   const { data: accountsData, isLoading: accountsLoading } = accountsQuery;
+
+  // A busca rápida pediu uma cena, mas não há com o que montá-la: dizer por quê.
+  const wanted = useSceneStore((s) => s.wanted);
+  const want = useSceneStore((s) => s.want);
+  useEffect(() => {
+    if (!wanted || isLoading || catLoading) return;
+    const ready = wanted === 'flight' ? buildFlight(data?.monthlyFlow ?? []) : buildUniverse(categoryData, undefined, new Map());
+    if (ready) return;
+    want(null);
+    // sem resposta do servidor não dá para dizer que está vazio; o aviso de erro já está na tela
+    if (!(wanted === 'flight' ? data : categoryData)) return;
+    toast.info(wanted === 'flight' ? 'O voo aparece quando o ano tiver lançamentos.' : 'O universo aparece quando o mês tiver saídas.');
+  }, [wanted, want, isLoading, catLoading, data, categoryData]);
 
   // Sem os números, dizer "nada lançado" ou "tudo em dia" seria mentira.
   const retryFailed = () =>
@@ -255,7 +272,7 @@ export default function DashboardPage() {
           </PageTitle3D>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           <MonthSwitcher
             month={selectedMonth}
             year={selectedYear}
@@ -266,6 +283,12 @@ export default function DashboardPage() {
           />
 
           <YearFlightButton year={selectedYear} months={data?.monthlyFlow ?? []} />
+          <SpendingUniverseButton
+            universe={buildUniverse(categoryData, prevCategoryData, budgetMap)}
+            month={selectedMonth}
+            year={selectedYear}
+            onOpenCategory={goToCategoryTransactions}
+          />
           <WidgetPicker />
         </div>
       </div>

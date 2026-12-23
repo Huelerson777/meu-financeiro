@@ -40,6 +40,8 @@ export function SceneLabel({ position, zIndex = 10, children }: { position: [num
   useFrame(({ camera, size }) => {
     if (!tag.current || !anchor.current) return;
     anchor.current.updateWorldMatrix(true, false);
+    // a câmera pode ter mudado neste quadro; com as animações pausadas, não há outro
+    camera.updateMatrixWorld();
     v.setFromMatrixPosition(anchor.current.matrixWorld).project(camera);
     const { style } = tag.current.el;
     style.visibility = v.z < 1 ? 'visible' : 'hidden';

@@ -12,5 +12,5 @@ test('cria uma meta e ela aparece na lista', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Criar Meta' }).click();
   await expect(dialog).toBeHidden();
 
-  await expect(page.getByText(name)).toBeVisible();
+  await expect(page.getByRole('heading', { name })).toBeVisible();
 });
