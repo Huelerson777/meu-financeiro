@@ -83,7 +83,7 @@ export function View3DCard({
           </div>
         ) : (
           <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_14rem]">
-            <div className="relative rounded-2xl bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.10),transparent_70%)]">
+            <div className="hud-stage relative rounded-2xl">
               <DataScene key={mode} className="h-[300px] w-full touch-pan-y sm:h-[340px]" mode={mode} slices={slices} months={months} />
             </div>
             {mode === 'categories' ? (
@@ -101,10 +101,10 @@ export function View3DCard({
             ) : (
               <div className="space-y-2 text-sm">
                 <p className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#1f8a66]" /> Entradas
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#2fc48f]" /> Entradas
                 </p>
                 <p className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#c9553f]" /> Saídas
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#ee7460]" /> Saídas
                 </p>
                 <p className="pt-2 text-xs text-muted-foreground">Cada par de barras é um mês. Passe o mouse para ver o valor.</p>
               </div>

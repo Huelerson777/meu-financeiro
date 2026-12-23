@@ -113,8 +113,10 @@ Escala em uso:
 | Ícones em caixa, avatares de conta | `rounded-xl` (20px) |
 | Selos | `rounded-md` |
 
-- **Card** (`components/ui/card.tsx`): "vidro" `bg-card/80` + `ring-1
-  ring-border/50`. Sem `backdrop-blur` e sem `transform` fixo: os dois
+- **Visual "tech"**: `.hud-card` (painel de vidro com filete de luz) nos
+  cards e indicadores; `.hud-stage` (grade em perspectiva) no topo do Início
+  e na visão 3D; `HoloCore` em volta do mostrador do mês (só acima de 768px).
+- **Card** (`components/ui/card.tsx`): "vidro" via `.hud-card`. Sem `backdrop-blur` e sem `transform` fixo: os dois
   prendem modais `position: fixed` dentro do card.
 - Sombras: `.shadow-soft` (repouso) e `.shadow-lift` (flutuante: barra
   inferior, menus). Usam `--shadow-tint`, que muda com o tema.

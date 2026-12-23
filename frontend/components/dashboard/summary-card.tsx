@@ -19,9 +19,8 @@ interface SummaryCardProps {
 }
 
 /**
- * Indicador do mês sem caixa: rótulo, número e variação direto no fundo da
- * página, separados só por uma linha fina à esquerda. Lado a lado, os quatro
- * leem como uma faixa contínua em vez de quatro cartões iguais.
+ * Indicador do mês num painel "de vidro" (.hud-card): rótulo, número e
+ * variação, com um filete de luz no topo.
  */
 export function SummaryCard({
   label,
@@ -42,8 +41,8 @@ export function SummaryCard({
     <Wrapper
       {...(onClick ? { type: 'button' as const, onClick, title: `Ver ${label.toLowerCase()} do mês` } : {})}
       className={cn(
-        'group/stat flex h-full w-full flex-col gap-1.5 border-l border-border py-1 pl-4 text-left transition-theme',
-        onClick && 'cursor-pointer hover:border-primary focus-visible:outline-none focus-visible:border-primary',
+        'group/stat hud-card flex h-full w-full flex-col gap-1.5 rounded-2xl p-4 text-left transition-theme',
+        onClick && 'cursor-pointer hover:ring-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
       )}
     >
       <span className="flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground">

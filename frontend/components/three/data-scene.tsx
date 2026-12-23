@@ -19,8 +19,8 @@ export type Slice = { name: string; value: number; color?: string };
 export type MonthBar = { month: string; receitas: number; despesas: number };
 
 const { damp } = MathUtils;
-const INCOME = '#1f8a66';
-const EXPENSE = '#c9553f';
+const INCOME = '#2fc48f';
+const EXPENSE = '#ee7460';
 
 const safeColor = sliceColor;
 
@@ -95,7 +95,7 @@ function DonutSlice({
         <extrudeGeometry
           args={[shape, { depth: height, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 2, curveSegments: 40 }]}
         />
-        <meshPhysicalMaterial color={color} roughness={0.32} clearcoat={0.8} />
+        <meshPhysicalMaterial color={color} emissive={color} emissiveIntensity={0.28} roughness={0.22} metalness={0.25} clearcoat={1} />
       </mesh>
     </group>
   );
@@ -184,7 +184,7 @@ function Bar3D({
   return (
     <mesh ref={ref} position={[x, 0.05, 0]} scale={[1, still ? 1 : 0.001, 1]} castShadow {...events}>
       <boxGeometry args={[0.2, Math.max(height, 0.02), 0.34]} />
-      <meshPhysicalMaterial color={color} roughness={0.32} clearcoat={0.7} transparent opacity={dim ? 0.35 : 1} />
+      <meshPhysicalMaterial color={color} emissive={color} emissiveIntensity={0.3} roughness={0.22} metalness={0.25} clearcoat={1} transparent opacity={dim ? 0.35 : 1} />
     </mesh>
   );
 }
@@ -211,7 +211,7 @@ function YearBars({ months }: { months: MonthBar[] }) {
   return (
     <group position={[0, -1.1, 0]}>
       <RoundedBox args={[width + 0.9, 0.08, 1.1]} radius={0.04} smoothness={3} receiveShadow>
-        <meshStandardMaterial color={palette.paper} roughness={0.75} />
+        <meshStandardMaterial color={palette.ink} metalness={0.6} roughness={0.35} />
       </RoundedBox>
       {months.map((m, i) => {
         const x = -width / 2 + i * gap;

@@ -11,6 +11,7 @@ import { Money, MonthDial, MonthRiver, type RiverOpenItem } from '@/components/d
 import { formatCurrency, formatCurrencyRound } from '@/utils/currency';
 import { changePct } from '@/utils/percent';
 import { cn } from '@/utils/cn';
+import { HoloCore } from '@/components/three/lazy';
 
 interface InsightsHeroProps {
   isLoading: boolean;
@@ -401,7 +402,7 @@ export function InsightsHero(props: InsightsHeroProps) {
   // mostrador resume, e a linha do mês mostra o caminho (cheio = aconteceu,
   // pontilhado = ainda vem). O que pede ação fica em "Para fazer agora".
   return (
-    <section className="flex animate-rise flex-col gap-6">
+    <section className="hud-stage flex animate-rise flex-col gap-6 rounded-[1.75rem] p-4 sm:p-6 lg:p-8">
       <div className="grid items-center gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_auto]">
         <div className="flex min-w-0 flex-col gap-4">
           <MonthSentence props={props} />
@@ -425,14 +426,20 @@ export function InsightsHero(props: InsightsHeroProps) {
         {props.isLoading ? (
           <Skeleton className="mx-auto h-60 w-60 rounded-full" />
         ) : (
-          <MonthDial
-            segments={segments}
-            elapsed={elapsed}
-            caption={dialCaption}
-            value={dialValue}
-            negative={dialValue < 0}
-            footnote={spentPct != null ? [`gastou ${spentPct}%`, `mês em ${Math.round(elapsed * 100)}%`] : undefined}
-          />
+          <div className="relative isolate md:p-8">
+            {/* pointer-events-none: o halo nunca disputa o clique com o mostrador */}
+            <div aria-hidden className="pointer-events-none absolute -inset-4 -z-10 print:hidden">
+              <HoloCore className="h-full w-full" />
+            </div>
+            <MonthDial
+              segments={segments}
+              elapsed={elapsed}
+              caption={dialCaption}
+              value={dialValue}
+              negative={dialValue < 0}
+              footnote={spentPct != null ? [`gastou ${spentPct}%`, `mês em ${Math.round(elapsed * 100)}%`] : undefined}
+            />
+          </div>
         )}
       </div>
 

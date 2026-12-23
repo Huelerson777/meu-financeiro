@@ -15,6 +15,7 @@ export const DataScene = dynamic(() => import('./data-scene'), { ssr: false });
 export const YearlyRibbons = dynamic(() => import('./yearly-ribbons'), { ssr: false });
 export const PageScene = dynamic(() => import('./page-scene'), { ssr: false });
 
+const HoloCoreInner = dynamic(() => import('./holo-core'), { ssr: false });
 const AuthSceneInner = dynamic(() => import('./auth-scene'), { ssr: false });
 const ImmersiveBackgroundInner = dynamic(() => import('./immersive-bg'), { ssr: false });
 
@@ -34,6 +35,11 @@ function useMinWidth(px: number) {
 /** Fundo vivo das telas internas: no celular fica desligado, para poupar bateria. */
 export function ImmersiveBackground() {
   return useMinWidth(768) ? <ImmersiveBackgroundInner /> : null;
+}
+
+/** Halo em volta do mostrador do mês: como o fundo vivo, fica fora do celular. */
+export function HoloCore({ className }: { className?: string }) {
+  return useMinWidth(768) ? <HoloCoreInner className={className} /> : null;
 }
 
 /** O painel verde do login só existe em telas grandes: no celular nem baixa o 3D. */
