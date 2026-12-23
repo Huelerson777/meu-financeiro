@@ -1,6 +1,7 @@
 'use client';
 
 import { CardsView } from '@/components/cards/cards-view';
+import { InstallmentsTimeline } from '@/components/cards/installments-timeline';
 import { PageTitle3D } from '@/components/three/page-title';
 
 // Cartões em tela própria (antes era uma aba dentro de Contas): fatura,
@@ -12,6 +13,7 @@ export default function CardsPage() {
         <PageTitle3D kind="cards">Cartões</PageTitle3D>
       </div>
       <CardsView />
+      <InstallmentsTimeline />
     </div>
   );
 }

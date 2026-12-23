@@ -18,6 +18,8 @@ import { parseDay } from '@/utils/date';
 import { ErrorState } from '@/components/ui/error-state';
 import { failedToLoad } from '@/utils/query-state';
 import { changePct } from '@/utils/percent';
+import { RetrospectiveBanner } from '@/components/summary/retrospective';
+
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
 interface Tx {
@@ -123,6 +125,8 @@ export default function SummaryPage() {
           </Button>
         </div>
       </div>
+
+      <RetrospectiveBanner />
 
       {/* cabeçalho que só aparece na impressão */}
       <div className="hidden print:block">

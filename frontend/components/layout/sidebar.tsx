@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Landmark,
   ArrowLeftRight,
+  CalendarDays,
   TrendingUp,
   Target,
   Settings,
@@ -61,6 +62,7 @@ const navGroups: NavGroup[] = [
     icon: Compass,
     hint: 'O que vem pela frente',
     items: [
+      { href: '/calendar', label: 'Calendário', icon: CalendarDays, description: 'O mês dia a dia, com o que vence' },
       { href: '/budgets', label: 'Orçamento', icon: PiggyBank, description: 'Limite por categoria e alertas' },
       { href: '/goals', label: 'Metas', icon: Target, description: 'Viagem, reserva, sonhos' },
       { href: '/investments', label: 'Investimentos', icon: TrendingUp, description: 'Aplicações e rendimento' },

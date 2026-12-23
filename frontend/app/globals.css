@@ -486,3 +486,18 @@ html[data-reveal-theme]::view-transition-new(root) {
 .range-slider:focus-visible::-moz-range-thumb {
   box-shadow: 0 0 0 3px hsl(var(--card)), 0 0 0 5px hsl(var(--primary));
 }
+
+/* Retrospectiva: a barra de cada tela enche e, no fim, passa para a próxima. */
+@keyframes retro-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.retro-progress {
+  animation: retro-progress linear both;
+}
+.retro-banner {
+  background:
+    radial-gradient(120% 180% at 100% 0%, hsl(158 60% 45% / 0.65), transparent 55%),
+    radial-gradient(90% 160% at 0% 100%, hsl(41 70% 45% / 0.35), transparent 60%),
+    #0b3a2c;
+}

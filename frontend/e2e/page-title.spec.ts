@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const PAGES = [
   '/dashboard', '/transactions', '/accounts', '/cards', '/recurring-bills', '/budgets', '/goals',
-  '/investments', '/projection', '/reports', '/summary', '/open-finance', '/settings', '/import',
+  '/investments', '/projection', '/reports', '/summary', '/open-finance', '/settings', '/import', '/calendar',
 ];
 
 for (const [name, width] of [['celular', 375], ['computador', 1440]] as const) {

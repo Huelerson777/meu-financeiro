@@ -4,18 +4,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import {
-  ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CornerDownLeft, CreditCard, Eye, EyeOff, FileBarChart, FileUp, Landmark,
-  LayoutDashboard, LineChart, Link2, Moon, Orbit, PiggyBank, Plane, Plus, Repeat, ScrollText, Search, Settings, Sun,
+  ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, CornerDownLeft, CreditCard, Eye, EyeOff, FileBarChart, FileUp, Landmark,
+  LayoutDashboard, LineChart, Link2, Moon, Orbit, PiggyBank, Plane, Plus, Repeat, ScrollText, Search, Settings, Sparkles, Sun,
   Target, TrendingUp, type LucideIcon,
 } from 'lucide-react';
 import { Modal } from '@/components/ui/modal';
 import { useQuickCommandStore } from '@/stores/quick-command-store';
-import { useSceneStore } from '@/stores/scene-store';
+import { useSceneStore, type Showcase } from '@/stores/scene-store';
 import { useValuesVisibilityStore } from '@/stores/values-visibility-store';
 import { cn } from '@/utils/cn';
 import { formatCurrency } from '@/utils/currency';
 import { parseDay, todayLocalISO } from '@/utils/date';
 import { parseQuickEntry } from '@/utils/quick-entry';
+import { retrospectiveYear } from '@/utils/retrospective';
 import { revealTheme } from '@/utils/theme-reveal';
 
 /*
@@ -103,20 +104,22 @@ function Panel({ early, onClose }: { early: { current: Early }; onClose: () => v
 
   const items = useMemo((): Item[] => {
     const go = (href: string) => () => router.push(href);
-    const show = (scene: 'flight' | 'universe') => () => {
+    const show = (scene: Showcase, href = '/dashboard') => () => {
       want(scene);
-      router.push('/dashboard');
+      router.push(href);
     };
     const dark = resolvedTheme === 'dark';
     return [
       { id: 'new', title: 'Novo lançamento', hint: 'Abrir o formulário', icon: Plus, words: 'criar adicionar despesa receita gasto', run: go('/transactions?new=1') },
       { id: 'flight', title: 'Voar pelo ano', hint: 'Seu ano em 3D', icon: Plane, words: 'voo cidade 3d', run: show('flight') },
       { id: 'universe', title: 'Universo de gastos', hint: 'Suas categorias em 3D', icon: Orbit, words: 'planetas categorias 3d', run: show('universe') },
+      { id: 'retrospective', title: `Retrospectiva de ${retrospectiveYear(new Date())}`, hint: 'O ano em um minuto', icon: Sparkles, words: 'ano resumo compartilhar', run: show('retrospective', '/summary') },
       { id: 'home', title: 'Início', hint: 'Ir para', icon: LayoutDashboard, words: 'dashboard home', run: go('/dashboard') },
       { id: 'transactions', title: 'Transações', hint: 'Ir para', icon: ArrowLeftRight, words: 'lancamentos extrato', run: go('/transactions') },
       { id: 'accounts', title: 'Contas', hint: 'Ir para', icon: Landmark, words: 'banco saldo', run: go('/accounts') },
       { id: 'cards', title: 'Cartões', hint: 'Ir para', icon: CreditCard, words: 'cartao fatura credito', run: go('/cards') },
       { id: 'recurring', title: 'Recorrentes', hint: 'Ir para', icon: Repeat, words: 'contas fixas aluguel', run: go('/recurring-bills') },
+      { id: 'calendar', title: 'Calendário', hint: 'Ir para', icon: CalendarDays, words: 'dia vencimento mes agenda', run: go('/calendar') },
       { id: 'budgets', title: 'Orçamento', hint: 'Ir para', icon: PiggyBank, words: 'limite categoria', run: go('/budgets') },
       { id: 'goals', title: 'Metas', hint: 'Ir para', icon: Target, words: 'guardar reserva viagem cofre', run: go('/goals') },
       { id: 'investments', title: 'Investimentos', hint: 'Ir para', icon: TrendingUp, words: 'aplicacao rendimento', run: go('/investments') },
